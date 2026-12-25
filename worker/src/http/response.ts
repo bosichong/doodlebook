@@ -1,4 +1,7 @@
 import type { ApiFailure, ApiSuccess } from "@doodlebook/data-model";
+import { readRequestBodyBytes } from "./body.ts";
+
+const MAX_JSON_BODY_BYTES = 64 * 1024;
 
 export const jsonResponse = <T>(
   body: ApiSuccess<T> | ApiFailure,
@@ -61,7 +64,15 @@ export const parseJsonBody = async (
   request: Request,
 ): Promise<unknown | Response> => {
   try {
-    return await request.json();
+    const bytes = await readRequestBodyBytes(request, MAX_JSON_BODY_BYTES);
+    if (bytes === "too-large") {
+      return failure(
+        413,
+        "PAYLOAD_TOO_LARGE",
+        "The JSON request body is too large.",
+      );
+    }
+    return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
   } catch {
     return failure(400, "INVALID_JSON", "Request body must be valid JSON.");
   }

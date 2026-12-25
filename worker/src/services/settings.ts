@@ -1,4 +1,5 @@
 import type { SystemSettings } from "@doodlebook/data-model";
+import { PAGE_COPY_FIELDS } from "@doodlebook/shared";
 import type { Env } from "../types.ts";
 
 interface SettingsRow {
@@ -8,8 +9,22 @@ interface SettingsRow {
   max_recording_bytes: number;
   max_image_bytes: number;
   gallery_page_size: number;
+  canvas_width: number;
+  canvas_height: number;
   page_title: string;
   project_id: string;
+  page_width: number;
+  accent_color: string;
+  border_color: string;
+  home_eyebrow: string;
+  home_title: string;
+  home_lead: string;
+  page_copy: string;
+  gallery_eyebrow: string;
+  gallery_heading: string;
+  gallery_lead: string;
+  gallery_title: string;
+  gallery_description: string;
   updated_at: number;
 }
 
@@ -20,8 +35,42 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   maxRecordingBytes: 2 * 1024 * 1024,
   maxImageBytes: 3 * 1024 * 1024,
   galleryPageSize: 20,
+  canvasWidth: 640,
+  canvasHeight: 480,
   pageTitle: "Doodlebook",
   projectId: "doodlebook",
+  pageWidth: 680,
+  accentColor: "#557694",
+  borderColor: "#546474",
+  homeEyebrow: "",
+  homeTitle: "",
+  homeLead: "",
+  pageCopy: {},
+  galleryEyebrow: "",
+  galleryHeading: "",
+  galleryLead: "",
+  galleryTitle: "",
+  galleryDescription: "",
+};
+
+const parseStoredPageCopy = (value: string): Record<string, string> => {
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        ([key, copy]) =>
+          key in PAGE_COPY_FIELDS &&
+          typeof copy === "string" &&
+          copy.length > 0,
+      ),
+    );
+  } catch {
+    return {};
+  }
 };
 
 const rowToSettings = (row: SettingsRow): SystemSettings => ({
@@ -31,8 +80,22 @@ const rowToSettings = (row: SettingsRow): SystemSettings => ({
   maxRecordingBytes: row.max_recording_bytes,
   maxImageBytes: row.max_image_bytes,
   galleryPageSize: row.gallery_page_size,
+  canvasWidth: row.canvas_width,
+  canvasHeight: row.canvas_height,
   pageTitle: row.page_title,
   projectId: row.project_id,
+  pageWidth: row.page_width,
+  accentColor: row.accent_color,
+  borderColor: row.border_color,
+  homeEyebrow: row.home_eyebrow,
+  homeTitle: row.home_title,
+  homeLead: row.home_lead,
+  pageCopy: parseStoredPageCopy(row.page_copy),
+  galleryEyebrow: row.gallery_eyebrow,
+  galleryHeading: row.gallery_heading,
+  galleryLead: row.gallery_lead,
+  galleryTitle: row.gallery_title,
+  galleryDescription: row.gallery_description,
 });
 
 export const getSettings = async (env: Env): Promise<SystemSettings> => {
@@ -44,8 +107,22 @@ export const getSettings = async (env: Env): Promise<SystemSettings> => {
       max_recording_bytes,
       max_image_bytes,
       gallery_page_size,
+      canvas_width,
+      canvas_height,
       page_title,
       project_id,
+      page_width,
+      accent_color,
+      border_color,
+      home_eyebrow,
+      home_title,
+      home_lead,
+      page_copy,
+      gallery_eyebrow,
+      gallery_heading,
+      gallery_lead,
+      gallery_title,
+      gallery_description,
       updated_at
     FROM system_settings
     WHERE id = 'global'`,
@@ -68,10 +145,24 @@ export const updateSettings = async (
       max_recording_bytes,
       max_image_bytes,
       gallery_page_size,
+      canvas_width,
+      canvas_height,
       page_title,
       project_id,
+      page_width,
+      accent_color,
+      border_color,
+      home_eyebrow,
+      home_title,
+      home_lead,
+      page_copy,
+      gallery_eyebrow,
+      gallery_heading,
+      gallery_lead,
+      gallery_title,
+      gallery_description,
       updated_at
-    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       submission_enabled = excluded.submission_enabled,
       turnstile_enabled = excluded.turnstile_enabled,
@@ -79,8 +170,22 @@ export const updateSettings = async (
       max_recording_bytes = excluded.max_recording_bytes,
       max_image_bytes = excluded.max_image_bytes,
       gallery_page_size = excluded.gallery_page_size,
+      canvas_width = excluded.canvas_width,
+      canvas_height = excluded.canvas_height,
       page_title = excluded.page_title,
       project_id = excluded.project_id,
+      page_width = excluded.page_width,
+      accent_color = excluded.accent_color,
+      border_color = excluded.border_color,
+      home_eyebrow = excluded.home_eyebrow,
+      home_title = excluded.home_title,
+      home_lead = excluded.home_lead,
+      page_copy = excluded.page_copy,
+      gallery_eyebrow = excluded.gallery_eyebrow,
+      gallery_heading = excluded.gallery_heading,
+      gallery_lead = excluded.gallery_lead,
+      gallery_title = excluded.gallery_title,
+      gallery_description = excluded.gallery_description,
       updated_at = excluded.updated_at`,
   )
     .bind(
@@ -90,8 +195,22 @@ export const updateSettings = async (
       next.maxRecordingBytes,
       next.maxImageBytes,
       next.galleryPageSize,
+      next.canvasWidth,
+      next.canvasHeight,
       next.pageTitle,
       next.projectId,
+      next.pageWidth,
+      next.accentColor,
+      next.borderColor,
+      next.homeEyebrow,
+      next.homeTitle,
+      next.homeLead,
+      JSON.stringify(next.pageCopy),
+      next.galleryEyebrow,
+      next.galleryHeading,
+      next.galleryLead,
+      next.galleryTitle,
+      next.galleryDescription,
       updatedAt,
     )
     .run();

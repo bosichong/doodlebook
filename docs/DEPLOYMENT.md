@@ -6,7 +6,6 @@
 - 一个 D1：`doodlebook`
 - 一个 R2：`doodlebook`
 - 一个 Turnstile Site
-- 一个 Cloudflare Access 策略
 - 自定义域：`draw.suiyan.cc`
 
 开发环境使用 `wrangler dev` / Node 本地模拟，不与生产 D1、R2 共享数据。
@@ -50,12 +49,42 @@ pnpm exec wrangler d1 execute doodlebook --remote --env production --file=databa
 
 `database/schema.sql` 是当前完整建库脚本，可重复执行；Worker 启动时不自动建表。
 
+已有生产库升级时执行增量 migration：
+
+```bash
+pnpm exec wrangler d1 migrations apply doodlebook \
+  --remote \
+  --env production
+```
+
+新库执行完整建库脚本后也运行一次 migrations，使 D1 的 migration 记录保持一致。
+
+## 本地完整部署
+
+不依赖 Cloudflare 账号的本地部署：
+
+```bash
+pnpm install
+pnpm local:start
+```
+
+访问 `http://127.0.0.1:8787`，管理后台为
+`http://127.0.0.1:8787/admin`。`worker/dev.mjs` 会自动创建本地 SQLite、文件型 R2，
+默认管理员为 `admin / admin`，首次访问会跳转到 `/admin/login`。
+
+验证本地静态资源、发布、回放数据、设置、编辑、隐藏、恢复、日志、删除和 R2 清理：
+
+```bash
+pnpm local:smoke
+```
+
 ## Secrets / Vars
 
 生产 secrets：
 
 ```bash
 pnpm exec wrangler secret put EMAIL_ENCRYPTION_KEY --env production
+pnpm exec wrangler secret put ADMIN_PASSWORD --env production
 pnpm exec wrangler secret put TURNSTILE_SECRET_KEY --env production
 ```
 
@@ -65,24 +94,21 @@ pnpm exec wrangler secret put TURNSTILE_SECRET_KEY --env production
 在 `wrangler.jsonc` 的 `env.production.vars` 中配置：
 
 - `PUBLIC_APP_URL=https://draw.suiyan.cc`
+- `ADMIN_USERNAME`（默认 `admin`，可修改）
 - `TURNSTILE_SITE_KEY`
-- `ACCESS_TEAM_DOMAIN`
-- `ACCESS_AUD`
-- `ADMIN_ALLOWED_EMAILS`（可选额外白名单）
 - `EMBED_ALLOWED_ORIGINS`
 - `PUBLIC_API_ALLOWED_ORIGINS`
+- `STATS_UTC_OFFSET_MINUTES`（当前站点为 `480`，后台“今日新增”按该时区切日）
 
-当前配置中的 `ACCESS_TEAM_DOMAIN`、`ACCESS_AUD` 与 D1 ID 是部署占位值，必须替换。
+生产环境必须通过 Secret 设置强 `ADMIN_PASSWORD`，不要使用本地默认密码。部署后访问
+`https://draw.suiyan.cc/admin/login` 登录；会话保存在 HttpOnly Cookie 中，服务端在
+`admin_sessions` 表保存会话令牌哈希。
 
-## Cloudflare Access
+## 可选：Cloudflare Access
 
-1. 在 Cloudflare Zero Trust 为 `/admin` 和 `/admin/*` 创建 Self-hosted Access 应用。
-2. 策略只允许管理员邮箱或管理员身份组。
-3. 保存 Team Domain 与 Application Audience (AUD) Tag。
-4. 写入生产 vars。
-5. Worker 会再次验证 JWT 签名、issuer audience、过期时间和可选邮箱白名单。
-
-仅使用 Access 页面重定向不够；Worker 对每个 `/api/admin/*` 请求执行独立验证。
+用户名/密码登录是默认方式。若还要叠加上游 Cloudflare Access，可配置
+`ACCESS_TEAM_DOMAIN`、`ACCESS_AUD`，并将 `/admin*` 和 `/api/admin/*` 放进同一个
+Access 应用；Worker 会继续验证 Access JWT。
 
 ## Turnstile
 
@@ -151,7 +177,7 @@ curl -s https://draw.suiyan.cc/api/config
 ## 回滚
 
 - 静态页面和 Worker 作为同一版本回滚。
-- 数据模型确定前不维护增量 migration；结构变更时更新完整建库 SQL。
+- 数据模型确定前不维护增量 migration；结构变更时更新完整建库 SQL，并重新生成测试/本地库。
 - Secrets 值不入库；回滚前确认变量名称和版本仍有效。
 
 ## 当前环境说明

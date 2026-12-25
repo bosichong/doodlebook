@@ -10,6 +10,9 @@
   },
   "scripts": {
     "dev": "pnpm build && pnpm --filter @doodlebook/worker dev",
+    "local:start": "pnpm build && pnpm --filter @doodlebook/worker dev",
+    "local:reset": "node scripts/local-reset.mjs",
+    "local:smoke": "pnpm build && node scripts/local-smoke.mjs",
     "dev:web": "pnpm --filter @doodlebook/web dev",
     "dev:worker": "pnpm --filter @doodlebook/worker dev",
     "dev:wrangler": "wrangler dev",

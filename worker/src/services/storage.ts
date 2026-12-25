@@ -6,29 +6,26 @@ import { parseSnapshotKeys, type WorkRow } from "./works.ts";
 export interface WorkObjectKeys {
   image: string;
   thumbnail: string;
-  share: string;
   recording: string;
-  snapshots: string[];
 }
+
+const MAX_EMBEDDED_SNAPSHOT_COUNT = 24;
+const MAX_EMBEDDED_SNAPSHOT_BYTES = 16 * 1024 * 1024;
 
 export const createWorkObjectKeys = (id: string): WorkObjectKeys => ({
   image: `doodlebook/images/${id}/original.png`,
   thumbnail: `doodlebook/images/${id}/thumbnail.webp`,
-  share: `doodlebook/shares/${id}/share-card.png`,
   recording: `doodlebook/recordings/${id}/events.json`,
-  snapshots: [],
 });
 
-export const createSnapshotObjectKey = (id: string, index: number): string =>
-  `doodlebook/snapshots/${id}/snapshot-${String(index + 1).padStart(3, "0")}.png`;
-
-export const rowObjectKeys = (work: WorkRow): string[] => [
-  work.image_key,
-  work.thumbnail_key,
-  work.share_key,
-  work.recording_key,
-  ...parseSnapshotKeys(work.snapshot_key),
-];
+export const rowObjectKeys = (work: WorkRow): string[] =>
+  [
+    work.image_key,
+    work.thumbnail_key,
+    work.share_key,
+    work.recording_key,
+    ...parseSnapshotKeys(work.snapshot_key),
+  ].filter((key): key is string => Boolean(key));
 
 export const putObject = async (
   env: Env,
@@ -71,51 +68,34 @@ export const deleteObjectKeys = async (
   return { deleted, failed };
 };
 
+export const findMissingObjectKeys = async (
+  env: Env,
+  keys: string[],
+): Promise<string[]> => {
+  const uniqueKeys = Array.from(new Set(keys));
+  const results = await Promise.all(
+    uniqueKeys.map(async (key) => ({
+      key,
+      exists: Boolean(await env.BUCKET.head(key)),
+    })),
+  );
+  return results.filter((result) => !result.exists).map((result) => result.key);
+};
+
 export const uploadRecording = async (
   env: Env,
   id: string,
   recording: Recording,
-  snapshots: Array<{ index: number; blob: Blob }>,
-): Promise<WorkObjectKeys> => {
+): Promise<void> => {
   const keys = createWorkObjectKeys(id);
-  keys.snapshots = snapshots.map(({ index }) =>
-    createSnapshotObjectKey(id, index),
-  );
-
-  const storedRecording: Recording = {
-    ...recording,
-    snapshots: recording.snapshots.map((snapshot, index) => {
-      const { imageData: _imageData, ...metadata } = snapshot;
-      const imageKey = keys.snapshots[index];
-      return {
-        ...metadata,
-        ...(imageKey ? { imageKey } : {}),
-      };
-    }),
-  };
 
   await putObject(
     env,
     keys.recording,
-    JSON.stringify(storedRecording),
+    JSON.stringify(recording),
     "application/json; charset=utf-8",
     "public, max-age=86400",
   );
-
-  for (const snapshot of snapshots) {
-    const key = keys.snapshots[snapshot.index];
-    if (key) {
-      await putObject(
-        env,
-        key,
-        snapshot.blob,
-        "image/png",
-        "public, max-age=31536000, immutable",
-      );
-    }
-  }
-
-  return keys;
 };
 
 export const readRecordingWithSnapshots = async (
@@ -130,10 +110,34 @@ export const readRecordingWithSnapshots = async (
 
   const recording = (await recordingObject.json()) as Recording;
   const keys = parseSnapshotKeys(work.snapshot_key);
+  const snapshotKeys = recording.snapshots.map(
+    (snapshot, index) => keys[index] ?? snapshot.imageKey,
+  );
+  const selected = new Set<number>();
+  let selectedBytes = 0;
+
+  for (
+    let index = snapshotKeys.length - 1;
+    index >= 0 && selected.size < MAX_EMBEDDED_SNAPSHOT_COUNT;
+    index -= 1
+  ) {
+    const key = snapshotKeys[index];
+    if (!key) {
+      continue;
+    }
+
+    const object = await env.BUCKET.head(key);
+    if (!object || selectedBytes + object.size > MAX_EMBEDDED_SNAPSHOT_BYTES) {
+      continue;
+    }
+    selected.add(index);
+    selectedBytes += object.size;
+  }
+
   const snapshots = await Promise.all(
     recording.snapshots.map(async (snapshot, index) => {
-      const key = keys[index] ?? snapshot.imageKey;
-      if (!key) {
+      const key = snapshotKeys[index];
+      if (!key || !selected.has(index)) {
         return snapshot;
       }
 

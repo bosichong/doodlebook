@@ -1,123 +1,41 @@
 import { createServer } from "node:http";
-import { readFile, stat } from "node:fs/promises";
-import { dirname, extname, resolve, sep } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import worker from "./src/index.ts";
-import { createLocalData } from "./dev-data.mjs";
+import {
+  createLocalRequest,
+  createLocalWorkerEnv,
+  readRequestBody,
+} from "./local-runtime.mjs";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const host = process.env.LOCAL_HOST ?? "127.0.0.1";
 const port = Number(process.env.PORT ?? 8787);
-const distDirectory = resolve(projectRoot, "apps/web/dist");
-const localData = createLocalData(projectRoot);
-const workerEnv = {
-  ASSETS: null,
-  DB: localData.database,
-  BUCKET: localData.bucket,
-  ENVIRONMENT: "development",
-  ALLOW_DEV_ADMIN: "true",
-  EMAIL_ENCRYPTION_KEY:
-    process.env.EMAIL_ENCRYPTION_KEY ??
-    "ZGV2ZWxvcG1lbnQtb25seS1lbWFpbC1rZXktMzI=",
-  TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY ?? "",
-  TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY ?? "",
-  PUBLIC_APP_URL: process.env.PUBLIC_APP_URL ?? "http://127.0.0.1:8787",
-  PUBLIC_API_ALLOWED_ORIGINS:
-    process.env.PUBLIC_API_ALLOWED_ORIGINS ?? "http://127.0.0.1:8787",
-  EMBED_ALLOWED_ORIGINS:
-    process.env.EMBED_ALLOWED_ORIGINS ?? "http://127.0.0.1:8787",
-};
+const runtime = createLocalWorkerEnv(projectRoot);
 
-const contentTypes = new Map([
-  [".css", "text/css; charset=utf-8"],
-  [".html", "text/html; charset=utf-8"],
-  [".ico", "image/x-icon"],
-  [".jpeg", "image/jpeg"],
-  [".jpg", "image/jpeg"],
-  [".js", "text/javascript; charset=utf-8"],
-  [".json", "application/json; charset=utf-8"],
-  [".png", "image/png"],
-  [".svg", "image/svg+xml"],
-  [".webp", "image/webp"],
-]);
+const responseHeaders = (headers) => {
+  const result = Object.fromEntries(headers);
+  const setCookies =
+    typeof headers.getSetCookie === "function" ? headers.getSetCookie() : [];
 
-const assetFetcher = {
-  async fetch(input, init) {
-    const request = input instanceof Request ? input : new Request(input, init);
-    const url = new URL(request.url);
-    const requestedPath = url.pathname.endsWith("/")
-      ? `${url.pathname}index.html`
-      : url.pathname;
-    let filePath = resolve(distDirectory, `.${requestedPath}`);
-
-    if (
-      filePath !== distDirectory &&
-      !filePath.startsWith(`${distDirectory}${sep}`)
-    ) {
-      return new Response("Not Found", { status: 404 });
-    }
-
-    try {
-      let details = await stat(filePath);
-
-      if (details.isDirectory()) {
-        filePath = resolve(filePath, "index.html");
-        details = await stat(filePath);
-      }
-
-      if (!details.isFile()) {
-        return new Response("Not Found", { status: 404 });
-      }
-
-      const body = await readFile(filePath);
-      const contentType =
-        contentTypes.get(extname(filePath).toLowerCase()) ??
-        "application/octet-stream";
-
-      return new Response(body, {
-        headers: {
-          "content-type": contentType,
-        },
-      });
-    } catch {
-      return new Response("Not Found", { status: 404 });
-    }
-  },
-};
-
-const readRequestBody = async (request) => {
-  if (request.method === "GET" || request.method === "HEAD") {
-    return undefined;
+  if (setCookies.length > 1) {
+    result["set-cookie"] = setCookies;
   }
 
-  const chunks = [];
-
-  for await (const chunk of request) {
-    chunks.push(chunk);
-  }
-
-  return Buffer.concat(chunks);
+  return result;
 };
 
 const server = createServer(async (incomingRequest, outgoingResponse) => {
   try {
     const body = await readRequestBody(incomingRequest);
-    const host = incomingRequest.headers.host ?? `127.0.0.1:${port}`;
-    const requestInit = {
-      method: incomingRequest.method,
-      headers: incomingRequest.headers,
-      ...(body === undefined ? {} : { body, duplex: "half" }),
-    };
-    const request = new Request(
-      `http://${host}${incomingRequest.url ?? "/"}`,
-      requestInit,
-    );
-    const response = await worker.fetch(request, {
-      ...workerEnv,
-      ASSETS: assetFetcher,
-    });
-    const responseHeaders = Object.fromEntries(response.headers);
+    const { request } = createLocalRequest(incomingRequest, body, port);
+    const response = await worker.fetch(request, runtime.env);
 
-    outgoingResponse.writeHead(response.status, responseHeaders);
+    outgoingResponse.writeHead(
+      response.status,
+      response.statusText,
+      responseHeaders(response.headers),
+    );
     outgoingResponse.end(Buffer.from(await response.arrayBuffer()));
   } catch (error) {
     console.error(error);
@@ -136,11 +54,30 @@ const server = createServer(async (incomingRequest, outgoingResponse) => {
   }
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(`Local Worker listening on http://127.0.0.1:${port}`);
+server.on("error", (error) => {
+  console.error(`Local Worker failed to listen on ${host}:${port}:`, error);
+  runtime.localData.database.close();
+  process.exitCode = 1;
 });
 
-process.on("SIGINT", () => {
-  localData.database.close();
-  server.close(() => process.exit(0));
+server.listen(port, host, () => {
+  const displayHost = host === "0.0.0.0" ? "127.0.0.1" : host;
+  const baseUrl = `http://${displayHost}:${port}`;
+  console.log(
+    [
+      "Doodlebook local deployment is ready.",
+      `App:   ${baseUrl}`,
+      `Admin: ${baseUrl}/admin`,
+      `Admin login: ${runtime.env.ADMIN_USERNAME} / ${runtime.env.ADMIN_PASSWORD}`,
+      `Data:  ${runtime.dataRoot}`,
+    ].join("\n"),
+  );
 });
+
+const shutdown = () => {
+  runtime.localData.database.close();
+  server.close(() => process.exit(0));
+};
+
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

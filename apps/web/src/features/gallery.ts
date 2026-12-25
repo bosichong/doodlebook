@@ -123,6 +123,7 @@ export const mountGallery = (
   const limit = options.limit;
   let cursor: string | null = null;
   let loading = false;
+  let requestId = 0;
 
   const setStatus = (message: string, isError = false): void => {
     if (!status) {
@@ -133,10 +134,12 @@ export const mountGallery = (
   };
 
   const loadPage = async (reset: boolean): Promise<void> => {
-    if (!grid || loading) {
+    if (!grid || (!reset && loading)) {
       return;
     }
 
+    const currentRequest = ++requestId;
+    const requestedCursor = reset ? null : cursor;
     loading = true;
     if (moreButton) {
       moreButton.disabled = true;
@@ -146,8 +149,11 @@ export const mountGallery = (
     try {
       const payload = await fetchWorks({
         ...(limit === undefined ? {} : { limit }),
-        cursor: reset ? null : cursor,
+        cursor: requestedCursor,
       });
+      if (currentRequest !== requestId) {
+        return;
+      }
 
       if (reset) {
         grid.replaceChildren();
@@ -172,14 +178,19 @@ export const mountGallery = (
         grid.append(empty);
       }
     } catch (error) {
+      if (currentRequest !== requestId) {
+        return;
+      }
       setStatus(
         error instanceof Error ? error.message : t("gallery.loadError"),
         true,
       );
     } finally {
-      loading = false;
-      if (moreButton) {
-        moreButton.disabled = false;
+      if (currentRequest === requestId) {
+        loading = false;
+        if (moreButton) {
+          moreButton.disabled = false;
+        }
       }
     }
   };

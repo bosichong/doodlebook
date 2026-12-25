@@ -20,9 +20,15 @@ const {
   <div class="section-heading">
     <div>
       <p class="eyebrow" data-i18n="gallery.eyebrow">社区</p>
-      <h2 id="gallery-title" data-i18n={titleKey}>{title}</h2>
+      <h2
+        id="gallery-title"
+        data-i18n={titleKey}
+        data-config-copy="gallery.title"
+      >
+        {title}
+      </h2>
     </div>
-    <p data-i18n="gallery.description">
+    <p data-i18n="gallery.description" data-config-copy="gallery.description">
       每一张画，都保留着从第一笔到完成的过程。
     </p>
   </div>

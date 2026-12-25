@@ -1,7 +1,7 @@
 # Embedding Doodlebook
 
 推荐使用官方嵌入脚本。宿主网站只需要一段 HTML，脚本会自动创建 iframe、按内容调整
-高度，并处理主题和跨域消息校验。
+高度，并处理跨域消息校验。
 
 ## 一段代码接入
 
@@ -11,7 +11,6 @@
   src="https://draw.suiyan.cc/embed.js"
   data-doodlebook
   data-mode="full"
-  data-theme="auto"
 ></script>
 ```
 
@@ -20,7 +19,6 @@
 | 参数           | 取值                          | 默认值 | 说明                                 |
 | -------------- | ----------------------------- | ------ | ------------------------------------ |
 | `data-mode`    | `full` / `canvas` / `gallery` | `full` | 显示画板与留言墙、仅画板，或仅留言墙 |
-| `data-theme`   | `auto` / `light` / `dark`     | `auto` | 自动跟随系统，或适配指定背景         |
 | `data-height`  | `320`–`20000`                 | 自动   | iframe 初始高度；加载后会自动调整    |
 | `data-title`   | 任意文字                      | 自动   | iframe 的无障碍标题                  |
 | `data-loading` | `lazy` / `eager`              | `lazy` | iframe 加载策略                      |
@@ -40,7 +38,7 @@ https://draw.suiyan.cc/embed?mode=gallery
 
 ```html
 <iframe
-  src="https://draw.suiyan.cc/embed?mode=full&theme=dark"
+  src="https://draw.suiyan.cc/embed?mode=full"
   title="Doodlebook"
   loading="lazy"
   allow="clipboard-write"
@@ -53,13 +51,18 @@ https://draw.suiyan.cc/embed?mode=gallery
 ></iframe>
 ```
 
-## 主题与透明背景
+## 单一通用主题
 
-页面本身使用透明背景，面板使用半透明表面和细边线，默认跟随系统明暗主题。
+站点只有一套主题，不需要也不提供 `data-theme` / `?theme=` 选择（旧参数会被忽略）。
+外壳是半透明白底 + 深色文字 + 中性灰半透明边线，放到白色、黑色或彩色背景的页面里
+都能直接成立，不用为宿主站点调色。
 
-- `data-theme="dark"` 或 `?theme=dark`：适合深色或黑色背景。
-- `data-theme="light"` 或 `?theme=light`：适合浅色背景。
-- `auto` 或省略：自动跟随访问者的系统主题。
+需要个性化时只改两处，在 `/admin` → 设置里配置（走 `PATCH /api/admin/settings`）：
+
+- `accentColor` 主色：按钮、链接、焦点框
+- `borderColor` 边线色：卡片边框与分割线（按半透明渲染）
+
+其余颜色全部自动派生，无需改代码。
 
 ## 自动高度协议
 
@@ -71,14 +74,15 @@ https://draw.suiyan.cc/embed?mode=gallery
 
 ## 嵌入配置页
 
-访问 `/embed` 可以切换显示内容与主题，并复制生成的官方嵌入代码。
+登录管理后台后，从“嵌入”标签或 `/embed` 进入配置页，可以切换显示内容、实时预览并复制
+生成的官方嵌入代码（主题为单一通用主题，无需选择）。
 
 ## 安全配置
 
 - `EMBED_ALLOWED_ORIGINS`：Worker 环境变量。设为 `*` 时允许任意网站嵌入；如需限制，
   可改为逗号分隔的站点来源。
 - `PUBLIC_API_ALLOWED_ORIGINS`：跨域使用公开 API 时允许的来源。
-- 管理后台默认只允许同源访问，并由 Cloudflare Access 在服务端验证身份。
+- 管理后台默认只允许同源访问，并由 Worker 在服务端验证管理员会话。
 
 如果宿主网站设置了 CSP，需要允许官方脚本和 iframe 来源：
 

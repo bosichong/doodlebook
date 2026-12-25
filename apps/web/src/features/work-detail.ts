@@ -118,11 +118,15 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
           fetchRecording(work.id),
           import("@doodlebook/replay-engine"),
         ]);
+        replayCanvas.width = recording.canvas.width;
+        replayCanvas.height = recording.canvas.height;
+        replayCanvas.style.aspectRatio = `${recording.canvas.width} / ${recording.canvas.height}`;
         const nextReplay = new replayModule.ReplayEngine({
           canvas: replayCanvas,
           onUpdate: updateReplayUi,
         });
         await nextReplay.load(recording);
+        speedSelect.value = String(nextReplay.state.speed);
         replay = nextReplay;
       }
 

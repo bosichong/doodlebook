@@ -8,6 +8,7 @@
       "binding": "DB",
       "database_name": "doodlebook",
       "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "database/migrations",
     },
   ],
   "r2_buckets": [
@@ -46,10 +47,13 @@
   "vars": {
     "ENVIRONMENT": "development",
     "PUBLIC_APP_URL": "http://127.0.0.1:8787",
-    "ALLOW_DEV_ADMIN": "true",
+    "ALLOW_DEV_ADMIN": "false",
+    "ADMIN_USERNAME": "admin",
+    "ADMIN_PASSWORD": "admin",
     "TURNSTILE_SITE_KEY": "",
     "PUBLIC_API_ALLOWED_ORIGINS": "http://127.0.0.1:4321",
     "EMBED_ALLOWED_ORIGINS": "*",
+    "STATS_UTC_OFFSET_MINUTES": "480",
   },
   "env": {
     "production": {
@@ -65,6 +69,7 @@
           "binding": "DB",
           "database_name": "doodlebook",
           "database_id": "00000000-0000-4000-8000-000000000001",
+          "migrations_dir": "database/migrations",
         },
       ],
       "r2_buckets": [
@@ -77,12 +82,11 @@
         "ENVIRONMENT": "production",
         "PUBLIC_APP_URL": "https://draw.suiyan.cc",
         "ALLOW_DEV_ADMIN": "false",
+        "ADMIN_USERNAME": "admin",
         "TURNSTILE_SITE_KEY": "",
-        "ACCESS_TEAM_DOMAIN": "REPLACE_WITH_TEAM.cloudflareaccess.com",
-        "ACCESS_AUD": "REPLACE_WITH_ACCESS_AUDIENCE",
-        "ADMIN_ALLOWED_EMAILS": "",
         "PUBLIC_API_ALLOWED_ORIGINS": "",
         "EMBED_ALLOWED_ORIGINS": "*",
+        "STATS_UTC_OFFSET_MINUTES": "480",
       },
     },
   },

@@ -9,11 +9,11 @@ CREATE TABLE IF NOT EXISTS works (
   email_encrypted TEXT,
   image_key TEXT NOT NULL,
   thumbnail_key TEXT NOT NULL,
-  share_key TEXT NOT NULL,
+  share_key TEXT NOT NULL DEFAULT '',
   recording_key TEXT NOT NULL,
   snapshot_key TEXT,
-  canvas_width INTEGER NOT NULL DEFAULT 800,
-  canvas_height INTEGER NOT NULL DEFAULT 600,
+  canvas_width INTEGER NOT NULL DEFAULT 640,
+  canvas_height INTEGER NOT NULL DEFAULT 480,
   duration INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'published'
     CHECK (status IN ('published', 'hidden', 'deleted')),
@@ -35,6 +35,12 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
   expires_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS admin_login_attempts (
+  key TEXT PRIMARY KEY,
+  failed_count INTEGER NOT NULL,
+  window_started_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS audit_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   operation TEXT NOT NULL,
@@ -53,13 +59,30 @@ CREATE TABLE IF NOT EXISTS system_settings (
   max_recording_bytes INTEGER NOT NULL DEFAULT 2097152,
   max_image_bytes INTEGER NOT NULL DEFAULT 3145728,
   gallery_page_size INTEGER NOT NULL DEFAULT 20,
+  canvas_width INTEGER NOT NULL DEFAULT 640,
+  canvas_height INTEGER NOT NULL DEFAULT 480,
   page_title TEXT NOT NULL DEFAULT 'Doodlebook',
   project_id TEXT NOT NULL DEFAULT 'doodlebook',
+  page_width INTEGER NOT NULL DEFAULT 680,
+  accent_color TEXT NOT NULL DEFAULT '#557694',
+  border_color TEXT NOT NULL DEFAULT '#546474',
+  home_eyebrow TEXT NOT NULL DEFAULT '',
+  home_title TEXT NOT NULL DEFAULT '',
+  home_lead TEXT NOT NULL DEFAULT '',
+  page_copy TEXT NOT NULL DEFAULT '{}',
+  gallery_eyebrow TEXT NOT NULL DEFAULT '',
+  gallery_heading TEXT NOT NULL DEFAULT '',
+  gallery_lead TEXT NOT NULL DEFAULT '',
+  gallery_title TEXT NOT NULL DEFAULT '',
+  gallery_description TEXT NOT NULL DEFAULT '',
   updated_at INTEGER NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_works_created_at
   ON works (created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_works_created_at_id
+  ON works (created_at DESC, id DESC);
 
 CREATE INDEX IF NOT EXISTS idx_works_status
   ON works (status);
@@ -78,6 +101,9 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_operation_result
 
 CREATE INDEX IF NOT EXISTS idx_audit_logs_work_id
   ON audit_logs (work_id);
+
+CREATE INDEX IF NOT EXISTS idx_admin_login_attempts_window
+  ON admin_login_attempts (window_started_at);
 
 INSERT OR IGNORE INTO system_settings (
   id,

@@ -4,6 +4,8 @@ export type Env = {
   ASSETS: AssetFetcher;
   ENVIRONMENT: string;
   EMAIL_ENCRYPTION_KEY?: string;
+  ADMIN_USERNAME?: string;
+  ADMIN_PASSWORD?: string;
   TURNSTILE_SECRET_KEY?: string;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_VERIFY_URL?: string;
@@ -14,6 +16,7 @@ export type Env = {
   PUBLIC_APP_URL?: string;
   PUBLIC_API_ALLOWED_ORIGINS?: string;
   EMBED_ALLOWED_ORIGINS?: string;
+  STATS_UTC_OFFSET_MINUTES?: string;
 };
 
 export interface AdminIdentity {

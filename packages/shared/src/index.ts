@@ -9,6 +9,12 @@ export const LIMITS = {
   description: 300,
 } as const;
 
+export const PAGE_COPY_FIELDS = {
+  tagline: { maxLength: 120, multiline: false },
+} as const;
+
+export type PageCopyKey = keyof typeof PAGE_COPY_FIELDS;
+
 export interface WorkFields {
   nickname: string;
   email: string;

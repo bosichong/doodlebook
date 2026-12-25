@@ -16,11 +16,11 @@
 | `email_encrypted` | TEXT NULL | AES-GCM 密文，不公开               |
 | `image_key`       | TEXT      | PNG 原图 key                       |
 | `thumbnail_key`   | TEXT      | WebP key                           |
-| `share_key`       | TEXT      | 1200 × 630 PNG key                 |
+| `share_key`       | TEXT      | 旧版分享卡片 key，新作品为空       |
 | `recording_key`   | TEXT      | 事件 JSON key                      |
-| `snapshot_key`    | TEXT NULL | JSON 数组，保存快照 key 列表       |
-| `canvas_width`    | INTEGER   | 固定 800                           |
-| `canvas_height`   | INTEGER   | 固定 600                           |
+| `snapshot_key`    | TEXT NULL | 旧版回放快照 key 列表              |
+| `canvas_width`    | INTEGER   | 作品创建时的逻辑画布宽度，默认 640 |
+| `canvas_height`   | INTEGER   | 作品创建时的逻辑画布高度，默认 480 |
 | `duration`        | INTEGER   | 绘画时长，毫秒                     |
 | `status`          | TEXT      | `published` / `hidden` / `deleted` |
 | `created_at`      | INTEGER   | 毫秒时间戳                         |
@@ -43,9 +43,30 @@
 - `max_recording_bytes`
 - `max_image_bytes`
 - `gallery_page_size`
+- `canvas_width`（新作品画布宽度，默认 `640`）
+- `canvas_height`（新作品画布高度，默认 `480`）
 - `page_title`
 - `project_id`
+- `page_width`（默认 `680`，页面最大宽度，像素）
+- `accent_color`（默认 `#557694`，主色）
+- `border_color`（默认 `#546474`，边线色）
+- `home_eyebrow`（首页顶部标签；未设置时使用内置多语言文案）
+- `home_title`（首页主标题；未设置时使用内置多语言文案）
+- `home_lead`（首页页面介绍；未设置时使用内置多语言文案）
+- `page_copy`（页脚等通用内容区的 JSON 自定义文案，空对象或缺少 key 时使用内置多语言文案）
+- `gallery_eyebrow`（作品广场顶部标签；未设置时使用内置多语言文案）
+- `gallery_heading`（作品广场主标题；未设置时使用内置多语言文案）
+- `gallery_lead`（作品广场页面介绍；未设置时使用内置多语言文案）
+- `gallery_title`（作品区标题；未设置时使用内置多语言文案）
+- `gallery_description`（作品区说明；未设置时使用内置多语言文案）
 - `updated_at`
+
+当前阶段不维护增量 migration；修改表结构时直接更新完整 `database/schema.sql`，然后重新生成本地库。
+
+`page_copy` 的可配置 key 由 `packages/shared` 的 `PAGE_COPY_FIELDS` 注册，当前只保存页脚
+通用标语；首页和作品广场使用各自的配置字段。隐私页、作品详情、404、管理后台、管理员登录和
+嵌入页面继续使用内置多语言文案。以后新增内容区时只需注册 key、在页面标记
+`data-config-copy`，无需再次修改数据库结构。
 
 ### work_likes
 
@@ -75,7 +96,14 @@ result = 'pending' | 'failed' | 'success' | 'cancelled'
 
 ### admin_sessions
 
-Cloudflare Access 是主身份系统。该表保留给确实需要应用级会话时使用，当前不写入。
+管理员用户名/密码登录成功后，写入随机会话令牌的 SHA-256 哈希、管理员用户名、创建时间
+和过期时间。浏览器只保存 HttpOnly 会话 Cookie，D1 不保存明文令牌。
+
+### admin_login_attempts
+
+管理员登录失败计数表，主键为经过 HMAC 的 `login:ip:<hash>` 或
+`login:account:<hash>`。保存失败次数和 15 分钟窗口开始时间，不保存原始 IP 或用户名；
+成功登录后删除对应记录。
 
 ## 绘画记录
 
@@ -87,7 +115,7 @@ Cloudflare Access 是主身份系统。该表保留给确实需要应用级会�
   canvas: { width: 800, height: 600 },
   duration: number,
   events: DrawingEvent[],
-  snapshots: RecordingSnapshot[]
+  snapshots: RecordingSnapshot[] // 新作品为空，仅兼容旧版
 }
 ```
 
@@ -108,21 +136,27 @@ Cloudflare Access 是主身份系统。该表保留给确实需要应用级会�
 ```text
 doodlebook/images/{work_id}/original.png
 doodlebook/images/{work_id}/thumbnail.webp
-doodlebook/shares/{work_id}/share-card.png
 doodlebook/recordings/{work_id}/events.json
+```
+
+旧版作品可能仍包含以下派生对象，删除作品时 Worker 会一并清理：
+
+```text
+doodlebook/shares/{work_id}/share-card.png
 doodlebook/snapshots/{work_id}/snapshot-001.png
 ```
 
-对象 key 全部由 Worker 根据 UUID 生成，不使用用户输入。Megabyte 级限制：
+对象 key 全部由 Worker 根据 UUID 生成，不使用用户输入。当前写入的对象限制：
 
-| 对象                                | 上限      |
-| ----------------------------------- | --------- |
-| 绘画事件 JSON                       | 默认 2 MB |
-| 原图 / 缩略图 / 分享卡片 / 单个快照 | 默认 3 MB |
+| 对象          | 上限      |
+| ------------- | --------- |
+| 绘画事件 JSON | 默认 2 MB |
+| 原图 / 缩略图 | 默认 3 MB |
 
 ## 本地数据
 
 - D1：`.wrangler/dev/doodlebook.sqlite`
 - R2：`.wrangler/dev/r2/`
 
-本地 D1 每次启动都会执行幂等的 `database/schema.sql`，无需维护 migration 版本。
+本地 D1 使用完整的 `database/schema.sql` 初始化；结构变更后执行 `pnpm local:reset`
+重新生成，不维护 migration 版本。

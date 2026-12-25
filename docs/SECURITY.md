@@ -4,8 +4,13 @@
 
 ### 管理认证
 
-- `/api/admin/*` 在 Worker 内验证 Cloudflare Access JWT。
-- 验证 RS256 签名、JWKS、`aud`、`exp`、可选 `nbf` 和邮箱白名单。
+- 管理员使用 `ADMIN_USERNAME` 与 Secret `ADMIN_PASSWORD` 登录。
+- 密码使用 SHA-256 摘要后执行常量时间比较；会话使用 32 字节随机令牌。
+- D1 仅保存会话令牌哈希；浏览器使用 `HttpOnly; SameSite=Lax; Secure` Cookie。
+- 会话默认 7 天过期，退出登录立即删除。
+- 登录失败按 HMAC 后的 IP 和账户分别计数；同一 IP 15 分钟内连续失败 5 次返回 429，
+  成功登录后清零，不在计数表中保存原始 IP 或用户名。
+- 可选兼容 Cloudflare Access JWT，并验证 RS256 签名、JWKS、`aud`、`exp`、`nbf` 和邮箱白名单。
 - JWKS 在 isolate 内缓存 5 分钟。
 - 生产环境不使用开发管理员头；仅在非生产且 `ALLOW_DEV_ADMIN=true` 时允许
   `x-dev-admin-email`。
@@ -23,16 +28,17 @@
 - Worker HMAC 冷却 Cookie，默认 30 秒。
 - 访客摘要使用 IP + User-Agent 哈希；IP 不公开也不写日志。
 - 总 multipart 请求默认限制 32 MB。
+- multipart 和 JSON 限制按实际读取字节数执行，不依赖客户端提供的 `Content-Length`。
 - 绘画记录默认 2 MB。
-- 单图片/快照默认 3 MB。
-- 最多 64 张快照。
+- 原图 / 缩略图默认各 3 MB。
 - 文本长度在浏览器和 Worker 双重校验。
 
 ### 输入与文件校验
 
 - 昵称、邮箱、网址统一规范化；邮箱必填，网址只允许 http/https。
 - 拒绝控制字符。
-- PNG / WebP 检查 magic signature。
+- PNG / WebP 检查文件结构、IHDR / VP8 头、尺寸和像素上限；原图尺寸必须匹配回放画布，
+  缩略图必须匹配 480 px 等比缩放结果。
 - Recording 校验版本、画布、事件类型、坐标、压力、工具、颜色、粗细、时间单调性、
   历史状态和字节上限。
 - 未知事件、断开的 stroke、异常历史序列会被拒绝。
@@ -46,7 +52,7 @@
 - 固定 additional authenticated data。
 - 密文格式：`v1.<iv-base64url>.<ciphertext-base64url>`。
 - 密钥来自 Worker Secret。
-- 公开 API、分享卡片、R2、日志和管理列表均不返回邮箱。
+- 公开 API、R2、日志和管理列表均不返回邮箱。
 - 草稿不保存邮箱。
 
 ### 存储路径
@@ -68,6 +74,7 @@
 - 宿主 postMessage 必须校验 `event.origin` 和固定消息类型。
 - 嵌入页只响应宿主 origin 的 `request-height`，官方脚本还会校验 iframe 的
   `event.source`。
+- 管理 API 拒绝携带异源 `Origin` 的请求，防止同站子域发起 CSRF。
 
 ### CSP / Headers
 
@@ -78,12 +85,14 @@ Worker 对页面响应设置：
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy`
 - `Cross-Origin-Resource-Policy`
+- `Strict-Transport-Security`（HTTPS 响应）
 
 CSP 允许 Turnstile 脚本与 frame，样式允许 Astro 所需 inline style，其余资源默认同源。
 
 ### 数据删除
 
 - 先软删除并从公开接口移除。
+- 恢复删除作品前逐个检查 R2 对象；已有部分对象被清理时拒绝恢复。
 - R2 删除失败可重试。
 - 审计日志不记录邮箱或 secret。
 - 清理完成后不承诺恢复。

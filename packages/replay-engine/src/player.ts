@@ -111,21 +111,21 @@ const loadSnapshotImage = async (
 
 export class ReplayEngine {
   readonly canvas: CanvasSurface;
-  readonly width: number;
-  readonly height: number;
+  width: number;
+  height: number;
 
   private readonly canvasFactory: CanvasFactory;
   private readonly scheduler: FrameScheduler;
   private readonly onUpdate: ((update: ReplayUpdate) => void) | undefined;
   private readonly visibleContext: CanvasRenderingContext2D;
-  private readonly contentCanvas: CanvasSurface;
-  private readonly contentContext: CanvasRenderingContext2D;
+  private contentCanvas: CanvasSurface;
+  private contentContext: CanvasRenderingContext2D;
 
   private recording: Recording | null = null;
   private decodedSnapshots: DecodedSnapshot[] = [];
   private currentTime = 0;
   private duration = 0;
-  private speed: PlaybackSpeed = 1;
+  private speed: PlaybackSpeed = 2;
   private playing = false;
   private ended = false;
   private frameHandle: number | null = null;
@@ -147,6 +147,12 @@ export class ReplayEngine {
   async load(recording: Recording): Promise<void> {
     this.pause();
     this.recording = recording;
+    this.width = recording.canvas.width;
+    this.height = recording.canvas.height;
+    this.canvas.width = this.width;
+    this.canvas.height = this.height;
+    this.contentCanvas = this.canvasFactory(this.width, this.height);
+    this.contentContext = getContext2D(this.contentCanvas);
     this.duration = Math.max(
       recording.duration,
       recording.events.at(-1)?.time ?? 0,

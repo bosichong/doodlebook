@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { validateRecording } from "../../packages/data-model/src";
+import {
+  MAX_RECORDING_TIME_MS,
+  validateRecording,
+} from "../../packages/data-model/src";
+import { getAdminLoginDestination } from "../../apps/web/src/features/admin-login";
 import {
   createCooldownCookie,
   decryptEmail,
@@ -11,11 +15,16 @@ import { authenticateAdmin } from "../../worker/src/security/access";
 import {
   applySecurityHeaders,
   getAllowedEmbedOrigins,
+  isTrustedAdminOrigin,
 } from "../../worker/src/http/security";
 import { verifyTurnstile } from "../../worker/src/security/turnstile";
+import { getStartOfDayTimestamp } from "../../worker/src/services/works";
+import { inspectPng, inspectWebp } from "../../worker/src/validators/image";
 import {
+  createPngBytes,
   createRecording,
   createTestWorkerContext,
+  createWebpBytes,
 } from "../helpers/worker-env";
 
 const toBase64Url = (value: Uint8Array): string =>
@@ -42,6 +51,34 @@ describe("Worker security primitives", () => {
     expect(response.headers.get("cross-origin-resource-policy")).toBe(
       "cross-origin",
     );
+  });
+
+  it("adds HSTS on HTTPS responses and checks admin request origins", () => {
+    const { env } = createTestWorkerContext();
+    const response = applySecurityHeaders(
+      new Response("<!doctype html>", {
+        headers: { "content-type": "text/html; charset=utf-8" },
+      }),
+      env,
+      new Request("https://draw.example/"),
+    );
+    expect(response.headers.get("strict-transport-security")).toBe(
+      "max-age=31536000; includeSubDomains",
+    );
+    expect(
+      isTrustedAdminOrigin(
+        new Request("https://draw.example/api/admin/login", {
+          headers: { origin: "https://draw.example" },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      isTrustedAdminOrigin(
+        new Request("https://draw.example/api/admin/login", {
+          headers: { origin: "https://evil.draw.example" },
+        }),
+      ),
+    ).toBe(false);
   });
 
   it("encrypts and decrypts email with AES-GCM", async () => {
@@ -174,5 +211,57 @@ describe("Worker security primitives", () => {
       broken.point.x = 2;
     }
     expect(validateRecording(recording).valid).toBe(false);
+  });
+
+  it("validates image structure and dimensions beyond the file signature", () => {
+    expect(inspectPng(createPngBytes(640, 480))).toEqual({
+      width: 640,
+      height: 480,
+    });
+    expect(inspectWebp(createWebpBytes(480, 360))).toEqual({
+      width: 480,
+      height: 360,
+    });
+    expect(
+      inspectPng(Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10])),
+    ).toBeNull();
+    expect(
+      inspectWebp(
+        Uint8Array.from([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80]),
+      ),
+    ).toBeNull();
+  });
+
+  it("bounds recording timing and prevents point times exceeding events", () => {
+    const tooLong = createRecording(1);
+    tooLong.duration = MAX_RECORDING_TIME_MS + 1;
+    expect(validateRecording(tooLong).valid).toBe(false);
+
+    const badPointTime = createRecording(1);
+    const firstEvent = badPointTime.events[0];
+    if (firstEvent?.type === "stroke_start") {
+      firstEvent.point.time = firstEvent.time + 1;
+    }
+    expect(validateRecording(badPointTime).valid).toBe(false);
+  });
+
+  it("keeps post-login redirects on the current origin", () => {
+    expect(
+      getAdminLoginDestination("/embed?mode=full", "https://draw.example"),
+    ).toBe("/embed?mode=full");
+    expect(
+      getAdminLoginDestination("/\\evil.example", "https://draw.example"),
+    ).toBe("/admin");
+    expect(
+      getAdminLoginDestination("//evil.example", "https://draw.example"),
+    ).toBe("/admin");
+  });
+
+  it("calculates admin day boundaries in the configured timezone", () => {
+    const now = Date.UTC(2026, 11, 26, 0, 30);
+    expect(getStartOfDayTimestamp(now, 480)).toBe(
+      Date.UTC(2026, 11, 25, 16, 0),
+    );
+    expect(getStartOfDayTimestamp(now, 0)).toBe(Date.UTC(2026, 11, 26, 0, 0));
   });
 });

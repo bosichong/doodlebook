@@ -23,14 +23,12 @@ import {
   saveDraft,
   type DebouncedDraftSaver,
 } from "@doodlebook/drawing-engine";
-import { createShareCardBlob } from "@doodlebook/share-card";
 import {
   normalizeWorkFields,
   validateWorkFields,
   type WorkFieldErrors,
 } from "@doodlebook/shared";
 import { ApiError, fetchPublicConfig, publishWork } from "./api";
-import { decodeImageBlob } from "./image";
 import { onBeforeLocaleReload, t } from "./i18n";
 import { mountTurnstile, type TurnstileWidget } from "./turnstile";
 
@@ -96,7 +94,9 @@ const formatErrorDetails = (error: ApiError): string => {
   return error.message;
 };
 
-export const mountWorkbench = (root: HTMLElement | null): void => {
+export const mountWorkbench = async (
+  root: HTMLElement | null,
+): Promise<void> => {
   if (!root) {
     return;
   }
@@ -165,6 +165,24 @@ export const mountWorkbench = (root: HTMLElement | null): void => {
     status.classList.toggle("is-error", isError);
   };
 
+  configPromise = fetchPublicConfig();
+  let initialConfig: PublicConfig | null = null;
+  try {
+    initialConfig = await configPromise;
+  } catch {
+    // The publish flow reports the configuration error.
+  }
+  const canvasWidth = initialConfig?.canvasWidth ?? canvas.width;
+  const canvasHeight = initialConfig?.canvasHeight ?? canvas.height;
+  canvas.style.aspectRatio = `${canvasWidth} / ${canvasHeight}`;
+  canvas.setAttribute(
+    "aria-label",
+    t("workbench.canvasAria", {
+      width: canvasWidth,
+      height: canvasHeight,
+    }),
+  );
+
   const draftSaver: DebouncedDraftSaver = createDebouncedDraftSaver(
     async (draft) => {
       await saveDraft(draft);
@@ -187,6 +205,8 @@ export const mountWorkbench = (root: HTMLElement | null): void => {
 
   const engine = new DrawingEngine({
     canvas,
+    width: canvasWidth,
+    height: canvasHeight,
     onChange: () => {
       undoButton.disabled = !engine.canUndo;
       redoButton.disabled = !engine.canRedo;
@@ -484,32 +504,14 @@ export const mountWorkbench = (root: HTMLElement | null): void => {
         },
         "image/png",
       );
-      const thumbnail = await createThumbnailBlob(canvas, 800, 600, 480);
-      const decodedImage = await decodeImageBlob(original);
-      let shareCard: Blob;
-
-      try {
-        shareCard = await createShareCardBlob({
-          image: decodedImage.source,
-          title: fields.nickname,
-          description:
-            [fields.description, fields.website].filter(Boolean).join("\n") ||
-            "",
-          nickname: fields.nickname,
-          projectUrl: location.origin,
-          tagline: t("tagline"),
-          byLabel: t("detail.by"),
-          untitledLabel: t("common.untitled"),
-        });
-      } finally {
-        decodedImage.release();
-      }
-
-      const replayEngine = await import("@doodlebook/replay-engine");
-      const snapshotBundle =
-        await replayEngine.buildRecordingSnapshots(recording);
+      const thumbnail = await createThumbnailBlob(
+        canvas,
+        canvas.width,
+        canvas.height,
+        480,
+      );
       const recordingBytes = new TextEncoder().encode(
-        JSON.stringify(snapshotBundle.recording),
+        JSON.stringify(recording),
       ).byteLength;
 
       if (recordingBytes > config.maxRecordingBytes) {
@@ -526,19 +528,7 @@ export const mountWorkbench = (root: HTMLElement | null): void => {
       }
       formData.set("original", original, "original.png");
       formData.set("thumbnail", thumbnail, "thumbnail.webp");
-      formData.set("shareCard", shareCard, "share-card.png");
-      formData.set("recording", JSON.stringify(snapshotBundle.recording));
-      formData.set(
-        "snapshotIndex",
-        JSON.stringify(snapshotBundle.recording.snapshots),
-      );
-      for (const [index, snapshot] of snapshotBundle.snapshots.entries()) {
-        formData.set(
-          `snapshot-${index}`,
-          snapshot.blob,
-          snapshot.imageKey ?? `snapshot-${index + 1}.png`,
-        );
-      }
+      formData.set("recording", JSON.stringify(recording));
       if (config.turnstileEnabled) {
         const token = turnstile?.getToken() ?? "";
         if (!token) {

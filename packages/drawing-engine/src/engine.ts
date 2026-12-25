@@ -29,6 +29,8 @@ export interface StrokeInputPoint {
 
 export interface DrawingEngineOptions {
   canvas: CanvasSurface;
+  width?: number;
+  height?: number;
   canvasFactory?: CanvasFactory;
   now?: () => number;
   createId?: () => string;
@@ -60,8 +62,8 @@ const cloneEvent = (event: DrawingEvent): DrawingEvent => {
 
 export class DrawingEngine {
   readonly canvas: CanvasSurface;
-  readonly width = CANVAS_WIDTH;
-  readonly height = CANVAS_HEIGHT;
+  readonly width: number;
+  readonly height: number;
 
   private readonly canvasFactory: CanvasFactory;
   private readonly now: () => number;
@@ -80,6 +82,8 @@ export class DrawingEngine {
 
   constructor(options: DrawingEngineOptions) {
     this.canvas = options.canvas;
+    this.width = options.width ?? CANVAS_WIDTH;
+    this.height = options.height ?? CANVAS_HEIGHT;
     this.canvas.width = this.width;
     this.canvas.height = this.height;
     this.canvasFactory = options.canvasFactory ?? createBrowserCanvasFactory();

@@ -1,12 +1,11 @@
 import {
-  CANVAS_HEIGHT,
-  CANVAS_WIDTH,
   type PublicConfig,
   type PublicWork,
   type Recording,
   type WorkLikeResult,
 } from "@doodlebook/data-model";
 import { decodeWorkCursor } from "../http/cursor.ts";
+import { readRequestBodyBytes } from "../http/body.ts";
 import { failure, methodNotAllowed, success } from "../http/response.ts";
 import {
   createCooldownCookie,
@@ -47,9 +46,27 @@ export const isUuid = (value: string): boolean => UUID_PATTERN.test(value);
 
 const getPublicConfig = async (env: Env): Promise<PublicConfig> => {
   const settings = await getSettings(env);
+  const pageCopy: Record<string, string> = { ...settings.pageCopy };
+  const legacyCopy = {
+    "home.eyebrow": settings.homeEyebrow,
+    "home.title": settings.homeTitle,
+    "home.lead": settings.homeLead,
+    "gallery.eyebrow": settings.galleryEyebrow,
+    "gallery.heading": settings.galleryHeading,
+    "gallery.lead": settings.galleryLead,
+    "gallery.title": settings.galleryTitle,
+    "gallery.description": settings.galleryDescription,
+  };
+  for (const [key, value] of Object.entries(legacyCopy)) {
+    if (value) {
+      pageCopy[key] = value;
+    }
+  }
+
   return {
     projectId: settings.projectId,
     pageTitle: settings.pageTitle,
+    pageWidth: settings.pageWidth,
     submissionEnabled: settings.submissionEnabled,
     turnstileEnabled: settings.turnstileEnabled,
     turnstileSiteKey: env.TURNSTILE_SITE_KEY ?? "",
@@ -57,8 +74,19 @@ const getPublicConfig = async (env: Env): Promise<PublicConfig> => {
     maxRecordingBytes: settings.maxRecordingBytes,
     maxImageBytes: settings.maxImageBytes,
     galleryPageSize: settings.galleryPageSize,
-    canvasWidth: CANVAS_WIDTH,
-    canvasHeight: CANVAS_HEIGHT,
+    canvasWidth: settings.canvasWidth,
+    canvasHeight: settings.canvasHeight,
+    accentColor: settings.accentColor,
+    borderColor: settings.borderColor,
+    homeEyebrow: settings.homeEyebrow,
+    homeTitle: settings.homeTitle,
+    homeLead: settings.homeLead,
+    galleryEyebrow: settings.galleryEyebrow,
+    galleryHeading: settings.galleryHeading,
+    galleryLead: settings.galleryLead,
+    galleryTitle: settings.galleryTitle,
+    galleryDescription: settings.galleryDescription,
+    pageCopy,
   };
 };
 
@@ -68,15 +96,6 @@ const createPublicWorkRoute = async (
 ): Promise<Response> => {
   if (request.method !== "POST") {
     return methodNotAllowed(["POST"]);
-  }
-
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > MAX_REQUEST_BYTES) {
-    return failure(
-      413,
-      "PAYLOAD_TOO_LARGE",
-      "The multipart submission is too large.",
-    );
   }
 
   const settings = await getSettings(env);
@@ -107,9 +126,30 @@ const createPublicWorkRoute = async (
     );
   }
 
+  let requestBytes: Uint8Array<ArrayBuffer> | "too-large";
+  try {
+    requestBytes = await readRequestBodyBytes(request, MAX_REQUEST_BYTES);
+  } catch {
+    return failure(
+      400,
+      "INVALID_FORM_DATA",
+      "Request body must be multipart form data.",
+    );
+  }
+  if (requestBytes === "too-large") {
+    return failure(
+      413,
+      "PAYLOAD_TOO_LARGE",
+      "The multipart submission is too large.",
+    );
+  }
+
   let formData: FormData;
   try {
-    formData = await request.formData();
+    const contentType = request.headers.get("content-type");
+    formData = await new Response(requestBytes, {
+      headers: contentType ? { "content-type": contentType } : {},
+    }).formData();
   } catch {
     return failure(
       400,
@@ -166,52 +206,52 @@ const createPublicWorkRoute = async (
       )
     : null;
   const keys = createWorkObjectKeys(id);
-  const snapshotKeys = submission.snapshots.map(({ index }) => {
-    return `doodlebook/snapshots/${id}/snapshot-${String(index + 1).padStart(3, "0")}.png`;
-  });
-  const allKeys = [
-    keys.image,
-    keys.thumbnail,
-    keys.share,
-    keys.recording,
-    ...snapshotKeys,
-  ];
+  const allKeys = [keys.image, keys.thumbnail, keys.recording];
 
-  try {
-    await Promise.all([
-      putObject(
-        env,
-        keys.image,
-        submission.original,
-        "image/png",
-        "public, max-age=2592000, immutable",
-      ),
-      putObject(
-        env,
-        keys.thumbnail,
-        submission.thumbnail,
-        "image/webp",
-        "public, max-age=2592000, immutable",
-      ),
-      putObject(
-        env,
-        keys.share,
-        submission.shareCard,
-        "image/png",
-        "public, max-age=2592000, immutable",
-      ),
-      uploadRecording(env, id, submission.recording, submission.snapshots),
-    ]);
-  } catch (error) {
-    await deleteObjectKeys(env, allKeys);
+  const uploadResults = await Promise.allSettled([
+    putObject(
+      env,
+      keys.image,
+      submission.original,
+      "image/png",
+      "public, max-age=2592000, immutable",
+    ),
+    putObject(
+      env,
+      keys.thumbnail,
+      submission.thumbnail,
+      "image/webp",
+      "public, max-age=2592000, immutable",
+    ),
+    uploadRecording(env, id, submission.recording),
+  ]);
+  const failedUpload = uploadResults.find(
+    (result): result is PromiseRejectedResult => result.status === "rejected",
+  );
+
+  if (failedUpload) {
+    const cleanup = await deleteObjectKeys(env, allKeys);
+    if (cleanup.failed.length > 0) {
+      try {
+        await writeAudit(env, {
+          operation: "cleanup_pending",
+          workId: id,
+          actor: "system",
+          result: "failed",
+          details: {
+            reason: "storage-upload-failed",
+            keys: allKeys,
+            failed: cleanup.failed,
+          },
+        });
+      } catch {
+        // The same database outage may also prevent writing a retry record.
+      }
+    }
     return failure(
       500,
       "STORAGE_UPLOAD_FAILED",
       "The artwork files could not be stored.",
-      {
-        reason:
-          error instanceof Error ? error.message : "Unknown storage error",
-      },
     );
   }
 
@@ -225,9 +265,7 @@ const createPublicWorkRoute = async (
       emailEncrypted,
       imageKey: keys.image,
       thumbnailKey: keys.thumbnail,
-      shareKey: keys.share,
       recordingKey: keys.recording,
-      snapshotKeys,
       canvasWidth: submission.recording.canvas.width,
       canvasHeight: submission.recording.canvas.height,
       duration: submission.recording.duration,
@@ -254,10 +292,6 @@ const createPublicWorkRoute = async (
       500,
       "DATABASE_WRITE_FAILED",
       "The work metadata could not be saved.",
-      {
-        reason:
-          error instanceof Error ? error.message : "Unknown database error",
-      },
     );
   }
 
@@ -270,9 +304,9 @@ const createPublicWorkRoute = async (
     email_encrypted: emailEncrypted,
     image_key: keys.image,
     thumbnail_key: keys.thumbnail,
-    share_key: keys.share,
+    share_key: "",
     recording_key: keys.recording,
-    snapshot_key: snapshotKeys.length > 0 ? JSON.stringify(snapshotKeys) : null,
+    snapshot_key: null,
     like_count: 0,
     canvas_width: submission.recording.canvas.width,
     canvas_height: submission.recording.canvas.height,
@@ -304,10 +338,30 @@ export const handlePublicApi = async (
     if (request.method !== "GET") {
       return methodNotAllowed(["GET"]);
     }
+
+    const checks = await Promise.allSettled([
+      (async () => env.DB.prepare("SELECT 1 AS healthy").first())(),
+      env.BUCKET.head("doodlebook/.healthcheck"),
+    ]);
+    const healthy = checks.every((check) => check.status === "fulfilled");
+    if (!healthy) {
+      return failure(
+        503,
+        "SERVICE_UNAVAILABLE",
+        "The service dependencies are temporarily unavailable.",
+        undefined,
+        { headers: { "cache-control": "no-store" } },
+      );
+    }
+
     return success(
       {
         service: "Doodlebook",
         status: "ok",
+        checks: {
+          database: "ok",
+          storage: "ok",
+        },
       },
       { headers: { "cache-control": "no-store" } },
     );

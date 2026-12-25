@@ -1,10 +1,7 @@
 import { t } from "./i18n";
 
-const getEmbedCode = (origin: string, mode: string, theme: string): string => {
-  const themeAttribute =
-    theme === "light" || theme === "dark" ? `\n  data-theme="${theme}"` : "";
-  return `<script async src="${origin}/embed.js"\n  data-doodlebook\n  data-mode="${mode}"${themeAttribute}></script>`;
-};
+const getEmbedCode = (origin: string, mode: string): string =>
+  `<script async src="${origin}/embed.js"\n  data-doodlebook\n  data-mode="${mode}"></script>`;
 
 const copyText = async (
   value: string,
@@ -29,18 +26,39 @@ export const mountEmbedBuilder = (root: HTMLElement): void => {
   const modeSelect = root.querySelector<HTMLSelectElement>(
     "[data-embed-mode-select]",
   );
-  const themeSelect = root.querySelector<HTMLSelectElement>(
-    "[data-embed-theme-select]",
-  );
   const modeHelp = root.querySelector<HTMLElement>("[data-embed-mode-help]");
-  const themeHelp = root.querySelector<HTMLElement>("[data-embed-theme-help]");
   const code = root.querySelector<HTMLTextAreaElement>("[data-embed-code]");
   const copyButton = root.querySelector<HTMLButtonElement>("[data-embed-copy]");
   const status = root.querySelector<HTMLElement>("[data-embed-copy-status]");
+  const previewFrame = root.querySelector<HTMLIFrameElement>(
+    "[data-embed-preview-frame]",
+  );
+  const previewTabs = Array.from(
+    root.querySelectorAll<HTMLButtonElement>("[data-embed-preview-mode]"),
+  );
 
-  if (!modeSelect || !themeSelect || !code || !copyButton) {
+  if (!modeSelect || !code || !copyButton) {
     return;
   }
+
+  const updatePreview = (mode: string): void => {
+    for (const tab of previewTabs) {
+      tab.setAttribute(
+        "aria-selected",
+        String(tab.dataset.embedPreviewMode === mode),
+      );
+    }
+    if (!previewFrame) {
+      return;
+    }
+
+    const previewUrl = new URL("/embed", window.location.origin);
+    previewUrl.searchParams.set("mode", mode);
+    previewUrl.searchParams.set("host", window.location.origin);
+    if (previewFrame.src !== previewUrl.href) {
+      previewFrame.src = previewUrl.href;
+    }
+  };
 
   const updateCode = (): void => {
     if (modeHelp) {
@@ -52,20 +70,8 @@ export const mountEmbedBuilder = (root: HTMLElement): void => {
             : "embedBuilder.modeFullHelp",
       );
     }
-    if (themeHelp) {
-      const helpKey =
-        themeSelect.value === "dark"
-          ? "embedBuilder.themeDarkHelp"
-          : themeSelect.value === "light"
-            ? "embedBuilder.themeLightHelp"
-            : "embedBuilder.themeAutoHelp";
-      themeHelp.textContent = t(helpKey);
-    }
-    code.value = getEmbedCode(
-      window.location.origin,
-      modeSelect.value,
-      themeSelect.value,
-    );
+    code.value = getEmbedCode(window.location.origin, modeSelect.value);
+    updatePreview(modeSelect.value);
     if (status) {
       status.textContent = "";
       status.classList.remove("is-error");
@@ -73,7 +79,34 @@ export const mountEmbedBuilder = (root: HTMLElement): void => {
   };
 
   modeSelect.addEventListener("change", updateCode);
-  themeSelect.addEventListener("change", updateCode);
+  for (const tab of previewTabs) {
+    tab.addEventListener("click", () => {
+      const mode = tab.dataset.embedPreviewMode;
+      if (mode === "full" || mode === "canvas" || mode === "gallery") {
+        modeSelect.value = mode;
+        updateCode();
+      }
+    });
+  }
+
+  window.addEventListener("message", (event) => {
+    if (
+      !previewFrame ||
+      event.source !== previewFrame.contentWindow ||
+      event.origin !== window.location.origin ||
+      typeof event.data !== "object" ||
+      event.data === null ||
+      (event.data as { type?: unknown }).type !== "doodlebook:height"
+    ) {
+      return;
+    }
+
+    const height = Number((event.data as { height?: unknown }).height);
+    if (Number.isFinite(height)) {
+      previewFrame.style.height = `${Math.min(20_000, Math.max(320, Math.ceil(height)))}px`;
+    }
+  });
+
   copyButton.addEventListener("click", async () => {
     try {
       await copyText(code.value, code);

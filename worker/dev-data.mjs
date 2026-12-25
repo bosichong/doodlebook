@@ -241,11 +241,14 @@ export class LocalR2Bucket {
   }
 }
 
-export const createLocalData = (root) => {
-  const databasePath = resolve(root, ".wrangler/dev/doodlebook.sqlite");
+export const createLocalData = (
+  root,
+  dataRoot = resolve(root, ".wrangler/dev"),
+) => {
+  const databasePath = resolve(dataRoot, "doodlebook.sqlite");
   const schema = readFileSync(resolve(root, "database/schema.sql"), "utf8");
   return {
     database: new LocalD1Database(databasePath, schema),
-    bucket: new LocalR2Bucket(resolve(root, ".wrangler/dev/r2")),
+    bucket: new LocalR2Bucket(resolve(dataRoot, "r2")),
   };
 };

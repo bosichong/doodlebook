@@ -39,9 +39,6 @@ const pageTitle = title ? `${title} | ${PROJECT_NAME}` : PROJECT_NAME;
             <a href="/gallery" data-i18n="nav.gallery">
               Gallery
             </a>
-            <a href="/embed" data-i18n="nav.embed">
-              Embed
-            </a>
             <a href="/privacy" data-i18n="nav.privacy">
               Privacy
             </a>
@@ -92,7 +89,10 @@ const pageTitle = title ? `${title} | ${PROJECT_NAME}` : PROJECT_NAME;
         <footer class="site-footer">
           <span>{PROJECT_NAME}</span>
           <span>
-            <span data-i18n="tagline">Draw a little. Leave a memory.</span>·{" "}
+            <span data-i18n="tagline" data-config-copy="tagline">
+              Draw a little. Leave a memory.
+            </span>
+            ·{" "}
             <a href="/privacy" data-i18n="nav.privacy">
               Privacy
             </a>
@@ -103,9 +103,7 @@ const pageTitle = title ? `${title} | ${PROJECT_NAME}` : PROJECT_NAME;
     <script>
       import { initI18n } from "../features/i18n";
       import { applySiteConfig } from "../features/site-config";
-      import { initTheme } from "../features/theme";
 
-      initTheme();
       initI18n();
       void applySiteConfig();
     </script>

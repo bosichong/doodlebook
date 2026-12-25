@@ -53,6 +53,19 @@ export const getPublicApiOrigin = (
   return allowed.has(origin) ? origin : null;
 };
 
+export const isTrustedAdminOrigin = (request: Request): boolean => {
+  const origin = request.headers.get("origin");
+  if (!origin) {
+    return true;
+  }
+
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+};
+
 export const applyCors = (
   response: Response,
   env: Env,
@@ -147,6 +160,12 @@ export const applySecurityHeaders = (
         "cross-origin-resource-policy",
         path === "/embed.js" ? "cross-origin" : "same-origin",
       );
+      if (new URL(request.url).protocol === "https:") {
+        headers.set(
+          "strict-transport-security",
+          "max-age=31536000; includeSubDomains",
+        );
+      }
 
       if (csp) {
         headers.set("content-security-policy", csp);

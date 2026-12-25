@@ -3,13 +3,32 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 ---
 
 <BaseLayout title="Admin Login" titleKey="meta.adminLogin">
-  <section class="page-heading">
+  <section class="page-heading narrow-copy">
     <p class="eyebrow" data-i18n="login.eyebrow">访问控制</p>
     <h1 data-i18n="login.heading">管理员入口</h1>
-    <p class="lead" data-i18n="login.lead">
-      管理员身份由 Cloudflare Access 管理。通过 Access
-      登录后，可直接进入管理后台。
-    </p>
-    <a class="button" href="/admin" data-i18n="login.button">进入管理后台</a>
+    <p class="lead" data-i18n="login.lead">请输入管理员用户名和密码。</p>
   </section>
+  <form id="admin-login-form" class="admin-login-form">
+    <label class="field">
+      <span data-i18n="login.username">用户名</span>
+      <input name="username" type="text" autocomplete="username" required />
+    </label>
+    <label class="field">
+      <span data-i18n="login.password">密码</span>
+      <input
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        required
+      />
+    </label>
+    <p class="form-status" data-admin-login-status role="status"></p>
+    <button class="button" type="submit" data-i18n="login.button">登录</button>
+  </form>
 </BaseLayout>
+
+<script>
+  import { mountAdminLogin } from "../../features/admin-login";
+
+  mountAdminLogin(document.querySelector<HTMLElement>("#admin-login-form"));
+</script>

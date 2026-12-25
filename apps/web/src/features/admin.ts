@@ -5,7 +5,6 @@ import type {
   SystemSettings,
   WorkStatus,
 } from "@doodlebook/data-model";
-import { decodeImageBlob } from "./image";
 import {
   ApiError,
   deleteAdminWork,
@@ -13,14 +12,20 @@ import {
   fetchAdminSettings,
   fetchAdminStats,
   fetchAdminWorks,
+  logoutAdmin,
   patchAdminWorkContent,
   patchAdminWorkStatus,
   retryAdminCleanup,
   updateAdminSettings,
 } from "./api";
 import { formatDateTime } from "./format";
-import { normalizeWorkFields, validateWorkFields } from "@doodlebook/shared";
-import { t, translateOptional } from "./i18n";
+import {
+  PAGE_COPY_FIELDS,
+  normalizeWorkFields,
+  validateWorkFields,
+  type PageCopyKey,
+} from "@doodlebook/shared";
+import { t, translateOptional, type MessageKey } from "./i18n";
 
 const required = <T extends Element>(root: ParentNode, selector: string): T => {
   const element = root.querySelector<T>(selector);
@@ -29,6 +34,8 @@ const required = <T extends Element>(root: ParentNode, selector: string): T => {
   }
   return element;
 };
+
+const pageCopyKeys = Object.keys(PAGE_COPY_FIELDS) as PageCopyKey[];
 
 const button = (
   label: string,
@@ -107,6 +114,9 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     root,
     "[data-admin-cleanup-message]",
   );
+  const logoutButton = root.querySelector<HTMLButtonElement>(
+    "[data-admin-logout]",
+  );
   const editDialog = root.querySelector<HTMLDialogElement>(
     "[data-admin-edit-dialog]",
   );
@@ -116,6 +126,8 @@ export const mountAdmin = (root: HTMLElement | null): void => {
   );
 
   let workCursor: string | null = null;
+  let workRequestId = 0;
+  let workFilterTimer: ReturnType<typeof setTimeout> | null = null;
   let logCursor: number | null = null;
   let editingWork: AdminWork | null = null;
   let settingsLoaded = false;
@@ -123,6 +135,9 @@ export const mountAdmin = (root: HTMLElement | null): void => {
 
   const showGlobalError = (error: unknown): string => {
     if (error instanceof ApiError && error.status === 401) {
+      if (location.pathname !== "/admin/login") {
+        location.assign("/admin/login");
+      }
       return t("admin.message.unauthorized");
     }
     return error instanceof Error ? error.message : t("admin.message.failed");
@@ -278,6 +293,8 @@ export const mountAdmin = (root: HTMLElement | null): void => {
   };
 
   const loadWorks = async (reset: boolean): Promise<void> => {
+    const currentRequest = ++workRequestId;
+    const requestedCursor = reset ? null : workCursor;
     if (reset) {
       workCursor = null;
       worksList.replaceChildren();
@@ -287,11 +304,14 @@ export const mountAdmin = (root: HTMLElement | null): void => {
 
     try {
       const payload = await fetchAdminWorks({
-        cursor: workCursor,
+        cursor: requestedCursor,
         limit: 20,
         status: statusFilter.value as WorkStatus | "all",
         query: queryInput.value,
       });
+      if (currentRequest !== workRequestId) {
+        return;
+      }
       for (const work of payload.items) {
         worksList.append(createWorkRow(work));
       }
@@ -300,14 +320,19 @@ export const mountAdmin = (root: HTMLElement | null): void => {
       worksMessage.textContent =
         payload.items.length === 0 && reset ? t("admin.works.empty") : "";
     } catch (error) {
+      if (currentRequest !== workRequestId) {
+        return;
+      }
       worksMessage.textContent = showGlobalError(error);
     } finally {
-      worksMore.disabled = false;
+      if (currentRequest === workRequestId) {
+        worksMore.disabled = false;
+      }
     }
   };
 
   const fillSettings = (settings: SystemSettings): void => {
-    const setValue = (name: string, value: string | boolean | number): void => {
+    const setValue = (name: string, value: unknown): void => {
       const field = settingsForm.elements.namedItem(
         name,
       ) as HTMLInputElement | null;
@@ -317,7 +342,8 @@ export const mountAdmin = (root: HTMLElement | null): void => {
       if (field.type === "checkbox") {
         field.checked = Boolean(value);
       } else {
-        field.value = String(value);
+        field.value =
+          value === null || value === undefined ? "" : String(value);
       }
     };
 
@@ -327,8 +353,30 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     setValue("maxRecordingBytes", settings.maxRecordingBytes);
     setValue("maxImageBytes", settings.maxImageBytes);
     setValue("galleryPageSize", settings.galleryPageSize);
+    setValue("canvasWidth", settings.canvasWidth);
+    setValue("canvasHeight", settings.canvasHeight);
     setValue("pageTitle", settings.pageTitle);
+    setValue("pageWidth", settings.pageWidth);
     setValue("projectId", settings.projectId);
+    setValue("accentColor", settings.accentColor);
+    setValue("borderColor", settings.borderColor);
+    setValue("homeEyebrow", settings.homeEyebrow || t("home.eyebrow"));
+    setValue("homeTitle", settings.homeTitle || t("home.title"));
+    setValue("homeLead", settings.homeLead || t("home.lead"));
+    setValue("galleryEyebrow", settings.galleryEyebrow || t("gallery.eyebrow"));
+    setValue("galleryHeading", settings.galleryHeading || t("gallery.heading"));
+    setValue("galleryLead", settings.galleryLead || t("gallery.lead"));
+    setValue("galleryTitle", settings.galleryTitle || t("gallery.title"));
+    setValue(
+      "galleryDescription",
+      settings.galleryDescription || t("gallery.description"),
+    );
+    for (const key of pageCopyKeys) {
+      setValue(
+        `pageCopy.${key}`,
+        settings.pageCopy?.[key] || t(key as MessageKey),
+      );
+    }
   };
 
   const loadSettings = async (): Promise<void> => {
@@ -409,6 +457,29 @@ export const mountAdmin = (root: HTMLElement | null): void => {
 
   filters.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (workFilterTimer !== null) {
+      clearTimeout(workFilterTimer);
+      workFilterTimer = null;
+    }
+    void loadWorks(true);
+  });
+  queryInput.addEventListener("input", () => {
+    workRequestId += 1;
+    worksMore.hidden = true;
+    if (workFilterTimer !== null) {
+      clearTimeout(workFilterTimer);
+    }
+    workFilterTimer = setTimeout(() => {
+      workFilterTimer = null;
+      void loadWorks(true);
+    }, 300);
+  });
+  statusFilter.addEventListener("change", () => {
+    if (workFilterTimer !== null) {
+      clearTimeout(workFilterTimer);
+      workFilterTimer = null;
+    }
+    worksMore.hidden = true;
     void loadWorks(true);
   });
   worksMore.addEventListener("click", () => {
@@ -421,6 +492,12 @@ export const mountAdmin = (root: HTMLElement | null): void => {
   settingsForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = new FormData(settingsForm);
+    const pageCopy = Object.fromEntries(
+      pageCopyKeys.map((key) => [
+        key,
+        String(data.get(`pageCopy.${key}`) ?? ""),
+      ]),
+    );
     settingsMessage.textContent = t("admin.settings.saving");
     try {
       const saved = await updateAdminSettings({
@@ -431,8 +508,22 @@ export const mountAdmin = (root: HTMLElement | null): void => {
         maxRecordingBytes: Number(data.get("maxRecordingBytes")),
         maxImageBytes: Number(data.get("maxImageBytes")),
         galleryPageSize: Number(data.get("galleryPageSize")),
+        canvasWidth: Number(data.get("canvasWidth")),
+        canvasHeight: Number(data.get("canvasHeight")),
         pageTitle: String(data.get("pageTitle") ?? ""),
+        pageWidth: Number(data.get("pageWidth")),
         projectId: String(data.get("projectId") ?? ""),
+        accentColor: String(data.get("accentColor") ?? ""),
+        borderColor: String(data.get("borderColor") ?? ""),
+        homeEyebrow: String(data.get("homeEyebrow") ?? ""),
+        homeTitle: String(data.get("homeTitle") ?? ""),
+        homeLead: String(data.get("homeLead") ?? ""),
+        galleryEyebrow: String(data.get("galleryEyebrow") ?? ""),
+        galleryHeading: String(data.get("galleryHeading") ?? ""),
+        galleryLead: String(data.get("galleryLead") ?? ""),
+        galleryTitle: String(data.get("galleryTitle") ?? ""),
+        galleryDescription: String(data.get("galleryDescription") ?? ""),
+        pageCopy,
       });
       fillSettings(saved);
       settingsMessage.textContent = t("admin.settings.saved");
@@ -460,6 +551,17 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     }
   });
 
+  logoutButton?.addEventListener("click", async () => {
+    logoutButton.disabled = true;
+    try {
+      await logoutAdmin();
+      location.assign("/admin/login");
+    } catch (error) {
+      worksMessage.textContent = showGlobalError(error);
+      logoutButton.disabled = false;
+    }
+  });
+
   editForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!editingWork || !editDialog) {
@@ -482,39 +584,14 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     }
 
     if (editMessage) {
-      editMessage.textContent = t("admin.edit.regenerating");
+      editMessage.textContent = t("admin.edit.saving");
     }
 
     try {
-      const response = await fetch(editingWork.imageUrl);
-      if (!response.ok) {
-        throw new Error(t("admin.edit.originalFailed"));
-      }
-      const decoded = await decodeImageBlob(await response.blob());
-      const { createShareCardBlob } = await import("@doodlebook/share-card");
-      let shareCard: Blob;
-      try {
-        shareCard = await createShareCardBlob({
-          image: decoded.source,
-          title: fields.nickname,
-          description:
-            [fields.description, fields.website].filter(Boolean).join("\n") ||
-            "",
-          nickname: fields.nickname,
-          projectUrl: location.origin,
-          tagline: t("tagline"),
-          byLabel: t("detail.by"),
-          untitledLabel: t("common.untitled"),
-        });
-      } finally {
-        decoded.release();
-      }
-
       const patch = new FormData();
       patch.set("nickname", fields.nickname);
       patch.set("description", fields.description);
       patch.set("website", fields.website);
-      patch.set("shareCard", shareCard, "share-card.png");
       await patchAdminWorkContent(editingWork.id, patch);
       editDialog.close();
       await loadWorks(true);

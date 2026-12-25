@@ -6,7 +6,12 @@ import type {
   SystemSettings,
   WorkStatus,
 } from "@doodlebook/data-model";
-import { normalizeWorkFields, validateWorkFields } from "@doodlebook/shared";
+import {
+  PAGE_COPY_FIELDS,
+  normalizeWorkFields,
+  validateWorkFields,
+  type PageCopyKey,
+} from "@doodlebook/shared";
 import { decodeWorkCursor } from "../http/cursor.ts";
 import {
   failure,
@@ -19,14 +24,15 @@ import {
   findPendingCleanupLogs,
   getLatestWorkAudit,
   listAuditLogs,
+  normalizeAuditLogLimit,
   updateAuditResult,
   writeAudit,
 } from "../services/audit.ts";
 import { getSettings, updateSettings } from "../services/settings.ts";
 import {
   deleteObjectKeys,
+  findMissingObjectKeys,
   rowObjectKeys,
-  putObject,
 } from "../services/storage.ts";
 import {
   getAdminStats,
@@ -120,7 +126,10 @@ const parseSettingsUpdate = (
       | "submissionCooldownMs"
       | "maxRecordingBytes"
       | "maxImageBytes"
-      | "galleryPageSize";
+      | "galleryPageSize"
+      | "canvasWidth"
+      | "canvasHeight"
+      | "pageWidth";
     min: number;
     max: number;
   }> = [
@@ -143,6 +152,21 @@ const parseSettingsUpdate = (
       key: "galleryPageSize",
       min: 4,
       max: 50,
+    },
+    {
+      key: "canvasWidth",
+      min: 320,
+      max: 1600,
+    },
+    {
+      key: "canvasHeight",
+      min: 240,
+      max: 1200,
+    },
+    {
+      key: "pageWidth",
+      min: 320,
+      max: 1920,
     },
   ];
 
@@ -182,21 +206,111 @@ const parseSettingsUpdate = (
     next.projectId = input.projectId;
   }
 
-  return next;
-};
+  const galleryCopyFields: Array<{
+    key:
+      | "galleryEyebrow"
+      | "galleryHeading"
+      | "galleryLead"
+      | "galleryTitle"
+      | "galleryDescription";
+    maxLength: number;
+  }> = [
+    { key: "galleryEyebrow", maxLength: 30 },
+    { key: "galleryHeading", maxLength: 60 },
+    { key: "galleryLead", maxLength: 160 },
+    { key: "galleryTitle", maxLength: 60 },
+    { key: "galleryDescription", maxLength: 160 },
+  ];
 
-const validatePngFile = async (
-  file: File,
-  maximumBytes: number,
-): Promise<string | null> => {
-  if (file.size <= 0 || file.size > maximumBytes) {
-    return "Share card PNG is empty or exceeds the size limit.";
+  for (const field of galleryCopyFields) {
+    if (field.key in input) {
+      const value = input[field.key];
+      if (typeof value !== "string") {
+        return `${field.key} must be a string.`;
+      }
+      const trimmed = value.trim();
+      if (!trimmed) {
+        return `${field.key} must not be empty.`;
+      }
+      if (Array.from(trimmed).length > field.maxLength) {
+        return `${field.key} must contain at most ${field.maxLength} characters.`;
+      }
+      next[field.key] = trimmed;
+    }
   }
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const signature = [137, 80, 78, 71, 13, 10, 26, 10];
-  return signature.every((value, index) => bytes[index] === value)
-    ? null
-    : "Share card has an invalid PNG signature.";
+
+  const homeCopyFields: Array<{
+    key: "homeEyebrow" | "homeTitle" | "homeLead";
+    maxLength: number;
+  }> = [
+    { key: "homeEyebrow", maxLength: 60 },
+    { key: "homeTitle", maxLength: 60 },
+    { key: "homeLead", maxLength: 200 },
+  ];
+
+  for (const field of homeCopyFields) {
+    if (field.key in input) {
+      const value = input[field.key];
+      if (typeof value !== "string") {
+        return `${field.key} must be a string.`;
+      }
+      const trimmed = value.trim();
+      if (!trimmed) {
+        return `${field.key} must not be empty.`;
+      }
+      if (Array.from(trimmed).length > field.maxLength) {
+        return `${field.key} must contain at most ${field.maxLength} characters.`;
+      }
+      next[field.key] = trimmed;
+    }
+  }
+
+  if ("pageCopy" in input) {
+    if (!isRecord(input.pageCopy)) {
+      return "pageCopy must be an object.";
+    }
+
+    const nextPageCopy = { ...current.pageCopy };
+    for (const [key, value] of Object.entries(input.pageCopy)) {
+      const fieldKey = key as PageCopyKey;
+      if (!(fieldKey in PAGE_COPY_FIELDS)) {
+        return `pageCopy.${key} is not a supported copy field.`;
+      }
+      if (typeof value !== "string") {
+        return `pageCopy.${key} must be a string.`;
+      }
+
+      const field = PAGE_COPY_FIELDS[fieldKey];
+      const normalized = field.multiline
+        ? value.replace(/\r\n?/gu, "\n").trim()
+        : value.replace(/\s+/gu, " ").trim();
+      if (Array.from(normalized).length > field.maxLength) {
+        return `pageCopy.${key} must contain at most ${field.maxLength} characters.`;
+      }
+      if (!normalized) {
+        return `pageCopy.${key} must not be empty.`;
+      }
+      nextPageCopy[key] = normalized;
+    }
+    next.pageCopy = nextPageCopy;
+  }
+
+  const colorFields: Array<"accentColor" | "borderColor"> = [
+    "accentColor",
+    "borderColor",
+  ];
+
+  for (const key of colorFields) {
+    if (key in input) {
+      const value = input[key];
+      if (typeof value !== "string" || !/^#[0-9a-f]{6}$/iu.test(value)) {
+        return `${key} must be a hex colour such as #557694.`;
+      }
+      next[key] = value.toLowerCase();
+    }
+  }
+
+  return next;
 };
 
 const updateWorkMultipart = async (
@@ -243,37 +357,11 @@ const updateWorkMultipart = async (
     );
   }
 
-  const shareCardValue = formData.get("shareCard");
-  if (typeof shareCardValue === "string" || shareCardValue === null) {
-    return failure(
-      400,
-      "SHARE_CARD_REQUIRED",
-      "A regenerated share card PNG is required when work text changes.",
-    );
-  }
-
-  const settings = await getSettings(env);
-  const fileError = await validatePngFile(
-    shareCardValue,
-    settings.maxImageBytes,
-  );
-  if (fileError) {
-    return failure(400, "INVALID_SHARE_CARD", fileError);
-  }
-
-  await putObject(
-    env,
-    work.share_key,
-    shareCardValue,
-    "image/png",
-    "public, max-age=2592000, immutable",
-  );
   await updateWorkContent(env, work.id, {
     title: fields.title,
     description: fields.description,
     nickname: fields.nickname,
     website: fields.website,
-    shareKey: work.share_key,
   });
   await writeAudit(env, {
     operation: "update_work",
@@ -282,7 +370,6 @@ const updateWorkMultipart = async (
     result: "success",
     details: {
       fields: ["title", "description", "nickname", "website"],
-      shareCardRegenerated: true,
     },
   });
   const updated = await getWorkById(env, work.id);
@@ -345,6 +432,16 @@ const handleWorkAction = async (
         409,
         "WORK_PURGED",
         "The object files were already removed and this work cannot be restored.",
+      );
+    }
+
+    const missingKeys = await findMissingObjectKeys(env, rowObjectKeys(work));
+    if (missingKeys.length > 0) {
+      return failure(
+        409,
+        "WORK_PARTIALLY_PURGED",
+        "Some artwork files were already removed and this work cannot be restored.",
+        { missingObjectCount: missingKeys.length },
       );
     }
   }
@@ -512,22 +609,21 @@ export const handleAdminApi = async (
       return methodNotAllowed(["GET"]);
     }
     const url = new URL(request.url);
-    const limit = Number(url.searchParams.get("limit") ?? 50);
+    const rawLimit = Number(url.searchParams.get("limit") ?? 50);
+    const limit = normalizeAuditLogLimit(rawLimit);
     const beforeValue = url.searchParams.get("before");
     const before = beforeValue === null ? null : Number(beforeValue);
     if (before !== null && (!Number.isInteger(before) || before < 1)) {
       return failure(400, "INVALID_CURSOR", "The log cursor is invalid.");
     }
-    const logs: AuditLogEntry[] = await listAuditLogs(
-      env,
-      Number.isFinite(limit) ? limit : 50,
-      before,
-    );
-    const nextBefore = logs.at(-1)?.id ?? null;
+    const logs: AuditLogEntry[] = await listAuditLogs(env, limit + 1, before);
+    const hasMore = logs.length > limit;
+    const items = logs.slice(0, limit);
+    const nextBefore = hasMore ? (items.at(-1)?.id ?? null) : null;
     return success(
       {
-        items: logs,
-        nextBefore: logs.length >= limit ? nextBefore : null,
+        items,
+        nextBefore,
       },
       { headers: { "cache-control": "no-store" } },
     );

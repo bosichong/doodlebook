@@ -51,7 +51,9 @@ const publishCurrentWork = async (
 ): Promise<number[]> => {
   await drawStroke(page, [0.18, 0.22], [0.72, 0.7]);
   const originalHash = await canvasHash(page, "#drawing-canvas");
-  await page.locator('[name="description"]').fill(`${nickname} message`);
+  await page
+    .locator('#publish-form textarea[name="description"]')
+    .fill(`${nickname} message`);
   await page.locator('[name="nickname"]').fill(nickname);
   await page.locator('[name="email"]').fill("playwright@example.com");
   await page.locator('[name="website"]').fill("playwright.example.com");
@@ -65,10 +67,10 @@ const publishCurrentWork = async (
 test("draws, undoes, redoes, and confirms clear", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("main h1").first()).toContainText("随手画几笔");
-  await expect(page.locator("#drawing-canvas")).toHaveAttribute("width", "800");
+  await expect(page.locator("#drawing-canvas")).toHaveAttribute("width", "640");
   await expect(page.locator("#drawing-canvas")).toHaveAttribute(
     "height",
-    "600",
+    "480",
   );
 
   await drawStroke(page, [0.15, 0.2], [0.7, 0.75]);
@@ -123,7 +125,9 @@ test("shows black and white with a grid color picker", async ({ page }) => {
 test("restores a local draft without storing email", async ({ page }) => {
   await page.goto("/");
   await drawStroke(page, [0.2, 0.3], [0.65, 0.55]);
-  await page.locator('[name="description"]').fill("Draft message");
+  await page
+    .locator('#publish-form textarea[name="description"]')
+    .fill("Draft message");
   await page.locator('[name="nickname"]').fill("Draft author");
   await page.locator('[name="email"]').fill("not-in-draft@example.com");
   await page.locator('[name="website"]').fill("draft.example.com");
@@ -133,9 +137,9 @@ test("restores a local draft without storing email", async ({ page }) => {
   );
 
   await page.reload();
-  await expect(page.locator('[name="description"]')).toHaveValue(
-    "Draft message",
-  );
+  await expect(
+    page.locator('#publish-form textarea[name="description"]'),
+  ).toHaveValue("Draft message");
   await expect(page.locator('[name="nickname"]')).toHaveValue("Draft author");
   await expect(page.locator('[name="website"]')).toHaveValue(
     "draft.example.com",
@@ -193,7 +197,7 @@ test("publishes a work, plays its replay by default, and shows the message", asy
       { timeout: 3_000 },
     )
     .toBeGreaterThan(0);
-  await expect(page.locator("#replay-speed")).toHaveValue("1");
+  await expect(page.locator("#replay-speed")).toHaveValue("2");
   const replayDuration = Number(
     await page.locator("#replay-progress").getAttribute("max"),
   );
@@ -201,6 +205,10 @@ test("publishes a work, plays its replay by default, and shows the message", asy
   expect(await canvasHash(page, "#replay-canvas")).toEqual(originalHash);
 
   await page.goto("/gallery");
+  await expect(page.locator("[data-gallery-grid]")).toHaveCSS(
+    "display",
+    "grid",
+  );
   const card = page
     .locator(".gallery-card")
     .filter({ hasText: "E2E 中文作者" })
@@ -215,31 +223,49 @@ test("switches embed modes and exposes gallery-only layout", async ({
   page,
 }) => {
   await page.goto("/embed");
+  await expect(page).toHaveURL(/\/admin\/login\?next=%2Fembed/u);
+  await page.locator('#admin-login-form [name="username"]').fill("admin");
+  await page.locator('#admin-login-form [name="password"]').fill("admin");
+  await page.getByRole("button", { name: "登录" }).click();
+  await expect(page).toHaveURL(/\/embed$/u);
   await expect(page.locator("[data-embed-builder]")).toBeVisible();
   await expect(page.locator("[data-embed-full]")).toBeHidden();
   const code = page.locator("[data-embed-code]");
+  const preview = page.locator("[data-embed-preview-frame]");
+  const previewDocument = page.frameLocator("[data-embed-preview-frame]");
   await expect(code).toHaveValue(/\/embed\.js/u);
   await expect(code).toHaveValue(/data-mode="full"/u);
+  await expect(preview).toBeVisible();
+  await expect(preview).toHaveAttribute("src", /mode=full/u);
+  await expect(
+    page.locator('[data-embed-preview-mode="full"]'),
+  ).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("[data-embed-mode-help]")).toContainText(
     "同时显示绘画画板",
   );
 
   await page.locator("[data-embed-mode-select]").selectOption("canvas");
   await expect(code).toHaveValue(/data-mode="canvas"/u);
+  await expect(preview).toHaveAttribute("src", /mode=canvas/u);
+  await expect(
+    page.locator('[data-embed-preview-mode="canvas"]'),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(previewDocument.locator("#drawing-canvas")).toBeVisible();
   await expect(page.locator("[data-embed-mode-help]")).toContainText(
     "只显示绘画画板和发布表单",
   );
 
   await page.locator("[data-embed-mode-select]").selectOption("gallery");
-  await page.locator("[data-embed-theme-select]").selectOption("dark");
   await expect(code).toHaveValue(/data-mode="gallery"/u);
-  await expect(code).toHaveValue(/data-theme="dark"/u);
+  await expect(preview).toHaveAttribute("src", /mode=gallery/u);
+  await expect(previewDocument.locator("[data-embed-gallery]")).toBeVisible();
   await expect(page.locator("[data-embed-mode-help]")).toContainText(
     "只显示公开留言墙",
   );
-  await expect(page.locator("[data-embed-theme-help]")).toContainText(
-    "适配黑色或深色",
-  );
+
+  await page.locator('[data-embed-preview-mode="full"]').click();
+  await expect(page.locator("[data-embed-mode-select]")).toHaveValue("full");
+  await expect(preview).toHaveAttribute("src", /mode=full/u);
 
   await page.goto("/embed?mode=gallery");
   await expect(page.locator("[data-embed-full]")).toBeHidden();
@@ -299,8 +325,13 @@ test("switches and remembers English, Simplified Chinese, and Traditional Chines
 test("lets a local development admin hide, restore, and delete a work", async ({
   page,
 }) => {
+  await page.goto("/");
   await publishCurrentWork(page, "Admin moderation target");
-  await page.goto("/admin");
+  await page.goto("/admin/login");
+  await page.locator('#admin-login-form [name="username"]').fill("admin");
+  await page.locator('#admin-login-form [name="password"]').fill("admin");
+  await page.getByRole("button", { name: "登录" }).click();
+  await expect(page).toHaveURL(/\/admin$/u);
   await expect(page.locator("[data-admin-stats]")).toBeVisible();
   const row = page
     .locator(".admin-work-row")
@@ -322,13 +353,31 @@ test("lets a local development admin hide, restore, and delete a work", async ({
   await expect(page.locator("[data-admin-works-message]")).toContainText(
     "作品状态已更新",
   );
-  const visibleRow = page
+  let visibleRow = page
     .locator(".admin-work-row")
     .filter({ hasText: "Admin moderation target" })
     .first();
+
+  await visibleRow.getByRole("button", { name: "编辑" }).click();
+  await page
+    .locator('#admin-edit-form [name="description"]')
+    .fill("Admin edited message");
+  await page.getByRole("button", { name: "保存修改" }).click();
+  await expect(page.locator("[data-admin-works-message]")).toContainText(
+    "作品文字已更新",
+  );
+  visibleRow = page
+    .locator(".admin-work-row")
+    .filter({ hasText: "Admin edited message" })
+    .first();
+  await expect(visibleRow).toBeVisible();
+
   page.once("dialog", (dialog) => dialog.accept());
   await visibleRow.getByRole("button", { name: "删除" }).click();
   await expect(page.locator("[data-admin-works-message]")).toContainText(
     "文件清理完成",
   );
+
+  await page.locator("[data-admin-logout]").click();
+  await expect(page).toHaveURL(/\/admin\/login$/u);
 });

@@ -12,6 +12,7 @@ apps/web/dist/
 
 # Cloudflare local state
 .wrangler/
+backups/
 
 # Test output
 coverage/

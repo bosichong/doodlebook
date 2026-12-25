@@ -293,6 +293,10 @@ export const createTestWorkerContext = (
 export const createRecording = (
   strokeCount = 1,
   snapshots: RecordingSnapshot[] = [],
+  canvas: { width: number; height: number } = {
+    width: CANVAS_WIDTH,
+    height: CANVAS_HEIGHT,
+  },
 ): Recording => {
   const events: DrawingEvent[] = [];
   let time = 0;
@@ -346,8 +350,8 @@ export const createRecording = (
   return {
     version: RECORDING_VERSION,
     canvas: {
-      width: CANVAS_WIDTH,
-      height: CANVAS_HEIGHT,
+      width: canvas.width,
+      height: canvas.height,
     },
     duration: time,
     events,
@@ -355,8 +359,38 @@ export const createRecording = (
   };
 };
 
-const pngBytes = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
-const webpBytes = Uint8Array.from([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80]);
+export const createPngBytes = (
+  width: number,
+  height: number,
+): Uint8Array<ArrayBuffer> => {
+  const bytes = new Uint8Array(45);
+  bytes.set([137, 80, 78, 71, 13, 10, 26, 10]);
+  bytes.set([0, 0, 0, 13], 8);
+  bytes.set([73, 72, 68, 82], 12);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(16, width);
+  view.setUint32(20, height);
+  bytes.set([8, 2, 0, 0, 0], 24);
+  bytes.set([73, 69, 78, 68], 37);
+  return bytes;
+};
+
+export const createWebpBytes = (
+  width: number,
+  height: number,
+): Uint8Array<ArrayBuffer> => {
+  const bytes = new Uint8Array(30);
+  bytes.set([82, 73, 70, 70], 0);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(4, 22, true);
+  bytes.set([87, 69, 66, 80], 8);
+  bytes.set([86, 80, 56, 32], 12);
+  view.setUint32(16, 10, true);
+  bytes.set([0x9d, 0x01, 0x2a], 23);
+  view.setUint16(26, width, true);
+  view.setUint16(28, height, true);
+  return bytes;
+};
 
 export interface CreateFormOptions {
   nickname?: string;
@@ -372,6 +406,15 @@ export const createWorkFormData = (
 ): FormData => {
   const form = new FormData();
   const recording = options.recording ?? createRecording();
+  const scale = Math.min(1, 480 / recording.canvas.width);
+  const thumbnailWidth = Math.max(
+    1,
+    Math.round(recording.canvas.width * scale),
+  );
+  const thumbnailHeight = Math.max(
+    1,
+    Math.round(recording.canvas.height * scale),
+  );
   form.set("nickname", options.nickname ?? "Tester");
   form.set("email", options.email ?? "tester@example.com");
   form.set("website", options.website ?? "");
@@ -379,29 +422,20 @@ export const createWorkFormData = (
   form.set("description", options.description ?? "A small memory.");
   form.set(
     "original",
-    new Blob([pngBytes], { type: "image/png" }),
+    new Blob(
+      [createPngBytes(recording.canvas.width, recording.canvas.height)],
+      { type: "image/png" },
+    ),
     "original.png",
   );
   form.set(
     "thumbnail",
-    new Blob([webpBytes], { type: "image/webp" }),
+    new Blob([createWebpBytes(thumbnailWidth, thumbnailHeight)], {
+      type: "image/webp",
+    }),
     "thumbnail.webp",
   );
-  form.set(
-    "shareCard",
-    new Blob([pngBytes], { type: "image/png" }),
-    "share-card.png",
-  );
   form.set("recording", JSON.stringify(recording));
-  form.set("snapshotIndex", JSON.stringify(recording.snapshots));
-
-  for (const [index] of recording.snapshots.entries()) {
-    form.set(
-      `snapshot-${index}`,
-      new Blob([pngBytes], { type: "image/png" }),
-      `snapshot-${index + 1}.png`,
-    );
-  }
 
   return form;
 };

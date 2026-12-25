@@ -2,8 +2,8 @@
 
 ## 备份对象
 
-- D1：全部四张表，包含作品元数据、系统设置、审计和清理任务。
-- R2：`doodlebook/images`、`shares`、`recordings`、`snapshots` 全部对象。
+- D1：全部业务表，包含作品元数据、系统设置、会话、登录限流、审计和清理任务。
+- R2：`doodlebook/images`、`recordings`；旧数据另含 `shares`、`snapshots`。
 - Secrets：Turnstile Secret、邮箱加密密钥等，使用密码管理器或组织的 Secret 库保存，
   不写入备份仓库。
 - `wrangler.jsonc`：绑定和域名配置。
@@ -79,8 +79,8 @@ rclone sync /backup/doodlebook-r2 doodlebook-r2:doodlebook --checksum
 6. 验证：
    - `GET /api/config` 返回原始设置。
    - `GET /api/works` 数量与备份前一致。
-   - 随机作品详情、原图、缩略图、分享卡片可访问。
-   - 随机作品 recording 与快照可加载、可回放。
+   - 随机作品详情、原图和缩略图可访问。
+   - 随机作品 recording 可加载、可回放；旧作品快照也能兼容读取。
    - 管理后台能看到隐藏、删除和审计记录。
 7. 记录恢复耗时、缺失对象和校验结果。
 

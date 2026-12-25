@@ -1,5 +1,11 @@
 ---
+import { PAGE_COPY_FIELDS, type PageCopyKey } from "@doodlebook/shared";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const pageCopyGroups: Array<{
+  labelKey: string;
+  keys: PageCopyKey[];
+}> = [{ labelKey: "admin.pageCopy.shared", keys: ["tagline"] }];
 ---
 
 <BaseLayout title="Admin" titleKey="meta.admin">
@@ -10,6 +16,14 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
       <p class="lead" data-i18n="admin.lead">
         管理公开作品、留言、系统设置与操作记录。
       </p>
+      <button
+        class="small-button"
+        type="button"
+        data-admin-logout
+        data-i18n="admin.logout"
+      >
+        退出登录
+      </button>
     </section>
 
     <section
@@ -73,6 +87,14 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
       >
         操作日志
       </button>
+      <a
+        href="/embed"
+        role="tab"
+        aria-selected="false"
+        data-i18n="admin.tab.embed"
+      >
+        嵌入
+      </a>
     </div>
 
     <section class="admin-panel" data-admin-panel="works">
@@ -183,6 +205,40 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
             <input name="pageTitle" type="text" maxlength="60" />
           </label>
           <label class="field">
+            <span data-i18n="admin.settings.canvasWidth">画布宽度（像素）</span>
+            <input
+              name="canvasWidth"
+              type="number"
+              min="320"
+              max="1600"
+              required
+            />
+            <small class="field-help" data-i18n="admin.settings.canvasHelp">
+              控制新作品的逻辑画布尺寸；已有作品继续使用各自原始尺寸。
+            </small>
+          </label>
+          <label class="field">
+            <span data-i18n="admin.settings.canvasHeight">画布高度（像素）</span
+            >
+            <input
+              name="canvasHeight"
+              type="number"
+              min="240"
+              max="1200"
+              required
+            />
+            <small class="field-help" data-i18n="admin.settings.canvasHelp">
+              控制新作品的逻辑画布尺寸；已有作品继续使用各自原始尺寸。
+            </small>
+          </label>
+          <label class="field">
+            <span data-i18n="admin.settings.pageWidth">页面宽度（像素）</span>
+            <input name="pageWidth" type="number" min="320" max="1920" />
+            <small class="field-help" data-i18n="admin.settings.pageWidthHelp">
+              控制页头、正文和页脚的最大宽度，可设置为 320–1920。
+            </small>
+          </label>
+          <label class="field">
             <span data-i18n="admin.settings.projectId">项目标识</span>
             <input
               name="projectId"
@@ -191,6 +247,163 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
               pattern="[a-z0-9][a-z0-9-]{1,39}"
             />
           </label>
+          <label class="field">
+            <span data-i18n="admin.settings.accentColor">主色</span>
+            <input
+              name="accentColor"
+              type="text"
+              pattern="#[0-9a-fA-F]{6}"
+              minlength="7"
+              maxlength="7"
+              placeholder="#557694"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <small
+              class="field-help"
+              data-i18n="admin.settings.accentColorHelp"
+            >
+              按钮、链接和焦点框的颜色。
+            </small>
+          </label>
+          <label class="field">
+            <span data-i18n="admin.settings.borderColor">边线色</span>
+            <input
+              name="borderColor"
+              type="text"
+              pattern="#[0-9a-fA-F]{6}"
+              minlength="7"
+              maxlength="7"
+              placeholder="#546474"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <small
+              class="field-help"
+              data-i18n="admin.settings.borderColorHelp"
+            >
+              卡片边框和分割线，按半透明渲染。
+            </small>
+          </label>
+        </div>
+        <div class="settings-copy">
+          <h2 class="settings-copy-title" data-i18n="admin.settings.homeCopy">
+            首页文案
+          </h2>
+          <p class="field-help" data-i18n="admin.settings.homeCopyHelp">
+            表单会读取当前显示的内置文案，可直接修改并保存。
+          </p>
+          <div class="form-grid settings-grid">
+            <label class="field field-wide">
+              <span data-i18n="admin.settings.homeEyebrow">顶部标签</span>
+              <input name="homeEyebrow" type="text" maxlength="60" required />
+            </label>
+            <label class="field field-wide">
+              <span data-i18n="admin.settings.homeTitle">主标题</span>
+              <input name="homeTitle" type="text" maxlength="60" required />
+            </label>
+            <label class="field field-wide">
+              <span data-i18n="admin.settings.homeLead">首页介绍</span>
+              <input name="homeLead" type="text" maxlength="200" required />
+            </label>
+          </div>
+        </div>
+        <div class="settings-copy">
+          <h2
+            class="settings-copy-title"
+            data-i18n="admin.settings.galleryCopy"
+          >
+            作品广场文案
+          </h2>
+          <p class="field-help" data-i18n="admin.settings.galleryCopyHelp">
+            表单会读取当前显示的内置文案，可直接修改并保存。
+          </p>
+          <div class="form-grid settings-grid">
+            <label class="field">
+              <span data-i18n="admin.settings.galleryEyebrow">顶部标签</span>
+              <input
+                name="galleryEyebrow"
+                type="text"
+                maxlength="30"
+                required
+              />
+            </label>
+            <label class="field">
+              <span data-i18n="admin.settings.galleryHeading">主标题</span>
+              <input
+                name="galleryHeading"
+                type="text"
+                maxlength="60"
+                required
+              />
+            </label>
+            <label class="field field-wide">
+              <span data-i18n="admin.settings.galleryLead">页面介绍</span>
+              <input name="galleryLead" type="text" maxlength="160" required />
+            </label>
+            <label class="field">
+              <span data-i18n="admin.settings.galleryTitle">作品区标题</span>
+              <input name="galleryTitle" type="text" maxlength="60" required />
+            </label>
+            <label class="field">
+              <span data-i18n="admin.settings.galleryDescription">
+                作品区说明
+              </span>
+              <input
+                name="galleryDescription"
+                type="text"
+                maxlength="160"
+                required
+              />
+            </label>
+          </div>
+        </div>
+        <div class="settings-copy">
+          <h2 class="settings-copy-title" data-i18n="admin.pageCopy.title">
+            通用文案
+          </h2>
+          <p class="field-help" data-i18n="admin.pageCopy.help">
+            表单会读取当前显示的内置文案，可直接修改并保存。
+          </p>
+          <div class="settings-copy-groups">
+            {
+              pageCopyGroups.map((group) => (
+                <details class="settings-copy-group">
+                  <summary data-i18n={group.labelKey}>{group.labelKey}</summary>
+                  <div class="form-grid settings-grid">
+                    {group.keys.map((key) => {
+                      const field = PAGE_COPY_FIELDS[key];
+                      return (
+                        <label
+                          class:list={[
+                            "field",
+                            { "field-wide": field.multiline },
+                          ]}
+                        >
+                          <span data-i18n={key}>{key}</span>
+                          {field.multiline ? (
+                            <textarea
+                              name={`pageCopy.${key}`}
+                              rows="3"
+                              maxlength={field.maxLength}
+                              required
+                            />
+                          ) : (
+                            <input
+                              name={`pageCopy.${key}`}
+                              type="text"
+                              maxlength={field.maxLength}
+                              required
+                            />
+                          )}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </details>
+              ))
+            }
+          </div>
         </div>
         <div class="publish-row">
           <p class="form-status" data-admin-settings-message role="status"></p>
@@ -229,49 +442,49 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
         </button>
       </div>
     </section>
-  </div>
 
-  <dialog class="confirm-dialog edit-dialog" data-admin-edit-dialog>
-    <form id="admin-edit-form">
-      <p class="eyebrow" data-i18n="admin.edit.eyebrow">编辑作品</p>
-      <h2 data-i18n="admin.edit.heading">编辑作品文字</h2>
-      <div class="form-grid">
-        <label class="field field-wide">
-          <span data-i18n="form.nickname">昵称</span>
-          <input name="nickname" type="text" maxlength="30" required />
-        </label>
-        <label class="field field-wide">
-          <span data-i18n="form.description">留言</span>
-          <textarea name="description" rows="4" maxlength="300"></textarea>
-        </label>
-        <label class="field field-wide">
-          <span data-i18n="form.website">网址</span>
-          <input
-            name="website"
-            type="url"
-            maxlength="254"
-            inputmode="url"
-            placeholder="https://example.com"
-            data-i18n-attr="placeholder:form.websitePlaceholder"
-          />
-        </label>
-      </div>
-      <p class="form-status" data-admin-edit-message role="status"></p>
-      <div class="dialog-actions">
-        <button
-          class="text-button"
-          type="button"
-          data-admin-edit-cancel
-          data-i18n="clear.cancel"
-        >
-          取消
-        </button>
-        <button class="button" type="submit" data-i18n="admin.edit.save">
-          保存并更新分享卡片
-        </button>
-      </div>
-    </form>
-  </dialog>
+    <dialog class="confirm-dialog edit-dialog" data-admin-edit-dialog>
+      <form id="admin-edit-form">
+        <p class="eyebrow" data-i18n="admin.edit.eyebrow">编辑作品</p>
+        <h2 data-i18n="admin.edit.heading">编辑作品文字</h2>
+        <div class="form-grid">
+          <label class="field field-wide">
+            <span data-i18n="form.nickname">昵称</span>
+            <input name="nickname" type="text" maxlength="30" required />
+          </label>
+          <label class="field field-wide">
+            <span data-i18n="form.description">留言</span>
+            <textarea name="description" rows="4" maxlength="300"></textarea>
+          </label>
+          <label class="field field-wide">
+            <span data-i18n="form.website">网址</span>
+            <input
+              name="website"
+              type="url"
+              maxlength="254"
+              inputmode="url"
+              placeholder="https://example.com"
+              data-i18n-attr="placeholder:form.websitePlaceholder"
+            />
+          </label>
+        </div>
+        <p class="form-status" data-admin-edit-message role="status"></p>
+        <div class="dialog-actions">
+          <button
+            class="text-button"
+            type="button"
+            data-admin-edit-cancel
+            data-i18n="clear.cancel"
+          >
+            取消
+          </button>
+          <button class="button" type="submit" data-i18n="admin.edit.save">
+            保存修改
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </div>
 </BaseLayout>
 
 <script>

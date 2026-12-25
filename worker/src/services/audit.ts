@@ -11,6 +11,13 @@ interface AuditLogRow {
   details: string | null;
 }
 
+export const MAX_AUDIT_LOG_PAGE_SIZE = 100;
+
+export const normalizeAuditLogLimit = (value: number): number =>
+  Number.isFinite(value)
+    ? Math.min(MAX_AUDIT_LOG_PAGE_SIZE, Math.max(1, Math.floor(value)))
+    : 50;
+
 export interface AuditInput {
   operation: string;
   workId?: string | null;
@@ -94,7 +101,10 @@ export const listAuditLogs = async (
   limit: number,
   beforeId: number | null,
 ): Promise<AuditLogEntry[]> => {
-  const safeLimit = Math.min(100, Math.max(1, limit));
+  const safeLimit = Math.min(
+    MAX_AUDIT_LOG_PAGE_SIZE + 1,
+    Math.max(1, Math.floor(limit)),
+  );
   const statement = beforeId
     ? env.DB.prepare(
         `SELECT id, operation, work_id, actor, created_at, result, details

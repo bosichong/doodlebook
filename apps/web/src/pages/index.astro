@@ -6,11 +6,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
 <BaseLayout>
   <section class="hero hero-compact">
-    <p class="eyebrow" data-i18n="home.eyebrow">
+    <p class="eyebrow" data-i18n="home.eyebrow" data-config-copy="home.eyebrow">
       ONLINE DRAWING &amp; REPLAY GUESTBOOK
     </p>
-    <h1 data-i18n="home.title">随手画几笔。</h1>
-    <p class="lead" data-i18n="home.lead">
+    <h1 data-i18n="home.title" data-config-copy="home.title">随手画几笔。</h1>
+    <p class="lead" data-i18n="home.lead" data-config-copy="home.lead">
       画几笔，写一句，发布。Doodlebook 会留下创作过程，让画作也能被重新播放。
     </p>
   </section>
@@ -23,7 +23,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   import { mountGallery } from "../features/gallery";
   import { mountWorkbench } from "../features/workbench";
 
-  mountWorkbench(document.querySelector<HTMLElement>("[data-workbench]"));
+  void mountWorkbench(document.querySelector<HTMLElement>("[data-workbench]"));
   mountGallery(document.querySelector<HTMLElement>("[data-gallery]"), {
     limit: 8,
   });

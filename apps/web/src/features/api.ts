@@ -114,6 +114,21 @@ export const publishWork = (
 export const fetchAdminStats = (): Promise<AdminStats> =>
   request("/api/admin/stats");
 
+export const loginAdmin = (
+  username: string,
+  password: string,
+): Promise<{ username: string }> =>
+  request("/api/admin/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+
+export const logoutAdmin = (): Promise<{ loggedOut: true }> =>
+  request("/api/admin/logout", {
+    method: "POST",
+  });
+
 export const fetchAdminWorks = (options: {
   limit?: number;
   cursor?: string | null;

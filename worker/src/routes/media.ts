@@ -1,5 +1,5 @@
 import { failure, methodNotAllowed } from "../http/response.ts";
-import { getWorkById } from "../services/works.ts";
+import { getPublishedWorkById } from "../services/works.ts";
 import { isUuid } from "./public.ts";
 import type { Env } from "../types.ts";
 
@@ -26,8 +26,8 @@ export const handleMedia = async (
     return failure(404, "WORK_NOT_FOUND", "Work not found.");
   }
 
-  const work = await getWorkById(env, id);
-  if (!work || work.status === "deleted") {
+  const work = await getPublishedWorkById(env, id);
+  if (!work) {
     return failure(404, "WORK_NOT_FOUND", "Work not found.");
   }
 

@@ -21,10 +21,6 @@
         : config.mode === "canvas"
           ? "canvas"
           : "full";
-    const theme =
-      config.theme === "light" || config.theme === "dark"
-        ? config.theme
-        : "auto";
     const requestedHeight = Number(config.height);
     const initialHeight = Number.isFinite(requestedHeight)
       ? Math.min(20_000, Math.max(320, Math.ceil(requestedHeight)))
@@ -38,9 +34,6 @@
     source.searchParams.set("mode", mode);
     if (window.location.origin !== "null") {
       source.searchParams.set("host", window.location.origin);
-    }
-    if (theme !== "auto") {
-      source.searchParams.set("theme", theme);
     }
 
     const frame = document.createElement("iframe");
@@ -103,7 +96,6 @@
   if (script?.hasAttribute("data-doodlebook")) {
     mountFrame(script, {
       mode: script.dataset.mode,
-      theme: script.dataset.theme,
       height: script.dataset.height,
       title: script.dataset.title,
       loading: script.dataset.loading,
@@ -114,7 +106,6 @@
     if (element.tagName !== "SCRIPT") {
       mountFrame(element, {
         mode: element.dataset.mode,
-        theme: element.dataset.theme,
         height: element.dataset.height,
         title: element.dataset.title,
         loading: element.dataset.loading,

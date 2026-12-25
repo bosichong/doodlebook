@@ -9,6 +9,14 @@ import type {
 import { encodeWorkCursor, type WorkCursor } from "../http/cursor.ts";
 import type { Env } from "../types.ts";
 
+const normalizeLimit = (value: number, fallback = 20): number =>
+  Number.isFinite(value)
+    ? Math.min(50, Math.max(1, Math.floor(value)))
+    : fallback;
+
+const escapeLikePattern = (value: string): string =>
+  value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
+
 export interface WorkRow {
   id: string;
   title: string;
@@ -39,9 +47,7 @@ export interface CreateWorkRow {
   emailEncrypted: string | null;
   imageKey: string;
   thumbnailKey: string;
-  shareKey: string;
   recordingKey: string;
-  snapshotKeys: string[];
   canvasWidth: number;
   canvasHeight: number;
   duration: number;
@@ -87,7 +93,6 @@ export const workRowToPublic = (
     likeCount: row.like_count,
     imageUrl: `${origin}/media/${row.id}/original.png`,
     thumbnailUrl: `${origin}/media/${row.id}/thumbnail.webp`,
-    shareCardUrl: `${origin}/media/${row.id}/share-card.png?v=${row.updated_at}`,
     canvasWidth: row.canvas_width,
     canvasHeight: row.canvas_height,
     duration: row.duration,
@@ -140,7 +145,7 @@ export const listPublishedWorks = async (
   cursor: WorkCursor | null,
   requestedLimit: number,
 ): Promise<WorkListPayload> => {
-  const limit = Math.min(50, Math.max(1, Math.floor(requestedLimit)));
+  const limit = normalizeLimit(requestedLimit);
   const statement = cursor
     ? env.DB.prepare(
         `SELECT ${PUBLIC_COLUMNS}
@@ -184,7 +189,7 @@ export const listAdminWorks = async (
     query?: string;
   },
 ): Promise<AdminWorkListPayload> => {
-  const limit = Math.min(50, Math.max(1, Math.floor(options.limit)));
+  const limit = normalizeLimit(options.limit);
   const clauses: string[] = [];
   const bindings: Array<string | number> = [];
 
@@ -194,8 +199,10 @@ export const listAdminWorks = async (
   }
 
   if (options.query?.trim()) {
-    clauses.push("(title LIKE ? OR nickname LIKE ? OR description LIKE ?)");
-    const pattern = `%${options.query.trim()}%`;
+    clauses.push(
+      `(title LIKE ? ESCAPE '\\' OR nickname LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')`,
+    );
+    const pattern = `%${escapeLikePattern(options.query.trim())}%`;
     bindings.push(pattern, pattern, pattern);
   }
 
@@ -258,7 +265,7 @@ export const createWork = async (
       status,
       created_at,
       updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, NULL, ?, ?, ?, 'published', ?, ?)`,
   )
     .bind(
       work.id,
@@ -269,9 +276,7 @@ export const createWork = async (
       work.emailEncrypted,
       work.imageKey,
       work.thumbnailKey,
-      work.shareKey,
       work.recordingKey,
-      work.snapshotKeys.length > 0 ? JSON.stringify(work.snapshotKeys) : null,
       work.canvasWidth,
       work.canvasHeight,
       work.duration,
@@ -303,7 +308,6 @@ export const updateWorkContent = async (
     description: string;
     nickname: string;
     website: string;
-    shareKey?: string;
   },
 ): Promise<void> => {
   await env.DB.prepare(
@@ -312,7 +316,6 @@ export const updateWorkContent = async (
          description = ?,
          nickname = ?,
          website = ?,
-         share_key = COALESCE(?, share_key),
          updated_at = ?
      WHERE id = ?`,
   )
@@ -321,15 +324,29 @@ export const updateWorkContent = async (
       input.description,
       input.nickname,
       input.website,
-      input.shareKey ?? null,
       Date.now(),
       id,
     )
     .run();
 };
 
+export const getStartOfDayTimestamp = (
+  now: number,
+  utcOffsetMinutes: number,
+): number => {
+  const safeOffset = Number.isInteger(utcOffsetMinutes)
+    ? Math.min(840, Math.max(-720, utcOffsetMinutes))
+    : 0;
+  const offsetMs = safeOffset * 60 * 1000;
+  return Math.floor((now + offsetMs) / 86_400_000) * 86_400_000 - offsetMs;
+};
+
 export const getAdminStats = async (env: Env): Promise<AdminStats> => {
-  const startOfDay = Math.floor(Date.now() / 86_400_000) * 86_400_000;
+  const parsedOffset = Number(env.STATS_UTC_OFFSET_MINUTES ?? 0);
+  const startOfDay = getStartOfDayTimestamp(
+    Date.now(),
+    Number.isFinite(parsedOffset) ? parsedOffset : 0,
+  );
   const row = await env.DB.prepare(
     `SELECT
       COUNT(*) AS total,

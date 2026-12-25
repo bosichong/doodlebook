@@ -65,7 +65,7 @@ export const mountEmbed = (): void => {
       gallerySection?.querySelector<HTMLElement>("[data-gallery]");
 
     if (mode === "full" || mode === "canvas") {
-      mountWorkbench(workbench ?? null);
+      void mountWorkbench(workbench ?? null);
     }
     const gallery =
       mode === "canvas"

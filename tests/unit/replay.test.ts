@@ -79,7 +79,7 @@ describe("ReplayEngine", () => {
     replay.seek(recording.duration);
 
     const actualCommands = lastRenderCommand(
-      replayFactory.canvases[0]?.context.commands ?? [],
+      replayFactory.canvases.at(-1)?.context.commands ?? [],
     );
     expect(actualCommands).toEqual(expectedCommands);
     expect(replay.state.ended).toBe(true);
@@ -93,6 +93,7 @@ describe("ReplayEngine", () => {
     });
     const updates: number[] = [];
     await replay.load(createRecording(2));
+    expect(replay.state.speed).toBe(2);
     replay.setSpeed(2);
     replay.play();
     replay.advance(10);

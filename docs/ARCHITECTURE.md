@@ -36,7 +36,7 @@ Astro 7 的 Cloudflare 集成会生成 `@astrojs/cloudflare/entrypoints/server` 
 
 `packages/drawing-engine`：
 
-- 800 × 600 逻辑坐标，CSS 缩放只影响显示。
+- 默认 640 × 480 逻辑坐标，尺寸由系统设置决定；CSS 缩放只影响显示。
 - Pointer Events、pointer capture、pointercancel、合并事件采样。
 - 画笔与橡皮擦使用同一确定性二次曲线平滑算法。
 - 透明内容层使用 `destination-out` 实现橡皮擦，再合成到白色背景。
@@ -59,18 +59,14 @@ clear
 
 - `ReplayEngine` 接收独立 Canvas。
 - 支持 Play、Pause、Restart、拖动、0.5×/1×/2×/4×。
-- 每累计 50 个历史操作生成 PNG 快照。
-- 快照记录 `eventIndex`、时间、历史游标与 R2 key。
-- 普通追加笔迹可基于最近快照增量绘制；撤销、重做或清空会回退到完整重放，保证正确性。
+- 新作品直接使用事件流回放，不再生成 PNG 快照。
+- 旧作品快照仍记录 `eventIndex`、时间、历史游标与 R2 key，并可继续用于加速跳转。
+- 撤销、重做或清空会回退到完整重放，保证正确性。
 
 ### Share Card
 
-`packages/share-card` 使用 Canvas 2D 独立绘制 1200 × 630 卡片，不截图用户 DOM：
-
-- 原图按比例完整放入画面，不裁切。
-- Intl.Segmenter 按字素换行，适配中文、英文和 emoji。
-- 包含作品、标题、截断简介、昵称、项目名和访问地址。
-- 不包含邮箱。
+分享卡片已取消生成和持久化。`packages/share-card` 仍提供详情页使用的剪贴板工具，
+并保留旧版卡片渲染兼容代码。
 
 ### Internationalization
 
@@ -102,7 +98,7 @@ worker/src/
 
 ```text
 本地校验
-  -> 生成 PNG / WebP / 分享卡片 / 记录与快照
+  -> 生成 PNG 原图、WebP 缩略图和绘画事件 JSON
   -> Worker 校验文本、文件签名、大小、事件和 Turnstile
   -> 生成 UUID 与固定 R2 key
   -> 上传 R2
@@ -132,7 +128,7 @@ worker/src/
 ## 安全边界
 
 - 公共 API、管理 API、媒体和页面分别设置 CORS / CSP。
-- 管理 API 在 Worker 内验证 Cloudflare Access JWT，而不是只保护前端路由。
+- 管理 API 在 Worker 内验证管理员会话，而不是只保护前端路由；可选兼容 Cloudflare Access JWT。
 - JWKS 在 Worker isolate 中缓存 5 分钟。
 - `/embed` 的 `frame-ancestors` 只包含当前 origin 与 `EMBED_ALLOWED_ORIGINS`。
 - Turnstile token 由 Worker 调用 Siteverify。

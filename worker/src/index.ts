@@ -1,5 +1,6 @@
 import { failure } from "./http/response.ts";
-import { applySecurityHeaders } from "./http/security.ts";
+import { applySecurityHeaders, isTrustedAdminOrigin } from "./http/security.ts";
+import { handleAdminAuth } from "./routes/admin-auth.ts";
 import { handleAdminApi } from "./routes/admin.ts";
 import { handleMedia } from "./routes/media.ts";
 import { handlePublicApi } from "./routes/public.ts";
@@ -13,6 +14,21 @@ const route = async (request: Request, env: Env): Promise<Response> => {
 
   if (request.method === "OPTIONS" && path.startsWith("/api/")) {
     return new Response(null, { status: 204 });
+  }
+
+  if (path.startsWith("/api/admin/") && !isTrustedAdminOrigin(request)) {
+    return failure(
+      403,
+      "CROSS_ORIGIN_ADMIN_REQUEST",
+      "Admin API requests must come from the application origin.",
+    );
+  }
+
+  if (path === "/api/admin/login" || path === "/api/admin/logout") {
+    const response = await handleAdminAuth(request, env);
+    if (response) {
+      return response;
+    }
   }
 
   if (path.startsWith("/api/admin/")) {
@@ -38,6 +54,33 @@ const route = async (request: Request, env: Env): Promise<Response> => {
   if (path === "/api" || path.startsWith("/api/")) {
     const response = await handlePublicApi(request, env, path);
     return response ?? failure(404, "NOT_FOUND", "API route not found.");
+  }
+
+  if (path === "/admin" || path === "/admin/" || path === "/admin/index.html") {
+    const identity = await authenticateAdmin(request, env);
+    if (!identity) {
+      return Response.redirect(
+        new URL("/admin/login", request.url).toString(),
+        302,
+      );
+    }
+  }
+
+  const embedMode = url.searchParams.get("mode");
+  const isEmbedBuilder =
+    (path === "/embed" || path === "/embed/") &&
+    !(
+      embedMode === "full" ||
+      embedMode === "canvas" ||
+      embedMode === "gallery"
+    );
+  if (isEmbedBuilder) {
+    const identity = await authenticateAdmin(request, env);
+    if (!identity) {
+      const loginUrl = new URL("/admin/login", request.url);
+      loginUrl.searchParams.set("next", path);
+      return Response.redirect(loginUrl.toString(), 302);
+    }
   }
 
   const mediaResponse = await handleMedia(request, env);

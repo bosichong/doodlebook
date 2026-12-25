@@ -1,7 +1,8 @@
 export const RECORDING_VERSION = 1 as const;
+export const MAX_RECORDING_TIME_MS = 24 * 60 * 60 * 1000;
 
-export const CANVAS_WIDTH = 800;
-export const CANVAS_HEIGHT = 600;
+export const CANVAS_WIDTH = 640;
+export const CANVAS_HEIGHT = 480;
 
 export type DrawingTool = "pen" | "eraser";
 export type WorkStatus = "published" | "hidden" | "deleted";
@@ -119,7 +120,6 @@ export interface PublicWork {
   likeCount: number;
   imageUrl: string;
   thumbnailUrl: string;
-  shareCardUrl: string;
   canvasWidth: number;
   canvasHeight: number;
   duration: number;
@@ -151,6 +151,7 @@ export interface AdminWorkListPayload {
 export interface PublicConfig {
   projectId: string;
   pageTitle: string;
+  pageWidth: number;
   submissionEnabled: boolean;
   turnstileEnabled: boolean;
   turnstileSiteKey: string;
@@ -160,6 +161,17 @@ export interface PublicConfig {
   galleryPageSize: number;
   canvasWidth: number;
   canvasHeight: number;
+  accentColor: string;
+  borderColor: string;
+  homeEyebrow: string;
+  homeTitle: string;
+  homeLead: string;
+  galleryEyebrow: string;
+  galleryHeading: string;
+  galleryLead: string;
+  galleryTitle: string;
+  galleryDescription: string;
+  pageCopy: Record<string, string>;
 }
 
 export interface SystemSettings {
@@ -169,8 +181,22 @@ export interface SystemSettings {
   maxRecordingBytes: number;
   maxImageBytes: number;
   galleryPageSize: number;
+  canvasWidth: number;
+  canvasHeight: number;
   pageTitle: string;
   projectId: string;
+  pageWidth: number;
+  accentColor: string;
+  borderColor: string;
+  homeEyebrow: string;
+  homeTitle: string;
+  homeLead: string;
+  galleryEyebrow: string;
+  galleryHeading: string;
+  galleryLead: string;
+  galleryTitle: string;
+  galleryDescription: string;
+  pageCopy: Record<string, string>;
 }
 
 export interface AdminStats {
@@ -365,6 +391,7 @@ const isRecordedPoint = (value: unknown): value is RecordedPoint => {
     value.y <= 1 &&
     isFiniteNumber(value.time) &&
     value.time >= 0 &&
+    value.time <= MAX_RECORDING_TIME_MS &&
     isFiniteNumber(value.pressure) &&
     value.pressure >= 0 &&
     value.pressure <= 1
@@ -374,14 +401,17 @@ const isRecordedPoint = (value: unknown): value is RecordedPoint => {
 const isHistoryEvent = (event: Record<string, unknown>): boolean =>
   isFiniteNumber(event.time) &&
   event.time >= 0 &&
-  isFiniteNumber(event.historyFrom) &&
-  event.historyFrom >= 0 &&
-  isFiniteNumber(event.historyTo) &&
-  event.historyTo >= 0;
+  event.time <= MAX_RECORDING_TIME_MS &&
+  Number.isInteger(event.historyFrom) &&
+  (event.historyFrom as number) >= 0 &&
+  Number.isInteger(event.historyTo) &&
+  (event.historyTo as number) >= 0;
 
 export interface RecordingValidationOptions {
   maxBytes?: number;
   maxEvents?: number;
+  canvasWidth?: number;
+  canvasHeight?: number;
 }
 
 export interface ValidationResult {
@@ -395,6 +425,8 @@ export const validateRecording = (
 ): ValidationResult => {
   const errors: string[] = [];
   const maxEvents = options.maxEvents ?? 100_000;
+  const canvasWidth = options.canvasWidth ?? CANVAS_WIDTH;
+  const canvasHeight = options.canvasHeight ?? CANVAS_HEIGHT;
 
   if (
     options.maxBytes !== undefined &&
@@ -414,14 +446,18 @@ export const validateRecording = (
 
   if (
     !isRecord(input.canvas) ||
-    input.canvas.width !== CANVAS_WIDTH ||
-    input.canvas.height !== CANVAS_HEIGHT
+    input.canvas.width !== canvasWidth ||
+    input.canvas.height !== canvasHeight
   ) {
-    errors.push("Recording canvas must be 800 × 600.");
+    errors.push(`Recording canvas must be ${canvasWidth} × ${canvasHeight}.`);
   }
 
-  if (!isFiniteNumber(input.duration) || input.duration < 0) {
-    errors.push("Recording duration must be a non-negative number.");
+  if (
+    !isFiniteNumber(input.duration) ||
+    input.duration < 0 ||
+    input.duration > MAX_RECORDING_TIME_MS
+  ) {
+    errors.push("Recording duration must be within the supported time range.");
   }
 
   if (!Array.isArray(input.events) || input.events.length === 0) {
@@ -468,9 +504,12 @@ export const validateRecording = (
           !isRecordedPoint(rawEvent.point)
         ) {
           errors.push(`Stroke start event ${index} is invalid.`);
-        } else if (rawEvent.point.time < previousPointTime) {
+        } else if (
+          rawEvent.point.time < previousPointTime ||
+          rawEvent.point.time > eventTime
+        ) {
           errors.push(
-            `Stroke start event ${index} point time is not monotonic.`,
+            `Stroke start event ${index} point time is not monotonic or exceeds the event time.`,
           );
         } else {
           previousPointTime = rawEvent.point.time;
@@ -538,7 +577,7 @@ export const validateRecording = (
   if (
     errors.length === 0 &&
     isFiniteNumber(input.duration) &&
-    input.duration < previousEventTime
+    input.duration < Math.max(previousEventTime, previousPointTime)
   ) {
     errors.push("Recording duration is shorter than its last event.");
   }

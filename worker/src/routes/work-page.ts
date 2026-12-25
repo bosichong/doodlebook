@@ -37,14 +37,14 @@ export const injectWorkMetadata = (
     `<meta property="og:site_name" content="${escapeHtml(projectName)}" />`,
     `<meta property="og:title" content="${escapeHtml(pageTitle)}" />`,
     `<meta property="og:description" content="${escapeHtml(description)}" />`,
-    `<meta property="og:image" content="${escapeHtml(work.shareCardUrl)}" />`,
-    `<meta property="og:image:width" content="1200" />`,
-    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image" content="${escapeHtml(work.imageUrl)}" />`,
+    `<meta property="og:image:width" content="${work.canvasWidth}" />`,
+    `<meta property="og:image:height" content="${work.canvasHeight}" />`,
     `<meta property="og:url" content="${escapeHtml(workUrl)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${escapeHtml(pageTitle)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(description)}" />`,
-    `<meta name="twitter:image" content="${escapeHtml(work.shareCardUrl)}" />`,
+    `<meta name="twitter:image" content="${escapeHtml(work.imageUrl)}" />`,
   ].join("\n    ");
 
   return html

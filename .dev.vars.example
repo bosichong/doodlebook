@@ -3,11 +3,15 @@ TURNSTILE_SECRET_KEY=
 EMAIL_ENCRYPTION_KEY=
 ADMIN_ALLOWED_EMAILS=
 
-# Cloudflare Access (production)
+# Admin username/password login. Set ADMIN_PASSWORD as a production secret.
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=admin
+
+# Optional Cloudflare Access fallback
 ACCESS_TEAM_DOMAIN=
 ACCESS_AUD=
 
-# Local Wrangler only; keep false in production.
-ALLOW_DEV_ADMIN=true
+# Local bypass; keep false when testing or using production.
+ALLOW_DEV_ADMIN=false
 TURNSTILE_SITE_KEY=
 

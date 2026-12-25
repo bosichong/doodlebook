@@ -24,7 +24,12 @@
 
 ### `GET /api/config`
 
-返回投稿开关、Turnstile、冷却、大小上限、每页数量、画布规格和项目显示信息。
+返回投稿开关、Turnstile、冷却、大小上限、每页数量、画布规格、项目显示信息、页面宽度
+`pageWidth`（前台写入 `--content-width`）、主题色
+`accentColor` / `borderColor`（前台写入 `--accent` / `--line-base`），以及首页和作品广场自定义文案
+`homeEyebrow` / `homeTitle` / `homeLead`、
+`galleryEyebrow` / `galleryHeading` / `galleryLead` / `galleryTitle` / `galleryDescription`
+（空字符串表示使用前台内置多语言文案），并通过 `pageCopy` 对象下发页脚等通用自定义文案。
 
 ### `GET /api/works`
 
@@ -47,9 +52,8 @@
       "likeCount": 2,
       "imageUrl": "https://draw.suiyan.cc/media/...",
       "thumbnailUrl": "https://draw.suiyan.cc/media/...",
-      "shareCardUrl": "https://draw.suiyan.cc/media/...",
-      "canvasWidth": 800,
-      "canvasHeight": 600,
+      "canvasWidth": 640,
+      "canvasHeight": 480,
       "duration": 1234,
       "createdAt": 0,
       "updatedAt": 0
@@ -74,10 +78,7 @@
 | `description`    | 留言，选填，最多 300 字符              |
 | `original`       | PNG，最大 3 MB                         |
 | `thumbnail`      | WebP，最大 3 MB                        |
-| `shareCard`      | PNG，最大 3 MB                         |
 | `recording`      | Recording JSON，最大 2 MB              |
-| `snapshotIndex`  | 快照元数据 JSON 数组                   |
-| `snapshot-0...`  | 对应 PNG，最多 64 个                   |
 | `turnstileToken` | 启用 Turnstile 时必填                  |
 
 Worker 执行：
@@ -111,7 +112,8 @@ Worker 执行：
 
 ### `GET /api/works/:id/recording`
 
-读取事件 JSON 与关联快照，向 `snapshots[].imageData` 填入 `data:image/png;base64,...`。
+读取事件 JSON。新作品的 `snapshots` 为空；旧版快照仍会转换为
+`snapshots[].imageData` 返回。
 
 ### `POST /api/works/:id/likes`
 
@@ -134,14 +136,34 @@ Worker 执行：
 
 ### `GET /media/:id/thumbnail.webp`
 
-### `GET /media/:id/share-card.png`
+### `GET /media/:id/share-card.png`（旧版兼容）
 
-Worker 先根据 D1 解析对象 key，再从 R2 返回。支持 ETag / If-None-Match。已删除作品
-返回 404。
+Worker 先根据 D1 解析对象 key，再从 R2 返回。支持 ETag / If-None-Match。已删除或隐藏
+作品返回 404。
 
 ## 管理员接口
 
-除本地开发外，必须携带由 Cloudflare Access 验证的 `Cf-Access-Jwt-Assertion`。
+先调用 `POST /api/admin/login` 获取会话 Cookie；之后请求 `/api/admin/*` 时浏览器会自动
+携带该 Cookie。生产环境 Cookie 使用 `HttpOnly`、`SameSite=Lax` 和 `Secure`。
+
+仍兼容 Cloudflare Access 的 `Cf-Access-Jwt-Assertion`，但不是必需条件。
+
+### `POST /api/admin/login`
+
+```json
+{
+  "username": "admin",
+  "password": "your-password"
+}
+```
+
+成功返回 `200` 并设置 `doodlebook_admin_session` HttpOnly Cookie；用户名或密码错误返回
+`401 INVALID_CREDENTIALS`。同一 IP 在 15 分钟内失败 5 次或同一账户累计失败 50 次后
+返回 `429 LOGIN_RATE_LIMITED` 和 `Retry-After`。
+
+### `POST /api/admin/logout`
+
+删除当前 D1 会话并清除 Cookie。
 
 ### `GET /api/admin/stats`
 
@@ -165,16 +187,15 @@ JSON：
 - `hidden`
 - `deleted`
 
-从 `deleted` 恢复前会检查清理日志；物理文件清理完成后返回 409。
+从 `deleted` 恢复前会检查清理日志和全部 R2 对象；物理文件已清理或只清理了部分对象时
+返回 409，避免恢复出缺少文件的作品。
 
 `multipart/form-data`：
 
 - `title`
 - `nickname`
 - `description`
-- `shareCard`：重新生成的 PNG
-
-任何文字变化都必须同时提交分享卡片，确保分享图与留言一致。
+  只更新文字字段，不再生成任何派生图片。
 
 ### `DELETE /api/admin/works/:id`
 
@@ -188,10 +209,17 @@ JSON：
 ### `GET|PATCH /api/admin/settings`
 
 读取或更新系统设置。启用 Turnstile 时要求站点 key 与 secret 已配置。
+`canvasWidth` 范围为 `320–1600`、`canvasHeight` 范围为 `240–1200`，默认分别为
+`640` / `480`，用于控制新作品的逻辑画布尺寸。
+`pageWidth` 范围为 `320–1920` 像素，默认 `680`，用于页头、正文和页脚的最大宽度。
+`accentColor` / `borderColor` 为 6 位十六进制色值（如 `#557694`），用于单一通用主题的主色与边线色。
+首页和作品广场文案字段支持自定义覆盖；后台表单会预填当前生效的默认文案，更新时文案字段不能为空。
+`pageCopy` 使用注册文 key 到字符串的映射；未知 key 和空字符串都会被拒绝。
 
 ### `GET /api/admin/logs`
 
-参数：`limit`、`before`。按日志 ID 倒序。
+参数：`limit`（1–100，默认 50）、`before`。按日志 ID 倒序；只有存在下一页时才返回
+`nextBefore`。
 
 ### `POST /api/admin/cleanup/retry`
 
@@ -202,3 +230,9 @@ JSON：
 - 公开 API 只向当前 origin 和 `PUBLIC_API_ALLOWED_ORIGINS` 返回 CORS 头。
 - 管理 API 只允许同源 CORS。
 - 未允许 origin 的预检返回 403。
+- 管理 API 的非预检请求若带有异源 `Origin`，返回 `403 CROSS_ORIGIN_ADMIN_REQUEST`。
+
+## 健康检查
+
+`GET /api/health` 会实际查询 D1 并访问 R2 binding；任一依赖失败时返回
+`503 SERVICE_UNAVAILABLE`。成功响应包含 `checks.database` 与 `checks.storage`。

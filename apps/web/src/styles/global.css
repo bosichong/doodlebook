@@ -1,30 +1,36 @@
 :root {
-  color-scheme: light dark;
-  --paper: transparent;
-  --surface: light-dark(rgb(255 255 255 / 68%), rgb(15 23 32 / 64%));
-  --surface-strong: light-dark(rgb(255 255 255 / 88%), rgb(13 20 28 / 88%));
-  --field: light-dark(rgb(255 255 255 / 58%), rgb(5 11 17 / 28%));
-  --ink: light-dark(#24313d, #edf3f8);
-  --muted: light-dark(#5e6c78, #b4c1cc);
-  --line: light-dark(rgb(42 62 79 / 18%), rgb(219 232 243 / 16%));
-  --line-strong: light-dark(rgb(42 62 79 / 34%), rgb(219 232 243 / 32%));
-  --accent: light-dark(#557694, #7f9fbe);
-  --accent-strong: light-dark(#46657f, #91afcb);
-  --accent-soft: light-dark(rgb(85 118 148 / 13%), rgb(127 159 190 / 17%));
-  --accent-border: light-dark(rgb(85 118 148 / 52%), rgb(127 159 190 / 54%));
-  --on-accent: light-dark(#f8fbfd, #111a23);
-  --success: light-dark(#397c65, #78b89f);
-  --warning: light-dark(#8a651f, #d2b36e);
-  --danger: light-dark(#ad4f49, #d98079);
-  --danger-strong: light-dark(#93403b, #e3948e);
-  --on-danger: light-dark(#fffafa, #2a1211);
+  color-scheme: light;
+  /*
+   * 单一通用主题：不区分明/暗，也不跟随系统。
+   * 外壳为半透明白 + 深色文字 + 中性灰半透明边线，放到白底、黑底、彩色底页面里都成立。
+   * 只有「主色」「边线色」两项由后台设置写入 CSS 变量（见 site-config.ts）。
+   */
+  --paper: rgb(255 255 255 / 68%);
+  --surface: rgb(255 255 255 / 72%);
+  --surface-strong: rgb(255 255 255 / 88%);
+  --field: rgb(255 255 255 / 62%);
+  --ink: #22303c;
+  --muted: #57646f;
+  --line-base: #546474; /* 后台可配：边线色 */
+  --line: color-mix(in srgb, var(--line-base) 24%, transparent);
+  --line-strong: color-mix(in srgb, var(--line-base) 44%, transparent);
+  --accent: #557694; /* 后台可配：主色（按钮 / 链接 / 焦点） */
+  --accent-strong: color-mix(in srgb, var(--accent) 82%, #16232e);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 52%, transparent);
+  --on-accent: #f8fbfd;
+  --success: #397c65;
+  --warning: #8a651f;
+  --danger: #ad4f49;
+  --danger-strong: #93403b;
+  --on-danger: #fffafa;
   --canvas-paper: #ffffff;
-  --focus-ring: light-dark(rgb(85 118 148 / 28%), rgb(127 159 190 / 34%));
-  --shadow: light-dark(rgb(31 48 64 / 9%), rgb(0 0 0 / 34%));
-  --shadow-strong: light-dark(rgb(31 48 64 / 18%), rgb(0 0 0 / 52%));
-  --overlay: light-dark(rgb(24 35 46 / 36%), rgb(0 0 0 / 58%));
+  --focus-ring: color-mix(in srgb, var(--accent) 32%, transparent);
+  --shadow: rgb(31 48 64 / 10%);
+  --shadow-strong: rgb(31 48 64 / 18%);
+  --overlay: rgb(15 23 32 / 46%);
   --glass-blur: blur(18px) saturate(125%);
-  --content-width: 1180px;
+  --content-width: 680px;
   --radius-small: 6px;
   --radius-medium: 12px;
   font-family:
@@ -39,14 +45,6 @@
     sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
 }
 
 * {
@@ -389,7 +387,6 @@ h3 {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 3;
   cursor: crosshair;
   touch-action: none;
   user-select: none;
@@ -471,6 +468,7 @@ h3 {
 }
 
 .color-picker {
+  position: relative;
   display: flex;
 }
 
@@ -730,15 +728,15 @@ kbd {
 }
 
 .gallery-grid {
-  columns: 4 220px;
-  column-gap: 1.1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 1.1rem;
 }
 
 .gallery-card {
-  display: inline-block;
+  display: block;
   width: 100%;
-  margin: 0 0 1.1rem;
-  break-inside: avoid;
+  margin: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-medium);
   background: var(--surface);
@@ -1036,7 +1034,6 @@ kbd {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 3;
 }
 
 .replay-controls {
@@ -1085,6 +1082,20 @@ kbd {
   margin-bottom: 2rem;
 }
 
+.admin-heading .small-button {
+  margin-top: 1rem;
+}
+
+.admin-login-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 420px;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+}
+
 .admin-stats {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1120,7 +1131,8 @@ kbd {
   border-bottom: 1px solid var(--line-strong);
 }
 
-.admin-tabs button {
+.admin-tabs button,
+.admin-tabs a {
   padding: 0.55rem 0.9rem;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -1128,12 +1140,18 @@ kbd {
   color: var(--muted);
   font-size: 0.82rem;
   font-weight: 630;
+  text-decoration: none;
 }
 
 .admin-tabs button[aria-selected="true"] {
   border-color: var(--accent-border);
   background: var(--accent-soft);
   color: var(--ink);
+}
+
+.admin-tabs a {
+  display: inline-flex;
+  align-items: center;
 }
 
 .admin-panel {
@@ -1247,6 +1265,50 @@ kbd {
   margin-top: 1.5rem;
 }
 
+.settings-copy {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.settings-copy-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.settings-copy > .field-help {
+  margin: 0.35rem 0 0;
+}
+
+.settings-copy .settings-grid {
+  margin-top: 1rem;
+}
+
+.settings-copy-groups {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.settings-copy-group {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+
+.settings-copy-group summary {
+  padding: 0.8rem 0.9rem;
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.settings-copy-group .settings-grid {
+  margin: 0;
+  padding: 0 0.9rem 0.9rem;
+}
+
 .check-field {
   display: flex;
   align-items: flex-start;
@@ -1358,6 +1420,18 @@ kbd {
   margin-inline: auto;
 }
 
+.embed-admin-back {
+  display: inline-flex;
+  margin-bottom: 1.5rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-underline-offset: 0.2em;
+}
+
+.embed-admin-back:hover {
+  color: var(--ink);
+}
+
 .embed-builder-heading {
   margin-bottom: clamp(2rem, 5vw, 3.5rem);
 }
@@ -1422,6 +1496,69 @@ kbd {
   background: var(--surface);
   color: var(--muted);
   font-size: 0.78rem;
+}
+
+.embed-preview {
+  margin-top: clamp(1.5rem, 4vw, 2.5rem);
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+}
+
+.embed-preview-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.embed-preview-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.embed-preview-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--field);
+}
+
+.embed-preview-tabs button {
+  padding: 0.42rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 620;
+}
+
+.embed-preview-tabs button[aria-selected="true"] {
+  background: var(--surface-strong);
+  color: var(--ink);
+  box-shadow: 0 2px 10px var(--shadow);
+}
+
+.embed-preview-frame {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--paper);
+}
+
+.embed-preview-frame iframe {
+  display: block;
+  width: 100%;
+  min-height: 320px;
+  border: 0;
+  background: transparent;
 }
 
 .embed-host-test {
@@ -1541,12 +1678,11 @@ kbd {
   }
 
   .gallery-grid {
-    columns: 2;
-    column-gap: 0.75rem;
+    gap: 0.75rem;
   }
 
   .gallery-card {
-    margin-bottom: 0.75rem;
+    margin: 0;
   }
 
   .gallery-card-body {

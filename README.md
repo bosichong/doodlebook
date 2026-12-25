@@ -8,23 +8,23 @@ Doodlebook 是一个轻量级在线绘画与回放留言簿。访客可以在固
 
 ## 功能
 
-- 800 × 600 固定逻辑画布，鼠标、触屏与触控笔统一使用 Pointer Events。
+- 逻辑画布默认 640 × 480，可在后台修改；鼠标、触屏与触控笔统一使用 Pointer Events。
 - 画笔、橡皮擦、黑/白基础色与 56 色网格色板、粗细控制、撤销、重做、清空确认与快捷键。
 - 一笔作为一条历史命令；撤销后继续绘画会裁剪重做分支。
 - 完整记录画笔、橡皮擦、撤销、重做和清空事件，并保存归一化坐标。
 - 独立回放引擎：Play、Pause、Restart、拖动进度、0.5×/1×/2×/4×。
-- 每累计 50 个历史操作生成 PNG 快照，回放跳转时优先使用最近快照。
+- 回放直接使用绘画事件模拟绘制；旧版本快照仍可兼容读取。
 - IndexedDB 自动保存绘画、留言、昵称和网址；不保存邮箱。
-- 导出 PNG 原图、480 px WebP 缩略图和独立 1200 × 630 PNG 分享卡片。
-- 图片复制、分享卡片复制、下载和链接复制，均带降级路径。
+- 发布时只生成 PNG 原图和 480 px WebP 缩略图。
 - 响应式瀑布流、游标分页、独立作品详情页、默认自动回放与留言区。
 - 作品列表与详情页均支持直接点赞，每个 IP 对同一作品只计一次。
 - 发布流程不包含标题，以昵称和留言作为作品内容。
 - Worker 注入作品级 Open Graph / Twitter Card 元数据，不依赖爬虫执行 JavaScript。
 - Cloudflare D1 元数据、R2 文件、邮箱 AES-GCM 加密、Turnstile 服务端验证。
-- Cloudflare Access 管理后台：作品隐藏/恢复/删除、留言编辑、设置、统计、审计日志、R2 清理重试。
-- 官方 `embed.js` 一段代码嵌入、`/embed` 配置页，以及 `full` / `canvas` / `gallery` iframe 模式。
-- 嵌入脚本支持主题参数、安全 postMessage 校验和自动高度。
+- 管理后台：用户名/密码登录、作品隐藏/恢复/删除、留言编辑、设置、统计、审计日志、R2 清理重试。
+- 官方 `embed.js` 一段代码嵌入、管理后台内带三模式实时预览的嵌入配置页，以及 `full` / `canvas` / `gallery` iframe 模式。
+- 嵌入脚本支持安全 postMessage 校验和自动高度；站点为单一通用主题（明/暗/彩色背景通用），主色与边线色可在后台配置。
+- 首页、作品广场和页脚通用标语的文案可在后台直接修改；表单会预填当前生效的内置多语言文案。
 - English、简体中文、繁體中文即时切换，自动识别浏览器语言并在本地记住选择。
 
 ## 技术栈
@@ -43,10 +43,10 @@ Doodlebook 是一个轻量级在线绘画与回放留言簿。访客可以在固
 
 ```bash
 pnpm install
-pnpm dev
+pnpm local:start
 ```
 
-`pnpm dev` 会先构建 Astro，再启动一个完整的本地 Worker：
+`pnpm local:start`（与 `pnpm dev` 等价）会先构建 Astro，再启动一个完整的本地 Worker：
 
 - 应用：`http://127.0.0.1:8787`
 - 本地 D1：`.wrangler/dev/doodlebook.sqlite`
@@ -54,6 +54,27 @@ pnpm dev
 - 本地管理后台：`http://127.0.0.1:8787/admin`
 
 本地数据库使用 Node 内置 SQLite，R2 使用文件系统模拟；无需 Cloudflare 账号即可完成绘画、发布、回放和管理操作。
+本地模式默认管理员账号为 `admin / admin`，通过 `/admin/login` 登录后管理作品、留言和系统设置。
+
+需要从容器、局域网或端口转发访问时，监听所有网卡：
+
+```bash
+LOCAL_HOST=0.0.0.0 PORT=8787 pnpm local:start
+```
+
+本地运行参数：
+
+- `LOCAL_HOST`：监听地址，默认 `127.0.0.1`
+- `PORT`：监听端口，默认 `8787`
+- `ADMIN_USERNAME`：管理员用户名，默认 `admin`
+- `ADMIN_PASSWORD`：管理员密码，本地默认 `admin`
+- `PUBLIC_APP_URL`：可选；留空时自动使用浏览器当前访问地址
+
+不启动端口也可以验证本地 SQLite/R2、静态资源和完整管理流程：
+
+```bash
+pnpm local:smoke
+```
 
 需要 Astro HMR 时，可以在两个终端中分别运行：
 
@@ -68,6 +89,9 @@ Astro 开发服务器监听 `http://127.0.0.1:4321`，并把 `/api`、`/media` �
 
 ```bash
 pnpm dev             # 构建并启动完整本地应用
+pnpm local:start     # 同上，明确的本地部署入口
+pnpm local:reset     # 删除并重新生成本地 SQLite 与 R2 模拟数据
+pnpm local:smoke     # 无端口刷新本地资源并验证发布和完整管理流程
 pnpm dev:web         # Astro 开发服务器
 pnpm dev:worker      # Node/Workers fetch 本地适配器
 pnpm dev:wrangler    # Wrangler/Workerd 本地模拟
@@ -83,19 +107,19 @@ pnpm check           # 格式、Lint、类型、测试、构建
 
 ## 页面
 
-| 路径                  | 说明                                   |
-| --------------------- | -------------------------------------- |
-| `/`                   | 绘画工作台与作品广场                   |
-| `/gallery`            | 完整作品瀑布流                         |
-| `/works/:id`          | 作品详情、分享操作与回放               |
-| `/embed`              | 第三方嵌入配置和代码生成页             |
-| `/embed?mode=full`    | 工作台 + 留言墙嵌入模式                |
-| `/embed?mode=canvas`  | 仅画板嵌入模式                         |
-| `/embed?mode=gallery` | 仅留言墙嵌入模式                       |
-| `/embed-test`         | 仓库内 iframe / postMessage 集成测试页 |
-| `/admin`              | Cloudflare Access 保护的管理后台       |
-| `/admin/login`        | 管理员入口说明                         |
-| `/privacy`            | 隐私说明                               |
+| 路径                  | 说明                                         |
+| --------------------- | -------------------------------------------- |
+| `/`                   | 绘画工作台与作品广场                         |
+| `/gallery`            | 完整作品瀑布流                               |
+| `/works/:id`          | 作品详情、分享操作与回放                     |
+| `/embed`              | 登录后的第三方嵌入配置和代码生成页           |
+| `/embed?mode=full`    | 工作台 + 留言墙嵌入模式                      |
+| `/embed?mode=canvas`  | 仅画板嵌入模式                               |
+| `/embed?mode=gallery` | 仅留言墙嵌入模式                             |
+| `/embed-test`         | 仓库内 iframe / postMessage 集成测试页       |
+| `/admin`              | 管理后台（生产由 Access 保护，本地直接可用） |
+| `/admin/login`        | 管理员用户名/密码登录                        |
+| `/privacy`            | 隐私说明                                     |
 
 ## API
 
@@ -121,8 +145,8 @@ pnpm check           # 格式、Lint、类型、测试、构建
 ├── packages/
 │   ├── data-model/        # 绘画事件、回放状态、API 类型与校验
 │   ├── drawing-engine/    # Canvas 渲染、历史、草稿与导出
-│   ├── replay-engine/     # 回放控制、快照与进度跳转
-│   ├── share-card/        # 1200 × 630 分享卡片与剪贴板
+│   ├── replay-engine/     # 回放控制、进度跳转与旧快照兼容
+│   ├── share-card/        # 剪贴板工具与旧分享卡片渲染
 │   └── shared/            # 项目常量与输入文本校验
 ├── worker/                # Worker 路由、服务、安全与本地模拟
 ├── database/              # D1 完整建库 SQL
@@ -147,7 +171,7 @@ pnpm check           # 格式、Lint、类型、测试、构建
 - 画布坐标、平滑渲染、画笔、橡皮擦、撤销、重做、清空、草稿恢复。
 - 事件序列化、回放状态一致性、播放控制、倍速、进度跳转、50 操作快照。
 - 分享卡片中文换行与边界截断。
-- AES-GCM 邮箱加密、签名冷却 Cookie、Turnstile、Cloudflare Access JWT。
+- AES-GCM 邮箱加密、管理员会话 Cookie、Turnstile，并可选兼容 Cloudflare Access JWT。
 - 作品发布、D1/R2 关联、邮箱隔离、游标分页、隐藏、恢复、删除。
 - 部分上传失败、D1 写入失败、R2 删除失败和清理重试。
 - 动态作品 Open Graph HTML。

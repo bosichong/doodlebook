@@ -147,6 +147,20 @@ export const hashRequestIp = async (
   return toBase64Url(new Uint8Array(signature));
 };
 
+export const hashRateLimitIdentifier = async (
+  scope: string,
+  value: string,
+  env: Env,
+): Promise<string> => {
+  const key = await getHmacKey(env);
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(`${scope}\n${value}`) as BufferSource,
+  );
+  return toBase64Url(new Uint8Array(signature));
+};
+
 export const readCookie = (request: Request, name: string): string | null => {
   const cookies = request.headers.get("cookie");
 
