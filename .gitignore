@@ -1,0 +1,29 @@
+node_modules/
+.pnpm-store/
+.agents/
+.codex/
+.aws/
+.git-data/
+
+# Build output
+dist/
+apps/web/dist/
+.astro/
+
+# Cloudflare local state
+.wrangler/
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+
+# Local environment and editor files
+.env
+.env.local
+.dev.vars
+.DS_Store
+*.log
+*.tsbuildinfo
+
+

@@ -1,0 +1,184 @@
+import type { PublicWork } from "@doodlebook/data-model";
+import { fetchWorks } from "./api";
+import { formatDate } from "./format";
+import { t } from "./i18n";
+
+export interface GalleryOptions {
+  limit?: number;
+  onWorkSelected?: (work: PublicWork) => void;
+}
+
+export interface GalleryController {
+  reload(): Promise<void>;
+}
+
+const createCard = (work: PublicWork): HTMLElement => {
+  const article = document.createElement("article");
+  article.className = "gallery-card";
+  article.dataset.workId = work.id;
+  const displayTitle = work.title || work.nickname;
+
+  const link = document.createElement("a");
+  link.className = "gallery-card-link";
+  link.href = new URL(
+    `/works/${encodeURIComponent(work.id)}`,
+    work.imageUrl,
+  ).href;
+  link.setAttribute(
+    "aria-label",
+    t("gallery.viewAria", { title: displayTitle }),
+  );
+
+  const media = document.createElement("div");
+  media.className = "gallery-card-media";
+
+  const image = document.createElement("img");
+  image.src = work.thumbnailUrl;
+  image.width = 480;
+  image.height = 360;
+  image.loading = "lazy";
+  image.decoding = "async";
+  image.alt = work.title
+    ? t("gallery.altWithTitle", {
+        title: work.title,
+        author: work.nickname,
+      })
+    : t("gallery.alt", { author: work.nickname });
+
+  const replayBadge = document.createElement("span");
+  replayBadge.className = "replay-badge";
+  const playIcon = document.createElement("span");
+  playIcon.setAttribute("aria-hidden", "true");
+  playIcon.textContent = "▶";
+  replayBadge.append(
+    playIcon,
+    document.createTextNode(` ${t("gallery.replay")}`),
+  );
+
+  media.append(image, replayBadge);
+
+  const body = document.createElement("div");
+  body.className = "gallery-card-body";
+
+  const title = document.createElement("h3");
+  title.textContent = displayTitle;
+
+  const meta = document.createElement("p");
+  meta.className = "gallery-card-meta";
+  const websiteHost = (() => {
+    if (!work.website) {
+      return "";
+    }
+    try {
+      return new URL(work.website).hostname.replace(/^www\./u, "");
+    } catch {
+      return work.website;
+    }
+  })();
+  meta.textContent = [
+    work.title ? work.nickname : "",
+    websiteHost,
+    formatDate(work.createdAt),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  body.append(title, meta);
+
+  if (work.description || work.website) {
+    const description = document.createElement("p");
+    description.className = "gallery-card-description";
+    description.textContent = work.description || work.website;
+    body.append(description);
+  }
+
+  link.append(media, body);
+  article.append(link);
+  return article;
+};
+
+export const mountGallery = (
+  root: HTMLElement | null,
+  options: GalleryOptions = {},
+): GalleryController => {
+  if (!root) {
+    return { reload: async () => {} };
+  }
+
+  const grid = root.querySelector<HTMLElement>("[data-gallery-grid]");
+  const moreButton = root.querySelector<HTMLButtonElement>(
+    "[data-gallery-more]",
+  );
+  const status = root.querySelector<HTMLElement>("[data-gallery-status]");
+  const limit = options.limit;
+  let cursor: string | null = null;
+  let loading = false;
+
+  const setStatus = (message: string, isError = false): void => {
+    if (!status) {
+      return;
+    }
+    status.textContent = message;
+    status.classList.toggle("is-error", isError);
+  };
+
+  const loadPage = async (reset: boolean): Promise<void> => {
+    if (!grid || loading) {
+      return;
+    }
+
+    loading = true;
+    if (moreButton) {
+      moreButton.disabled = true;
+    }
+    setStatus(reset ? t("gallery.loading") : t("gallery.loadingMore"));
+
+    try {
+      const payload = await fetchWorks({
+        ...(limit === undefined ? {} : { limit }),
+        cursor: reset ? null : cursor,
+      });
+
+      if (reset) {
+        grid.replaceChildren();
+      }
+
+      for (const work of payload.items) {
+        grid.append(createCard(work));
+      }
+
+      cursor = payload.nextCursor;
+      if (moreButton) {
+        moreButton.hidden = !cursor;
+      }
+      setStatus(
+        payload.items.length === 0 && reset ? t("gallery.emptyStatus") : "",
+      );
+
+      if (payload.items.length === 0 && reset) {
+        const empty = document.createElement("p");
+        empty.className = "gallery-empty";
+        empty.textContent = t("gallery.emptyCard");
+        grid.append(empty);
+      }
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : t("gallery.loadError"),
+        true,
+      );
+    } finally {
+      loading = false;
+      if (moreButton) {
+        moreButton.disabled = false;
+      }
+    }
+  };
+
+  moreButton?.addEventListener("click", () => {
+    void loadPage(false);
+  });
+  void loadPage(true);
+  return {
+    reload: () => loadPage(true),
+  };
+};

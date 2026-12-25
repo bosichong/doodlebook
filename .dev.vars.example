@@ -1,0 +1,13 @@
+# Cloudflare Worker secrets. Copy to `.dev.vars` for local Wrangler development.
+TURNSTILE_SECRET_KEY=
+EMAIL_ENCRYPTION_KEY=
+ADMIN_ALLOWED_EMAILS=
+
+# Cloudflare Access (production)
+ACCESS_TEAM_DOMAIN=
+ACCESS_AUD=
+
+# Local Wrangler only; keep false in production.
+ALLOW_DEV_ADMIN=true
+TURNSTILE_SITE_KEY=
+

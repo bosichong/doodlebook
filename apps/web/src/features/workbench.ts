@@ -1,0 +1,550 @@
+import type {
+  DrawingTool,
+  PublicConfig,
+  PublicWork,
+} from "@doodlebook/data-model";
+import {
+  CanvasPointerController,
+  DEFAULT_ERASER_SIZE,
+  DEFAULT_PEN_COLOR,
+  DEFAULT_PEN_SIZE,
+  DrawingEngine,
+  MAX_ERASER_SIZE,
+  MAX_PEN_SIZE,
+  MIN_ERASER_SIZE,
+  MIN_PEN_SIZE,
+  PENCIL_COLORS,
+  canvasToBlob,
+  clearDraft,
+  createDebouncedDraftSaver,
+  createThumbnailBlob,
+  loadDraft,
+  saveDraft,
+  type DebouncedDraftSaver,
+} from "@doodlebook/drawing-engine";
+import { createShareCardBlob } from "@doodlebook/share-card";
+import {
+  normalizeWorkFields,
+  validateWorkFields,
+  type WorkFieldErrors,
+} from "@doodlebook/shared";
+import { ApiError, fetchPublicConfig, publishWork } from "./api";
+import { decodeImageBlob } from "./image";
+import { onBeforeLocaleReload, t } from "./i18n";
+import { mountTurnstile, type TurnstileWidget } from "./turnstile";
+
+const required = <T extends Element>(root: ParentNode, selector: string): T => {
+  const element = root.querySelector<T>(selector);
+  if (!element) {
+    throw new Error(`Missing required element: ${selector}`);
+  }
+  return element;
+};
+
+const formatErrorDetails = (error: ApiError): string => {
+  const details = error.details as
+    | {
+        fields?: WorkFieldErrors;
+        errors?: string[];
+        retryAfterMs?: number;
+      }
+    | undefined;
+
+  if (details?.fields) {
+    const fieldMessages = Object.entries(details.fields)
+      .filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string",
+      )
+      .map(([field, message]) => {
+        if (field === "nickname") {
+          return message.toLowerCase().includes("required")
+            ? t("validation.nicknameRequired")
+            : t("validation.nicknameLength");
+        }
+        if (field === "email") {
+          return message.toLowerCase().includes("required")
+            ? t("validation.emailRequired")
+            : t("validation.emailInvalid");
+        }
+        if (field === "website") {
+          return t("validation.websiteInvalid");
+        }
+        if (field === "title") {
+          return t("validation.titleLength");
+        }
+        if (field === "description") {
+          return t("validation.descriptionLength");
+        }
+        return message;
+      });
+    if (fieldMessages.length > 0) {
+      return fieldMessages.join(" ");
+    }
+  }
+
+  if (details?.errors?.length) {
+    return details.errors.join(" ");
+  }
+
+  if (details?.retryAfterMs) {
+    return t("workbench.cooldown", {
+      seconds: Math.ceil(details.retryAfterMs / 1000),
+    });
+  }
+
+  return error.message;
+};
+
+export const mountWorkbench = (root: HTMLElement | null): void => {
+  if (!root) {
+    return;
+  }
+
+  const canvas = required<HTMLCanvasElement>(root, "#drawing-canvas");
+  const form = required<HTMLFormElement>(root, "#publish-form");
+  const titleInput = required<HTMLInputElement>(form, '[name="title"]');
+  const descriptionInput = required<HTMLTextAreaElement>(
+    form,
+    '[name="description"]',
+  );
+  const nicknameInput = required<HTMLInputElement>(form, '[name="nickname"]');
+  const emailInput = required<HTMLInputElement>(form, '[name="email"]');
+  const websiteInput = required<HTMLInputElement>(form, '[name="website"]');
+  const publishButton = required<HTMLButtonElement>(
+    form,
+    'button[type="submit"]',
+  );
+  const status = required<HTMLElement>(root, "[data-workbench-status]");
+  const draftStatus = required<HTMLElement>(root, "[data-draft-status]");
+  const undoButton = required<HTMLButtonElement>(root, '[data-action="undo"]');
+  const redoButton = required<HTMLButtonElement>(root, '[data-action="redo"]');
+  const clearButton = required<HTMLButtonElement>(
+    root,
+    '[data-action="clear"]',
+  );
+  const sizeInput = required<HTMLInputElement>(root, "#brush-size");
+  const sizeOutput = required<HTMLOutputElement>(root, "#brush-size-output");
+  const clearDialog = root.querySelector<HTMLDialogElement>(
+    "[data-clear-dialog]",
+  );
+  const turnstileContainer =
+    root.querySelector<HTMLElement>("[data-turnstile]");
+  const toolButtons = Array.from(
+    root.querySelectorAll<HTMLButtonElement>("[data-tool]"),
+  );
+  const colorButtons = Array.from(
+    root.querySelectorAll<HTMLButtonElement>("[data-color]"),
+  );
+
+  let tool: DrawingTool = "pen";
+  let penColor = DEFAULT_PEN_COLOR;
+  let penSize = DEFAULT_PEN_SIZE;
+  let eraserSize = DEFAULT_ERASER_SIZE;
+  let restoringDraft = false;
+  let publishing = false;
+  let configPromise: Promise<PublicConfig> | null = null;
+  let turnstile: TurnstileWidget | null = null;
+
+  const getDraftFields = () => ({
+    title: titleInput.value,
+    description: descriptionInput.value,
+    nickname: nicknameInput.value,
+    website: websiteInput.value,
+  });
+
+  const setStatus = (message: string, isError = false): void => {
+    status.textContent = message;
+    status.classList.toggle("is-error", isError);
+  };
+
+  const draftSaver: DebouncedDraftSaver = createDebouncedDraftSaver(
+    async (draft) => {
+      await saveDraft(draft);
+      draftStatus.textContent = t("workbench.draftSaved");
+    },
+    650,
+  );
+  onBeforeLocaleReload(() => draftSaver.flush());
+
+  const saveCurrentDraft = (): void => {
+    if (restoringDraft) {
+      return;
+    }
+    draftSaver.schedule({
+      recording: engine.getRecording({ finalizeLive: false }),
+      form: getDraftFields(),
+    });
+    draftStatus.textContent = t("workbench.draftSaving");
+  };
+
+  const engine = new DrawingEngine({
+    canvas,
+    onChange: () => {
+      undoButton.disabled = !engine.canUndo;
+      redoButton.disabled = !engine.canRedo;
+      saveCurrentDraft();
+    },
+  });
+
+  engine.renderState(engine.getReplayState());
+  new CanvasPointerController({
+    canvas,
+    engine,
+    getTool: () => ({
+      tool,
+      color: penColor,
+      size: tool === "pen" ? penSize : eraserSize,
+    }),
+  });
+
+  const syncToolUi = (): void => {
+    for (const button of toolButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.tool === tool));
+    }
+    for (const button of colorButtons) {
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.color?.toLowerCase() === penColor.toLowerCase()),
+      );
+    }
+    sizeInput.min = String(tool === "pen" ? MIN_PEN_SIZE : MIN_ERASER_SIZE);
+    sizeInput.max = String(tool === "pen" ? MAX_PEN_SIZE : MAX_ERASER_SIZE);
+    sizeInput.value = String(tool === "pen" ? penSize : eraserSize);
+    sizeOutput.value = `${sizeInput.value}px`;
+    sizeOutput.textContent = `${sizeInput.value}px`;
+  };
+
+  for (const button of toolButtons) {
+    button.addEventListener("click", () => {
+      const previousSize = Number(sizeInput.value);
+      if (tool === "pen") {
+        penSize = Math.min(MAX_PEN_SIZE, Math.max(MIN_PEN_SIZE, previousSize));
+      } else {
+        eraserSize = Math.min(
+          MAX_ERASER_SIZE,
+          Math.max(MIN_ERASER_SIZE, previousSize),
+        );
+      }
+      const nextTool = button.dataset.tool;
+      if (nextTool === "pen" || nextTool === "eraser") {
+        tool = nextTool;
+      }
+      syncToolUi();
+    });
+  }
+
+  for (const button of colorButtons) {
+    button.addEventListener("click", () => {
+      const color = button.dataset.color;
+      if (
+        color &&
+        PENCIL_COLORS.includes(color as (typeof PENCIL_COLORS)[number])
+      ) {
+        penColor = color;
+      }
+      syncToolUi();
+    });
+  }
+
+  sizeInput.addEventListener("input", () => {
+    const nextSize = Number(sizeInput.value);
+    if (tool === "pen") {
+      penSize = Math.min(MAX_PEN_SIZE, Math.max(MIN_PEN_SIZE, nextSize));
+    } else {
+      eraserSize = Math.min(
+        MAX_ERASER_SIZE,
+        Math.max(MIN_ERASER_SIZE, nextSize),
+      );
+    }
+    syncToolUi();
+  });
+
+  undoButton.addEventListener("click", () => {
+    engine.undo();
+  });
+  redoButton.addEventListener("click", () => {
+    engine.redo();
+  });
+  clearButton.addEventListener("click", () => {
+    if (clearDialog?.showModal) {
+      clearDialog.showModal();
+      return;
+    }
+    if (window.confirm(t("clear.nativeConfirm"))) {
+      engine.clear();
+    }
+  });
+
+  clearDialog
+    ?.querySelector<HTMLButtonElement>('[data-clear-confirm="true"]')
+    ?.addEventListener("click", () => {
+      engine.clear();
+      clearDialog.close();
+    });
+  clearDialog
+    ?.querySelector<HTMLButtonElement>("[data-clear-cancel]")
+    ?.addEventListener("click", () => clearDialog.close());
+
+  const handleShortcut = (event: KeyboardEvent): void => {
+    const target = event.target as HTMLElement | null;
+    if (target?.matches("input, textarea, select, [contenteditable='true']")) {
+      return;
+    }
+
+    if (!(event.ctrlKey || event.metaKey)) {
+      return;
+    }
+
+    const key = event.key.toLowerCase();
+    if (key === "z" && event.shiftKey) {
+      event.preventDefault();
+      engine.redo();
+    } else if (key === "z") {
+      event.preventDefault();
+      engine.undo();
+    } else if (key === "y") {
+      event.preventDefault();
+      engine.redo();
+    }
+  };
+  window.addEventListener("keydown", handleShortcut);
+
+  form.addEventListener("input", () => {
+    saveCurrentDraft();
+  });
+  window.addEventListener("pagehide", () => {
+    void draftSaver.flush();
+  });
+
+  const initializeDraft = async (): Promise<void> => {
+    const draft = await loadDraft();
+    if (!draft) {
+      return;
+    }
+
+    restoringDraft = true;
+    engine.restore(draft.recording);
+    titleInput.value = draft.form.title ?? "";
+    descriptionInput.value = draft.form.description ?? "";
+    nicknameInput.value = draft.form.nickname;
+    websiteInput.value = draft.form.website ?? "";
+    restoringDraft = false;
+    undoButton.disabled = !engine.canUndo;
+    redoButton.disabled = !engine.canRedo;
+    draftStatus.textContent = t("workbench.draftRestored");
+  };
+
+  const initializeConfig = async (): Promise<PublicConfig> => {
+    configPromise ??= fetchPublicConfig();
+    const config = await configPromise;
+
+    if (!config.submissionEnabled) {
+      publishButton.disabled = true;
+      publishButton.textContent = t("workbench.submissionsClosed");
+    }
+
+    if (
+      config.turnstileEnabled &&
+      config.turnstileSiteKey &&
+      turnstileContainer &&
+      !turnstile
+    ) {
+      turnstileContainer.hidden = false;
+      try {
+        turnstile = await mountTurnstile(
+          turnstileContainer,
+          config.turnstileSiteKey,
+        );
+      } catch (error) {
+        setStatus(
+          error instanceof Error
+            ? error.message
+            : t("workbench.turnstileFailed"),
+          true,
+        );
+      }
+    }
+
+    return config;
+  };
+
+  void initializeDraft();
+  void initializeConfig().catch((error: unknown) => {
+    setStatus(
+      error instanceof Error ? error.message : t("workbench.configFailed"),
+      true,
+    );
+  });
+
+  const submitWork = async (): Promise<void> => {
+    if (publishing) {
+      return;
+    }
+
+    publishing = true;
+    publishButton.disabled = true;
+    const originalLabel = publishButton.textContent ?? t("form.publish");
+    publishButton.textContent = t("workbench.publishing");
+    setStatus("");
+
+    try {
+      const fields = normalizeWorkFields({
+        title: titleInput.value,
+        description: descriptionInput.value,
+        nickname: nicknameInput.value,
+        email: emailInput.value,
+        website: websiteInput.value,
+      });
+      const fieldErrors = validateWorkFields(fields);
+      if (Object.keys(fieldErrors).length > 0) {
+        throw new ApiError(
+          400,
+          "VALIDATION_ERROR",
+          Object.values(fieldErrors).join(" "),
+          { fields: fieldErrors },
+        );
+      }
+
+      const recording = engine.getRecording();
+      if (engine.getReplayState().cursor === 0) {
+        throw new ApiError(400, "EMPTY_CANVAS", t("workbench.emptyCanvas"));
+      }
+
+      const config = await initializeConfig();
+      if (!config.submissionEnabled) {
+        throw new ApiError(
+          403,
+          "SUBMISSIONS_DISABLED",
+          t("workbench.submissionsDisabled"),
+        );
+      }
+
+      const original = await canvasToBlob(
+        canvas as unknown as {
+          toBlob(callback: BlobCallback, type?: string, quality?: number): void;
+        },
+        "image/png",
+      );
+      const thumbnail = await createThumbnailBlob(canvas, 800, 600, 480);
+      const decodedImage = await decodeImageBlob(original);
+      let shareCard: Blob;
+
+      try {
+        shareCard = await createShareCardBlob({
+          image: decodedImage.source,
+          title: fields.title || fields.nickname,
+          description:
+            [fields.description, fields.website].filter(Boolean).join("\n") ||
+            "",
+          nickname: fields.nickname,
+          projectUrl: location.origin,
+          tagline: t("tagline"),
+          byLabel: t("detail.by"),
+          untitledLabel: t("common.untitled"),
+        });
+      } finally {
+        decodedImage.release();
+      }
+
+      const replayEngine = await import("@doodlebook/replay-engine");
+      const snapshotBundle =
+        await replayEngine.buildRecordingSnapshots(recording);
+      const recordingBytes = new TextEncoder().encode(
+        JSON.stringify(snapshotBundle.recording),
+      ).byteLength;
+
+      if (recordingBytes > config.maxRecordingBytes) {
+        throw new ApiError(
+          413,
+          "RECORDING_TOO_LARGE",
+          t("workbench.recordingTooLarge"),
+        );
+      }
+
+      const formData = new FormData();
+      for (const [key, value] of Object.entries(fields)) {
+        formData.set(key, value);
+      }
+      formData.set("original", original, "original.png");
+      formData.set("thumbnail", thumbnail, "thumbnail.webp");
+      formData.set("shareCard", shareCard, "share-card.png");
+      formData.set("recording", JSON.stringify(snapshotBundle.recording));
+      formData.set(
+        "snapshotIndex",
+        JSON.stringify(snapshotBundle.recording.snapshots),
+      );
+      for (const [index, snapshot] of snapshotBundle.snapshots.entries()) {
+        formData.set(
+          `snapshot-${index}`,
+          snapshot.blob,
+          snapshot.imageKey ?? `snapshot-${index + 1}.png`,
+        );
+      }
+      if (config.turnstileEnabled) {
+        const token = turnstile?.getToken() ?? "";
+        if (!token) {
+          throw new ApiError(
+            400,
+            "TURNSTILE_REQUIRED",
+            t("workbench.turnstileRequired"),
+          );
+        }
+        formData.set("turnstileToken", token);
+      }
+
+      const { work } = await publishWork(formData);
+      try {
+        await clearDraft();
+      } catch {
+        draftStatus.textContent = t("workbench.draftCleanupFailed");
+      }
+      draftSaver.cancel();
+
+      if (root.dataset.embed === "true") {
+        engine.reset();
+        form.reset();
+        turnstile?.reset();
+        const link = document.createElement("a");
+        link.href = `/works/${encodeURIComponent(work.id)}`;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = t("workbench.publishedLink");
+        status.replaceChildren(link);
+        root.dispatchEvent(
+          new CustomEvent<PublicWork>("doodlebook:published", {
+            bubbles: true,
+            detail: work,
+          }),
+        );
+      } else {
+        location.assign(
+          new URL(`/works/${encodeURIComponent(work.id)}`, work.imageUrl).href,
+        );
+      }
+    } catch (error) {
+      const message =
+        error instanceof ApiError
+          ? formatErrorDetails(error)
+          : error instanceof Error
+            ? error.message
+            : t("workbench.publishFailed");
+      setStatus(message, true);
+      if (error instanceof ApiError && error.code === "TURNSTILE_FAILED") {
+        turnstile?.reset();
+      }
+    } finally {
+      publishing = false;
+      publishButton.disabled = false;
+      publishButton.textContent = originalLabel;
+    }
+  };
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void submitWork();
+  });
+
+  syncToolUi();
+  undoButton.disabled = true;
+  redoButton.disabled = true;
+};

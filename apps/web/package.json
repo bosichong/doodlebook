@@ -1,0 +1,20 @@
+{
+  "name": "@doodlebook/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@doodlebook/data-model": "workspace:*",
+    "@doodlebook/drawing-engine": "workspace:*",
+    "@doodlebook/replay-engine": "workspace:*",
+    "@doodlebook/share-card": "workspace:*",
+    "@doodlebook/shared": "workspace:*",
+    "astro": "7.4.11"
+  }
+}

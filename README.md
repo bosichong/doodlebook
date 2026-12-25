@@ -1,0 +1,164 @@
+# Doodlebook
+
+**Draw a little. Leave a memory.**
+
+Doodlebook 是一个轻量级在线绘画与回放留言簿。访客可以在固定画布上绘画、撤销和重做，填写标题、留言、昵称、邮箱与可选个人网址后立即公开；其他人不仅能看作品，还能按 0.5×–4× 速度完整回放创作过程。
+
+项目以 Cloudflare 为首选部署平台：一个 Worker、一个 D1、一个 R2，不需要常驻服务器或额外数据库。
+
+## 功能
+
+- 800 × 600 固定逻辑画布，鼠标、触屏与触控笔统一使用 Pointer Events。
+- 画笔、橡皮擦、6 个预设颜色、粗细控制、撤销、重做、清空确认与快捷键。
+- 一笔作为一条历史命令；撤销后继续绘画会裁剪重做分支。
+- 完整记录画笔、橡皮擦、撤销、重做和清空事件，并保存归一化坐标。
+- 独立回放引擎：Play、Pause、Restart、拖动进度、0.5×/1×/2×/4×。
+- 每累计 50 个历史操作生成 PNG 快照，回放跳转时优先使用最近快照。
+- IndexedDB 自动保存绘画、标题、留言、昵称和网址；不保存邮箱。
+- 导出 PNG 原图、480 px WebP 缩略图和独立 1200 × 630 PNG 分享卡片。
+- 图片复制、分享卡片复制、下载和链接复制，均带降级路径。
+- 响应式瀑布流、游标分页、独立作品详情页与按需加载回放。
+- Worker 注入作品级 Open Graph / Twitter Card 元数据，不依赖爬虫执行 JavaScript。
+- Cloudflare D1 元数据、R2 文件、邮箱 AES-GCM 加密、Turnstile 服务端验证。
+- Cloudflare Access 管理后台：作品隐藏/恢复/删除、留言编辑、设置、统计、审计日志、R2 清理重试。
+- `/embed?mode=full` 与 `/embed?mode=gallery` iframe 模式，支持安全 postMessage 自适应高度。
+- English、简体中文、繁體中文即时切换，自动识别浏览器语言并在本地记住选择。
+
+## 技术栈
+
+- Astro 7 + TypeScript
+- 原生 HTML Canvas 2D、Pointer Events、IndexedDB、Clipboard API
+- Cloudflare Workers + Workers Static Assets
+- Cloudflare D1 + R2 + Turnstile + Access
+- pnpm workspace
+- Vitest + Playwright
+- ESLint + Prettier
+
+## 快速开始
+
+要求 Node.js 24+ 和 pnpm 11+。
+
+```bash
+pnpm install
+pnpm dev
+```
+
+`pnpm dev` 会先构建 Astro，再启动一个完整的本地 Worker：
+
+- 应用：`http://127.0.0.1:8787`
+- 本地 D1：`.wrangler/dev/doodlebook.sqlite`
+- 本地 R2：`.wrangler/dev/r2/`
+- 本地管理后台：`http://127.0.0.1:8787/admin`
+
+本地数据库使用 Node 内置 SQLite，R2 使用文件系统模拟；无需 Cloudflare 账号即可完成绘画、发布、回放和管理操作。
+
+需要 Astro HMR 时，可以在两个终端中分别运行：
+
+```bash
+pnpm dev:worker
+pnpm dev:web
+```
+
+Astro 开发服务器监听 `http://127.0.0.1:4321`，并把 `/api`、`/media` 代理到 Worker。
+
+## 常用命令
+
+```bash
+pnpm dev             # 构建并启动完整本地应用
+pnpm dev:web         # Astro 开发服务器
+pnpm dev:worker      # Node/Workers fetch 本地适配器
+pnpm dev:wrangler    # Wrangler/Workerd 本地模拟
+pnpm build           # Astro 静态构建
+pnpm typecheck       # 所有源码与测试 TypeScript 检查
+pnpm lint            # ESLint
+pnpm format          # Prettier 写入
+pnpm format:check    # Prettier 检查
+pnpm test            # Vitest 单元与集成测试
+pnpm test:e2e        # Playwright 端到端测试
+pnpm check           # 格式、Lint、类型、测试、构建
+```
+
+## 页面
+
+| 路径                  | 说明                                   |
+| --------------------- | -------------------------------------- |
+| `/`                   | 绘画工作台与作品广场                   |
+| `/gallery`            | 完整作品瀑布流                         |
+| `/works/:id`          | 作品详情、分享操作与回放               |
+| `/embed?mode=full`    | 工作台 + 广场嵌入模式                  |
+| `/embed?mode=gallery` | 仅作品广场嵌入模式                     |
+| `/embed-test`         | 仓库内 iframe / postMessage 集成测试页 |
+| `/admin`              | Cloudflare Access 保护的管理后台       |
+| `/admin/login`        | 管理员入口说明                         |
+| `/privacy`            | 隐私说明                               |
+
+## API
+
+- `GET /api/config`
+- `GET /api/works`
+- `POST /api/works`
+- `GET /api/works/:id`
+- `GET /api/works/:id/recording`
+- `GET|PATCH /api/admin/works`
+- `PATCH|DELETE /api/admin/works/:id`
+- `GET|PATCH /api/admin/settings`
+- `GET /api/admin/logs`
+- `POST /api/admin/cleanup/retry`
+- `GET /api/admin/stats`
+
+完整协议见 [API.md](./docs/API.md)。
+
+## 项目结构
+
+```text
+.
+├── apps/web/              # Astro 页面、组件、浏览器功能
+├── packages/
+│   ├── data-model/        # 绘画事件、回放状态、API 类型与校验
+│   ├── drawing-engine/    # Canvas 渲染、历史、草稿与导出
+│   ├── replay-engine/     # 回放控制、快照与进度跳转
+│   ├── share-card/        # 1200 × 630 分享卡片与剪贴板
+│   └── shared/            # 项目常量与输入文本校验
+├── worker/                # Worker 路由、服务、安全与本地模拟
+├── database/              # D1 migrations / seeds
+├── tests/                 # unit / integration / e2e
+├── docs/                  # 完整项目文档
+└── wrangler.jsonc         # 单 Worker 部署配置
+```
+
+## 环境变量
+
+- 前端公开变量模板：`.env.example`
+- Worker 本地 secrets 模板：`.dev.vars.example`
+- 非秘密 Worker vars：`wrangler.jsonc`
+- 生产 secrets：`wrangler secret put`
+
+`.dev.vars`、`.env` 与本地 `.wrangler/` 数据均不提交。
+
+## 测试
+
+当前自动化覆盖：
+
+- 画布坐标、平滑渲染、画笔、橡皮擦、撤销、重做、清空、草稿恢复。
+- 事件序列化、回放状态一致性、播放控制、倍速、进度跳转、50 操作快照。
+- 分享卡片中文换行与边界截断。
+- AES-GCM 邮箱加密、签名冷却 Cookie、Turnstile、Cloudflare Access JWT。
+- 作品发布、D1/R2 关联、邮箱隔离、游标分页、隐藏、恢复、删除。
+- 部分上传失败、D1 写入失败、R2 删除失败和清理重试。
+- 动态作品 Open Graph HTML。
+- Playwright 覆盖绘画、草稿、发布、回放、iframe 模式和管理操作。
+- 国际化测试覆盖三套语言、持久化偏好、API 错误文案和分享卡片参数。
+
+详见 [CODEX_TASKS.md](./docs/CODEX_TASKS.md)。
+
+## 文档
+
+- [产品需求](./docs/PRD.md)
+- [架构设计](./docs/ARCHITECTURE.md)
+- [数据模型](./docs/DATA_MODEL.md)
+- [API](./docs/API.md)
+- [部署](./docs/DEPLOYMENT.md)
+- [安全](./docs/SECURITY.md)
+- [iframe 嵌入](./docs/EMBEDDING.md)
+- [备份与恢复](./docs/BACKUP.md)
+- [开发任务与验证记录](./docs/CODEX_TASKS.md)

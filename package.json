@@ -1,0 +1,40 @@
+{
+  "name": "doodlebook",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.14.0",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=11.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm build && pnpm --filter @doodlebook/worker dev",
+    "dev:web": "pnpm --filter @doodlebook/web dev",
+    "dev:worker": "pnpm --filter @doodlebook/worker dev",
+    "dev:wrangler": "wrangler dev",
+    "build": "pnpm --filter @doodlebook/web build",
+    "preview": "pnpm --filter @doodlebook/web preview",
+    "typecheck": "pnpm -r --if-present typecheck && pnpm typecheck:tests",
+    "typecheck:tests": "tsc -p tests/tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20260120.0",
+    "@types/node": "24.12.2",
+    "@typescript-eslint/parser": "8.71.1",
+    "eslint": "10.16.0",
+    "playwright": "1.59.1",
+    "prettier": "3.9.6",
+    "prettier-plugin-astro": "0.14.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.34.0"
+  }
+}

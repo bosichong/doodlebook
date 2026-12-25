@@ -1,0 +1,15 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Admin Login" titleKey="meta.adminLogin">
+  <section class="page-heading">
+    <p class="eyebrow" data-i18n="login.eyebrow">访问控制</p>
+    <h1 data-i18n="login.heading">管理员入口</h1>
+    <p class="lead" data-i18n="login.lead">
+      管理员身份由 Cloudflare Access 管理。通过 Access
+      登录后，可直接进入管理后台。
+    </p>
+    <a class="button" href="/admin" data-i18n="login.button">进入管理后台</a>
+  </section>
+</BaseLayout>

@@ -1,0 +1,14 @@
+{
+  "name": "@doodlebook/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@doodlebook/data-model": "workspace:*",
+    "@doodlebook/shared": "workspace:*"
+  }
+}

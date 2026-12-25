@@ -1,0 +1,21 @@
+interface AssetFetcher {
+  fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
+}
+
+interface Env {
+  DB: D1Database;
+  BUCKET: R2Bucket;
+  ASSETS: AssetFetcher;
+  ENVIRONMENT: string;
+  EMAIL_ENCRYPTION_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_VERIFY_URL?: string;
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_AUD?: string;
+  ADMIN_ALLOWED_EMAILS?: string;
+  ALLOW_DEV_ADMIN?: string;
+  PUBLIC_APP_URL?: string;
+  PUBLIC_API_ALLOWED_ORIGINS?: string;
+  EMBED_ALLOWED_ORIGINS?: string;
+}

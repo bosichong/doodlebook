@@ -1,0 +1,25 @@
+---
+import Gallery from "../components/Gallery.astro";
+import Workbench from "../components/Workbench.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Embed"
+  titleKey="meta.embed"
+  description="将 Doodlebook 绘画与作品广场嵌入到独立网站或博客。"
+  minimal
+>
+  <div data-embed-full>
+    <Workbench embed />
+  </div>
+  <div data-embed-gallery>
+    <Gallery titleKey="gallery.heading" compact />
+  </div>
+</BaseLayout>
+
+<script>
+  import { mountEmbed } from "../features/embed";
+
+  mountEmbed();
+</script>

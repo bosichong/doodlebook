@@ -1,0 +1,30 @@
+---
+import Gallery from "../components/Gallery.astro";
+import Workbench from "../components/Workbench.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout>
+  <section class="hero hero-compact">
+    <p class="eyebrow" data-i18n="home.eyebrow">
+      ONLINE DRAWING &amp; REPLAY GUESTBOOK
+    </p>
+    <h1 data-i18n="home.title">随手画几笔。</h1>
+    <p class="lead" data-i18n="home.lead">
+      画几笔，写一句，发布。Doodlebook 会留下创作过程，让画作也能被重新播放。
+    </p>
+  </section>
+
+  <Workbench />
+  <Gallery compact />
+</BaseLayout>
+
+<script>
+  import { mountGallery } from "../features/gallery";
+  import { mountWorkbench } from "../features/workbench";
+
+  mountWorkbench(document.querySelector<HTMLElement>("[data-workbench]"));
+  mountGallery(document.querySelector<HTMLElement>("[data-gallery]"), {
+    limit: 8,
+  });
+</script>

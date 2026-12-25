@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+import { validateRecording } from "../../packages/data-model/src";
+import {
+  createCooldownCookie,
+  decryptEmail,
+  encryptEmail,
+  getCooldownStatus,
+  readCookie,
+} from "../../worker/src/security/crypto";
+import { authenticateAdmin } from "../../worker/src/security/access";
+import { verifyTurnstile } from "../../worker/src/security/turnstile";
+import {
+  createRecording,
+  createTestWorkerContext,
+} from "../helpers/worker-env";
+
+const toBase64Url = (value: Uint8Array): string =>
+  btoa(String.fromCharCode(...value))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/u, "");
+
+describe("Worker security primitives", () => {
+  it("encrypts and decrypts email with AES-GCM", async () => {
+    const secret = "test-encryption-secret";
+    const encrypted = await encryptEmail("person@example.com", secret);
+    expect(encrypted).toMatch(/^v1\./u);
+    expect(encrypted).not.toContain("person@example.com");
+    await expect(decryptEmail(encrypted, secret)).resolves.toBe(
+      "person@example.com",
+    );
+    await expect(decryptEmail(encrypted, "wrong-secret")).rejects.toThrow();
+  });
+
+  it("enforces signed per-visitor submission cooldown", async () => {
+    const { env } = createTestWorkerContext();
+    const now = 1_700_000_000_000;
+    const request = new Request("https://draw.example/api/works", {
+      headers: {
+        "cf-connecting-ip": "203.0.113.5",
+        "user-agent": "Test browser",
+      },
+    });
+    const cookie = await createCooldownCookie(request, env, now);
+    const cookieValue = cookie.split(";", 1)[0] ?? "";
+
+    const withCookie = new Request("https://draw.example/api/works", {
+      headers: {
+        "cf-connecting-ip": "203.0.113.5",
+        "user-agent": "Test browser",
+        cookie: cookieValue,
+      },
+    });
+    expect(readCookie(withCookie, "doodlebook_submission")).toBeTruthy();
+    await expect(
+      getCooldownStatus(withCookie, env, 30_000, now + 1_000),
+    ).resolves.toEqual({
+      allowed: false,
+      retryAfterMs: 29_000,
+    });
+    await expect(
+      getCooldownStatus(withCookie, env, 30_000, now + 31_000),
+    ).resolves.toEqual({ allowed: true });
+  });
+
+  it("verifies Turnstile on the server", async () => {
+    const { env } = createTestWorkerContext({
+      TURNSTILE_SECRET_KEY: "secret",
+    });
+    const request = new Request("https://draw.example/api/works", {
+      headers: { "cf-connecting-ip": "203.0.113.5" },
+    });
+    await expect(
+      verifyTurnstile("token", request, env, async () =>
+        Response.json({ success: true }),
+      ),
+    ).resolves.toEqual({ valid: true });
+    await expect(
+      verifyTurnstile("bad", request, env, async () =>
+        Response.json({
+          success: false,
+          "error-codes": ["invalid-input-response"],
+        }),
+      ),
+    ).resolves.toEqual({
+      valid: false,
+      errors: ["invalid-input-response"],
+    });
+  });
+
+  it("validates a signed Cloudflare Access JWT against JWKS", async () => {
+    const keyPair = await crypto.subtle.generateKey(
+      {
+        name: "RSASSA-PKCS1-v1_5",
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: "SHA-256",
+      },
+      true,
+      ["sign", "verify"],
+    );
+    const publicJwk = (await crypto.subtle.exportKey(
+      "jwk",
+      keyPair.publicKey,
+    )) as JsonWebKey & { kid?: string };
+    publicJwk.kid = "key-1";
+    const header = toBase64Url(
+      new TextEncoder().encode(
+        JSON.stringify({ alg: "RS256", kid: "key-1", typ: "JWT" }),
+      ),
+    );
+    const payload = toBase64Url(
+      new TextEncoder().encode(
+        JSON.stringify({
+          aud: "access-aud",
+          email: "admin@example.com",
+          exp: Math.floor(Date.now() / 1000) + 300,
+        }),
+      ),
+    );
+    const signature = await crypto.subtle.sign(
+      "RSASSA-PKCS1-v1_5",
+      keyPair.privateKey,
+      new TextEncoder().encode(`${header}.${payload}`),
+    );
+    const token = `${header}.${payload}.${toBase64Url(
+      new Uint8Array(signature),
+    )}`;
+    const { env } = createTestWorkerContext({
+      ENVIRONMENT: "production",
+      ALLOW_DEV_ADMIN: "false",
+      ACCESS_TEAM_DOMAIN: "team.cloudflareaccess.com",
+      ACCESS_AUD: "access-aud",
+      ADMIN_ALLOWED_EMAILS: "admin@example.com",
+    });
+    const identity = await authenticateAdmin(
+      new Request("https://draw.example/api/admin/works", {
+        headers: { "cf-access-jwt-assertion": token },
+      }),
+      env,
+      async () => Response.json({ keys: [publicJwk] }),
+    );
+    expect(identity).toEqual({ email: "admin@example.com" });
+  });
+
+  it("accepts a complete drawing recording and rejects broken coordinates", () => {
+    const recording = createRecording(2);
+    expect(validateRecording(recording).valid).toBe(true);
+    const broken = recording.events[0];
+    if (broken?.type === "stroke_start") {
+      broken.point.x = 2;
+    }
+    expect(validateRecording(recording).valid).toBe(false);
+  });
+});

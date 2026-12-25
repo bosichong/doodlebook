@@ -1,0 +1,56 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Embed Integration Test" titleKey="meta.embedTest">
+  <section class="page-heading">
+    <p class="eyebrow" data-i18n="embedTest.eyebrow">ASTRO IFRAME 测试</p>
+    <h1 data-i18n="embedTest.heading">嵌入测试页</h1>
+    <p class="lead" data-i18n="embedTest.lead">
+      下方 iframe 通过受 origin 校验的 postMessage 自动调整高度。
+    </p>
+  </section>
+  <div class="embed-host-test">
+    <iframe
+      id="doodlebook-embed"
+      title="Doodlebook embedded drawing board"
+      data-i18n-attr="title:embedTest.frameTitle"
+      src="/embed?mode=full"
+      style="width: 100%; height: 1200px"
+      loading="lazy"></iframe>
+  </div>
+</BaseLayout>
+
+<script>
+  const frame = document.querySelector<HTMLIFrameElement>("#doodlebook-embed");
+  const expectedOrigin = location.origin;
+
+  window.addEventListener("message", (event) => {
+    if (
+      !frame ||
+      event.origin !== expectedOrigin ||
+      typeof event.data !== "object" ||
+      event.data === null ||
+      (event.data as { type?: unknown }).type !== "doodlebook:height"
+    ) {
+      return;
+    }
+
+    const height = Number((event.data as { height?: unknown }).height);
+    if (!Number.isFinite(height)) {
+      return;
+    }
+
+    frame.style.height = `${Math.min(
+      20_000,
+      Math.max(360, Math.ceil(height)),
+    )}px`;
+  });
+
+  frame?.addEventListener("load", () => {
+    frame.contentWindow?.postMessage(
+      { type: "doodlebook:request-height" },
+      expectedOrigin,
+    );
+  });
+</script>

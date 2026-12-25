@@ -1,0 +1,281 @@
+---
+import {
+  DEFAULT_ERASER_SIZE,
+  DEFAULT_PEN_COLOR,
+  DEFAULT_PEN_SIZE,
+  MAX_ERASER_SIZE,
+  MAX_PEN_SIZE,
+  MIN_ERASER_SIZE,
+  MIN_PEN_SIZE,
+  PENCIL_COLORS,
+} from "@doodlebook/drawing-engine";
+
+interface Props {
+  embed?: boolean;
+}
+
+const { embed = false } = Astro.props;
+const colorNameKeys: Record<string, string> = {
+  "#171717": "workbench.color.black",
+  "#e4572e": "workbench.color.red",
+  "#f3b61f": "workbench.color.yellow",
+  "#2a9d8f": "workbench.color.green",
+  "#3a86ff": "workbench.color.blue",
+  "#8338ec": "workbench.color.purple",
+};
+---
+
+<section
+  class="workbench"
+  id="workbench"
+  data-workbench
+  data-embed={embed ? "true" : undefined}
+>
+  <div class="workbench-canvas-area">
+    <canvas
+      id="drawing-canvas"
+      width="800"
+      height="600"
+      aria-label="800 × 600 绘画画布"
+      data-i18n-attr="aria-label:workbench.canvasAria"></canvas>
+  </div>
+
+  <div
+    class="workbench-toolbar"
+    role="toolbar"
+    aria-label="绘画工具栏"
+    data-i18n-attr="aria-label:workbench.toolbarAria"
+  >
+    <div
+      class="tool-group"
+      aria-label="工具"
+      data-i18n-attr="aria-label:workbench.toolsAria"
+    >
+      <button
+        class="tool-button is-selected"
+        type="button"
+        data-tool="pen"
+        aria-pressed="true"
+        data-i18n="workbench.pen"
+      >
+        Pen
+      </button>
+      <button
+        class="tool-button"
+        type="button"
+        data-tool="eraser"
+        aria-pressed="false"
+        data-i18n="workbench.eraser"
+      >
+        Eraser
+      </button>
+      <span class="toolbar-divider" aria-hidden="true"></span>
+      <button
+        class="tool-button"
+        type="button"
+        data-action="undo"
+        title="Ctrl/Cmd + Z"
+        data-i18n="workbench.undo"
+      >
+        Undo
+      </button>
+      <button
+        class="tool-button"
+        type="button"
+        data-action="redo"
+        title="Ctrl/Cmd + Shift + Z"
+        data-i18n="workbench.redo"
+      >
+        Redo
+      </button>
+      <button
+        class="tool-button"
+        type="button"
+        data-action="clear"
+        title="清空前会再次确认"
+        data-i18n="workbench.clear"
+        data-i18n-attr="title:workbench.clearTitle"
+      >
+        Clear
+      </button>
+    </div>
+
+    <div
+      class="tool-group color-group"
+      aria-label="画笔颜色"
+      data-i18n-attr="aria-label:workbench.colorsAria"
+    >
+      {
+        PENCIL_COLORS.map((color) => (
+          <button
+            class="color-button"
+            type="button"
+            data-color={color}
+            aria-label={colorNameKeys[color] ?? color}
+            data-i18n-attr={`aria-label:${colorNameKeys[color] ?? "workbench.pen"}`}
+            aria-pressed={color === DEFAULT_PEN_COLOR ? "true" : "false"}
+            style={`--swatch: ${color}`}
+          >
+            <span />
+          </button>
+        ))
+      }
+    </div>
+
+    <label class="size-control" for="brush-size">
+      <span data-i18n="workbench.size">粗细</span>
+      <input
+        id="brush-size"
+        type="range"
+        min={MIN_PEN_SIZE}
+        max={MAX_PEN_SIZE}
+        value={DEFAULT_PEN_SIZE}
+        step="1"
+        data-default-pen={DEFAULT_PEN_SIZE}
+        data-default-eraser={DEFAULT_ERASER_SIZE}
+        data-min-pen={MIN_PEN_SIZE}
+        data-max-pen={MAX_PEN_SIZE}
+        data-min-eraser={MIN_ERASER_SIZE}
+        data-max-eraser={MAX_ERASER_SIZE}
+      />
+      <output id="brush-size-output" for="brush-size"
+        >{DEFAULT_PEN_SIZE}px</output
+      >
+    </label>
+  </div>
+
+  <div class="workbench-note-row">
+    <p class="shortcut-hint">
+      <kbd>Ctrl/Cmd</kbd> + <kbd>Z</kbd>
+      <span data-i18n="workbench.undoShortcut">撤销</span> ·
+      <kbd>Shift</kbd> + <kbd>Z</kbd>
+      <span data-i18n="workbench.or">或</span>
+      <kbd>Y</kbd>
+      <span data-i18n="workbench.redoShortcut">重做</span>
+    </p>
+    <p data-draft-status role="status" data-i18n="workbench.draftInitial">
+      草稿会保存在此浏览器
+    </p>
+  </div>
+
+  <form class="publish-form" id="publish-form" novalidate>
+    <div class="form-grid publish-form-grid">
+      <label class="field">
+        <span>
+          <span data-i18n="form.nickname">昵称</span>
+          <strong aria-hidden="true">*</strong>
+        </span>
+        <input
+          name="nickname"
+          type="text"
+          maxlength="30"
+          autocomplete="nickname"
+          placeholder="如何称呼你"
+          data-i18n-attr="placeholder:form.nicknamePlaceholder"
+          required
+        />
+      </label>
+
+      <label class="field">
+        <span>
+          <span data-i18n="form.email">邮箱</span>
+          <strong aria-hidden="true">*</strong>
+        </span>
+        <input
+          name="email"
+          type="email"
+          maxlength="254"
+          autocomplete="email"
+          placeholder="仅用于后续联系，不会公开展示"
+          data-i18n-attr="placeholder:form.emailPlaceholder"
+          required
+        />
+      </label>
+
+      <label class="field">
+        <span>
+          <span data-i18n="form.website">网址</span>
+          <small data-i18n="form.websiteOptional">选填</small>
+        </span>
+        <input
+          name="website"
+          type="url"
+          maxlength="254"
+          inputmode="url"
+          autocomplete="url"
+          placeholder="https://example.com"
+          data-i18n-attr="placeholder:form.websitePlaceholder"
+        />
+      </label>
+
+      <label class="field field-wide">
+        <span data-i18n="form.title">标题</span>
+        <input
+          name="title"
+          type="text"
+          maxlength="40"
+          autocomplete="off"
+          placeholder="给这幅画一个名字（可选）"
+          data-i18n-attr="placeholder:form.titlePlaceholder"
+        />
+      </label>
+
+      <label class="field field-wide">
+        <span data-i18n="form.description">简介</span>
+        <textarea
+          name="description"
+          rows="3"
+          maxlength="300"
+          placeholder="写下一句想留下的话（可选）"
+          data-i18n-attr="placeholder:form.descriptionPlaceholder"></textarea>
+      </label>
+    </div>
+
+    <div class="turnstile-wrap" data-turnstile hidden></div>
+
+    <div class="publish-row">
+      <p
+        data-workbench-status
+        class="form-status"
+        role="status"
+        aria-live="polite"
+      >
+      </p>
+      <button
+        class="button publish-button"
+        type="submit"
+        data-i18n="form.publish"
+      >
+        发布
+      </button>
+    </div>
+  </form>
+
+  <dialog class="confirm-dialog" data-clear-dialog>
+    <form method="dialog">
+      <p class="eyebrow" data-i18n="clear.eyebrow">清空画布</p>
+      <h2 data-i18n="clear.title">清空整幅画？</h2>
+      <p data-i18n="clear.body">
+        清空会作为一步历史操作记录，仍可以通过撤销恢复。
+      </p>
+      <div class="dialog-actions">
+        <button
+          class="text-button"
+          type="button"
+          data-clear-cancel
+          data-i18n="clear.cancel"
+        >
+          取消
+        </button>
+        <button
+          class="button danger-button"
+          type="button"
+          data-clear-confirm="true"
+          data-i18n="clear.confirm"
+        >
+          清空
+        </button>
+      </div>
+    </form>
+  </dialog>
+</section>

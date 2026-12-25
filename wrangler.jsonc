@@ -1,0 +1,90 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "doodlebook",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2025-09-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "doodlebook",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "database/migrations",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "doodlebook",
+    },
+  ],
+  "assets": {
+    "directory": "./apps/web/dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/api/*",
+      "/media/*",
+      "/works/*",
+      "/works",
+      "/embed",
+      "/embed/*",
+      "/embed-test",
+      "/embed-test/*",
+      "/admin",
+      "/admin/*",
+      "/",
+      "/gallery",
+      "/gallery/*",
+      "/privacy",
+      "/privacy/*",
+    ],
+  },
+  "observability": {
+    "enabled": true,
+  },
+  "vars": {
+    "ENVIRONMENT": "development",
+    "PUBLIC_APP_URL": "http://127.0.0.1:8787",
+    "ALLOW_DEV_ADMIN": "true",
+    "TURNSTILE_SITE_KEY": "",
+    "PUBLIC_API_ALLOWED_ORIGINS": "http://127.0.0.1:4321",
+    "EMBED_ALLOWED_ORIGINS": "http://127.0.0.1:4321",
+  },
+  "env": {
+    "production": {
+      "name": "doodlebook-production",
+      "routes": [
+        {
+          "pattern": "draw.suiyan.cc",
+          "custom_domain": true,
+        },
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "doodlebook",
+          "database_id": "00000000-0000-4000-8000-000000000001",
+          "migrations_dir": "database/migrations",
+        },
+      ],
+      "r2_buckets": [
+        {
+          "binding": "BUCKET",
+          "bucket_name": "doodlebook",
+        },
+      ],
+      "vars": {
+        "ENVIRONMENT": "production",
+        "PUBLIC_APP_URL": "https://draw.suiyan.cc",
+        "ALLOW_DEV_ADMIN": "false",
+        "TURNSTILE_SITE_KEY": "",
+        "ACCESS_TEAM_DOMAIN": "REPLACE_WITH_TEAM.cloudflareaccess.com",
+        "ACCESS_AUD": "REPLACE_WITH_ACCESS_AUDIENCE",
+        "ADMIN_ALLOWED_EMAILS": "",
+        "PUBLIC_API_ALLOWED_ORIGINS": "",
+        "EMBED_ALLOWED_ORIGINS": "https://suiyan.cc,https://www.suiyan.cc",
+      },
+    },
+  },
+}

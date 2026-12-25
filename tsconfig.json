@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "files": [],
+  "references": [
+    { "path": "./packages/shared" },
+    { "path": "./packages/data-model" },
+    { "path": "./packages/drawing-engine" },
+    { "path": "./packages/replay-engine" },
+    { "path": "./packages/share-card" },
+    { "path": "./worker" }
+  ]
+}

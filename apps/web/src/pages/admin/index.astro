@@ -1,0 +1,285 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Admin" titleKey="meta.admin">
+  <div id="admin-app" class="admin-app">
+    <section class="page-heading admin-heading">
+      <p class="eyebrow" data-i18n="admin.eyebrow">管理</p>
+      <h1 data-i18n="admin.heading">管理后台</h1>
+      <p class="lead" data-i18n="admin.lead">
+        管理公开作品、留言、系统设置与操作记录。
+      </p>
+    </section>
+
+    <section
+      class="admin-stats"
+      data-admin-stats
+      aria-label="数据概览"
+      data-i18n-attr="aria-label:admin.statsAria"
+    >
+      <article>
+        <span data-i18n="admin.stats.total">全部作品</span>
+        <strong data-admin-stat="total">—</strong>
+      </article>
+      <article>
+        <span data-i18n="admin.stats.today">今日新增</span>
+        <strong data-admin-stat="today">—</strong>
+      </article>
+      <article>
+        <span data-i18n="admin.stats.published">公开</span>
+        <strong data-admin-stat="published">—</strong>
+      </article>
+      <article>
+        <span data-i18n="admin.stats.hidden">隐藏</span>
+        <strong data-admin-stat="hidden">—</strong>
+      </article>
+      <article>
+        <span data-i18n="admin.stats.deleted">已删除</span>
+        <strong data-admin-stat="deleted">—</strong>
+      </article>
+    </section>
+
+    <div
+      class="admin-tabs"
+      role="tablist"
+      aria-label="管理模块"
+      data-i18n-attr="aria-label:admin.tabsAria"
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected="true"
+        data-admin-tab="works"
+        data-i18n="admin.tab.works"
+      >
+        作品与留言
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected="false"
+        data-admin-tab="settings"
+        data-i18n="admin.tab.settings"
+      >
+        系统设置
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected="false"
+        data-admin-tab="logs"
+        data-i18n="admin.tab.logs"
+      >
+        操作日志
+      </button>
+    </div>
+
+    <section class="admin-panel" data-admin-panel="works">
+      <form class="admin-filters" id="admin-work-filters">
+        <label class="field">
+          <span data-i18n="admin.filter.status">状态</span>
+          <select name="status">
+            <option value="all" data-i18n="admin.filter.all">全部</option>
+            <option value="published" data-i18n="admin.status.published">
+              公开
+            </option>
+            <option value="hidden" data-i18n="admin.status.hidden">隐藏</option>
+            <option value="deleted" data-i18n="admin.status.deleted">
+              已删除
+            </option>
+          </select>
+        </label>
+        <label class="field admin-search-field">
+          <span data-i18n="admin.filter.search">搜索标题、昵称或简介</span>
+          <input
+            name="q"
+            type="search"
+            placeholder="输入关键词"
+            data-i18n-attr="placeholder:admin.filter.searchPlaceholder"
+          />
+        </label>
+        <button
+          class="button secondary-button"
+          type="submit"
+          data-i18n="admin.filter.apply"
+        >
+          筛选
+        </button>
+      </form>
+      <p class="form-status" data-admin-works-message role="status"></p>
+      <div class="admin-works-list" data-admin-works-list></div>
+      <div class="load-more-row">
+        <button
+          type="button"
+          class="button secondary-button"
+          data-admin-works-more
+          data-i18n="gallery.loadMore"
+          hidden
+        >
+          加载更多
+        </button>
+      </div>
+    </section>
+
+    <section class="admin-panel" data-admin-panel="settings" hidden>
+      <form class="settings-form" id="admin-settings-form">
+        <label class="check-field">
+          <input name="submissionEnabled" type="checkbox" />
+          <span>
+            <strong data-i18n="admin.settings.submissions">开放投稿</strong>
+            <small data-i18n="admin.settings.submissionsHelp">
+              关闭后访客暂时无法发布新作品。
+            </small>
+          </span>
+        </label>
+        <label class="check-field">
+          <input name="turnstileEnabled" type="checkbox" />
+          <span>
+            <strong data-i18n="admin.settings.turnstile">启用 Turnstile</strong>
+            <small data-i18n="admin.settings.turnstileHelp">
+              提交时必须通过 Cloudflare Turnstile 服务端验证。
+            </small>
+          </span>
+        </label>
+        <div class="form-grid settings-grid">
+          <label class="field">
+            <span data-i18n="admin.settings.cooldown">投稿冷却（秒）</span>
+            <input
+              name="submissionCooldownSeconds"
+              type="number"
+              min="0"
+              max="3600"
+            />
+          </label>
+          <label class="field">
+            <span data-i18n="admin.settings.pageSize">每页作品数</span>
+            <input name="galleryPageSize" type="number" min="4" max="50" />
+          </label>
+          <label class="field">
+            <span data-i18n="admin.settings.recordingBytes">
+              绘画记录上限（字节）
+            </span>
+            <input
+              name="maxRecordingBytes"
+              type="number"
+              min="10000"
+              max="4194304"
+            />
+          </label>
+          <label class="field">
+            <span data-i18n="admin.settings.imageBytes">
+              图片文件上限（字节）
+            </span>
+            <input
+              name="maxImageBytes"
+              type="number"
+              min="100000"
+              max="5242880"
+            />
+          </label>
+          <label class="field">
+            <span data-i18n="admin.settings.pageTitle">页面标题</span>
+            <input name="pageTitle" type="text" maxlength="60" />
+          </label>
+          <label class="field">
+            <span data-i18n="admin.settings.projectId">项目标识</span>
+            <input
+              name="projectId"
+              type="text"
+              maxlength="40"
+              pattern="[a-z0-9][a-z0-9-]{1,39}"
+            />
+          </label>
+        </div>
+        <div class="publish-row">
+          <p class="form-status" data-admin-settings-message role="status"></p>
+          <button class="button" type="submit" data-i18n="admin.settings.save">
+            保存设置
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="admin-panel" data-admin-panel="logs" hidden>
+      <div class="admin-cleanup-row">
+        <p data-i18n="admin.cleanup.help">
+          R2 清理失败的任务会保留在操作日志中，可在这里重试。
+        </p>
+        <button
+          class="button secondary-button"
+          type="button"
+          data-admin-cleanup-retry
+          data-i18n="admin.cleanup.retry"
+        >
+          重试清理
+        </button>
+      </div>
+      <p class="form-status" data-admin-cleanup-message role="status"></p>
+      <div class="admin-logs-list" data-admin-logs-list></div>
+      <div class="load-more-row">
+        <button
+          class="button secondary-button"
+          type="button"
+          data-admin-logs-more
+          data-i18n="gallery.loadMore"
+          hidden
+        >
+          加载更多
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <dialog class="confirm-dialog edit-dialog" data-admin-edit-dialog>
+    <form id="admin-edit-form">
+      <p class="eyebrow" data-i18n="admin.edit.eyebrow">编辑作品</p>
+      <h2 data-i18n="admin.edit.heading">编辑作品文字</h2>
+      <div class="form-grid">
+        <label class="field field-wide">
+          <span data-i18n="form.title">标题</span>
+          <input name="title" type="text" maxlength="40" />
+        </label>
+        <label class="field field-wide">
+          <span data-i18n="form.nickname">昵称</span>
+          <input name="nickname" type="text" maxlength="30" required />
+        </label>
+        <label class="field field-wide">
+          <span data-i18n="form.description">简介</span>
+          <textarea name="description" rows="4" maxlength="300"></textarea>
+        </label>
+        <label class="field field-wide">
+          <span data-i18n="form.website">网址</span>
+          <input
+            name="website"
+            type="url"
+            maxlength="254"
+            inputmode="url"
+            placeholder="https://example.com"
+            data-i18n-attr="placeholder:form.websitePlaceholder"
+          />
+        </label>
+      </div>
+      <p class="form-status" data-admin-edit-message role="status"></p>
+      <div class="dialog-actions">
+        <button
+          class="text-button"
+          type="button"
+          data-admin-edit-cancel
+          data-i18n="clear.cancel"
+        >
+          取消
+        </button>
+        <button class="button" type="submit" data-i18n="admin.edit.save">
+          保存并更新分享卡片
+        </button>
+      </div>
+    </form>
+  </dialog>
+</BaseLayout>
+
+<script>
+  import { mountAdmin } from "../../features/admin";
+
+  mountAdmin(document.querySelector<HTMLElement>("#admin-app"));
+</script>
