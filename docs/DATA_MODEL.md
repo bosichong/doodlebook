@@ -2,14 +2,14 @@
 
 ## D1
 
-迁移文件：`database/migrations/0001_initial.sql`。
+完整建库脚本位于 `database/schema.sql`，包含全部表、索引和默认设置。
 
 ### works
 
 | 字段              | 类型      | 说明                               |
 | ----------------- | --------- | ---------------------------------- |
 | `id`              | TEXT PK   | UUID                               |
-| `title`           | TEXT      | 最多 40 字符                       |
+| `title`           | TEXT      | 旧版兼容字段，前台已取消标题       |
 | `description`     | TEXT      | 留言，最多 300 字符                |
 | `nickname`        | TEXT      | 最多 30 字符                       |
 | `website`         | TEXT      | 可选公开网址，只允许 http/https    |
@@ -46,6 +46,13 @@
 - `page_title`
 - `project_id`
 - `updated_at`
+
+### work_likes
+
+- `work_id`：关联作品
+- `ip_hash`：使用服务端密钥计算的 IP HMAC，不保存原始 IP
+- `created_at`
+- 联合主键 `(work_id, ip_hash)`，保证同一 IP 对同一作品只计一次点赞
 
 ### audit_logs
 
@@ -118,4 +125,4 @@ doodlebook/snapshots/{work_id}/snapshot-001.png
 - D1：`.wrangler/dev/doodlebook.sqlite`
 - R2：`.wrangler/dev/r2/`
 
-本地 D1 按迁移顺序维护 `PRAGMA user_version`，不会在每次启动时重复执行已应用 migration。
+本地 D1 每次启动都会执行幂等的 `database/schema.sql`，无需维护 migration 版本。

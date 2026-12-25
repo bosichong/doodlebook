@@ -162,7 +162,6 @@ export const mountAdmin = (root: HTMLElement | null): void => {
       return;
     }
     editingWork = work;
-    const titleInput = editForm.elements.namedItem("title") as HTMLInputElement;
     const nicknameInput = editForm.elements.namedItem(
       "nickname",
     ) as HTMLInputElement;
@@ -172,7 +171,6 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     const websiteInput = editForm.elements.namedItem(
       "website",
     ) as HTMLInputElement;
-    titleInput.value = work.title;
     nicknameInput.value = work.nickname;
     descriptionInput.value = work.description;
     websiteInput.value = work.website;
@@ -197,7 +195,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     const main = document.createElement("div");
     main.className = "admin-work-main";
     const heading = document.createElement("h3");
-    heading.textContent = work.title || work.nickname;
+    heading.textContent = work.nickname;
     const meta = document.createElement("p");
     meta.className = "admin-work-meta";
     meta.textContent = `${work.nickname} · ${formatDateTime(work.createdAt)}`;
@@ -469,7 +467,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     }
     const data = new FormData(editForm);
     const fields = normalizeWorkFields({
-      title: data.get("title"),
+      title: editingWork.title,
       nickname: data.get("nickname"),
       description: data.get("description"),
       website: data.get("website"),
@@ -498,7 +496,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
       try {
         shareCard = await createShareCardBlob({
           image: decoded.source,
-          title: fields.title || fields.nickname,
+          title: fields.nickname,
           description:
             [fields.description, fields.website].filter(Boolean).join("\n") ||
             "",
@@ -513,7 +511,6 @@ export const mountAdmin = (root: HTMLElement | null): void => {
       }
 
       const patch = new FormData();
-      patch.set("title", fields.title);
       patch.set("nickname", fields.nickname);
       patch.set("description", fields.description);
       patch.set("website", fields.website);

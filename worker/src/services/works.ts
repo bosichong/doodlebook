@@ -21,6 +21,7 @@ export interface WorkRow {
   share_key: string;
   recording_key: string;
   snapshot_key: string | null;
+  like_count: number;
   canvas_width: number;
   canvas_height: number;
   duration: number;
@@ -59,6 +60,7 @@ const PUBLIC_COLUMNS = `
   share_key,
   recording_key,
   snapshot_key,
+  (SELECT COUNT(*) FROM work_likes WHERE work_likes.work_id = works.id) AS like_count,
   canvas_width,
   canvas_height,
   duration,
@@ -82,6 +84,7 @@ export const workRowToPublic = (
     description: row.description,
     nickname: row.nickname,
     website: row.website,
+    likeCount: row.like_count,
     imageUrl: `${origin}/media/${row.id}/original.png`,
     thumbnailUrl: `${origin}/media/${row.id}/thumbnail.webp`,
     shareCardUrl: `${origin}/media/${row.id}/share-card.png?v=${row.updated_at}`,

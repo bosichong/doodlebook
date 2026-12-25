@@ -1,5 +1,7 @@
 ---
 import {
+  BASE_PEN_COLORS,
+  COLOR_PALETTE_COLORS,
   DEFAULT_ERASER_SIZE,
   DEFAULT_PEN_COLOR,
   DEFAULT_PEN_SIZE,
@@ -7,7 +9,6 @@ import {
   MAX_PEN_SIZE,
   MIN_ERASER_SIZE,
   MIN_PEN_SIZE,
-  PENCIL_COLORS,
 } from "@doodlebook/drawing-engine";
 
 interface Props {
@@ -16,12 +17,8 @@ interface Props {
 
 const { embed = false } = Astro.props;
 const colorNameKeys: Record<string, string> = {
-  "#171717": "workbench.color.black",
-  "#e4572e": "workbench.color.red",
-  "#f3b61f": "workbench.color.yellow",
-  "#2a9d8f": "workbench.color.green",
-  "#3a86ff": "workbench.color.blue",
-  "#8338ec": "workbench.color.purple",
+  "#000000": "workbench.color.black",
+  "#ffffff": "workbench.color.white",
 };
 ---
 
@@ -106,7 +103,7 @@ const colorNameKeys: Record<string, string> = {
       data-i18n-attr="aria-label:workbench.colorsAria"
     >
       {
-        PENCIL_COLORS.map((color) => (
+        BASE_PEN_COLORS.map((color) => (
           <button
             class="color-button"
             type="button"
@@ -120,6 +117,45 @@ const colorNameKeys: Record<string, string> = {
           </button>
         ))
       }
+      <div class="color-picker" data-color-picker>
+        <button
+          class="color-button color-picker-trigger"
+          type="button"
+          data-color-picker-trigger
+          aria-label="更多颜色"
+          data-i18n-attr="aria-label:workbench.colorPicker;title:workbench.colorPicker"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="color-palette"
+        >
+          <span aria-hidden="true"></span>
+        </button>
+        <div
+          class="color-palette"
+          id="color-palette"
+          role="dialog"
+          aria-label="常用色板"
+          data-i18n-attr="aria-label:workbench.paletteAria"
+          data-color-palette
+          hidden
+        >
+          {
+            COLOR_PALETTE_COLORS.map((color) => (
+              <button
+                class="color-button"
+                type="button"
+                data-color={color}
+                aria-label={color}
+                title={color}
+                aria-pressed="false"
+                style={`--swatch: ${color}`}
+              >
+                <span />
+              </button>
+            ))
+          }
+        </div>
+      </div>
     </div>
 
     <label class="size-control" for="brush-size">
@@ -209,19 +245,7 @@ const colorNameKeys: Record<string, string> = {
       </label>
 
       <label class="field field-wide">
-        <span data-i18n="form.title">标题</span>
-        <input
-          name="title"
-          type="text"
-          maxlength="40"
-          autocomplete="off"
-          placeholder="给这幅画一个名字（可选）"
-          data-i18n-attr="placeholder:form.titlePlaceholder"
-        />
-      </label>
-
-      <label class="field field-wide">
-        <span data-i18n="form.description">简介</span>
+        <span data-i18n="form.description">留言</span>
         <textarea
           name="description"
           rows="3"

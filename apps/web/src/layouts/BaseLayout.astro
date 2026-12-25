@@ -103,7 +103,9 @@ const pageTitle = title ? `${title} | ${PROJECT_NAME}` : PROJECT_NAME;
     <script>
       import { initI18n } from "../features/i18n";
       import { applySiteConfig } from "../features/site-config";
+      import { initTheme } from "../features/theme";
 
+      initTheme();
       initI18n();
       void applySiteConfig();
     </script>

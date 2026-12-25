@@ -8,6 +8,7 @@ import type {
   PublicWork,
   Recording,
   SystemSettings,
+  WorkLikeResult,
   WorkListPayload,
   WorkStatus,
 } from "@doodlebook/data-model";
@@ -96,6 +97,11 @@ export const fetchWork = (id: string): Promise<PublicWork> =>
 
 export const fetchRecording = (id: string): Promise<Recording> =>
   request(`/api/works/${encodeURIComponent(id)}/recording`);
+
+export const likeWork = (id: string): Promise<WorkLikeResult> =>
+  request(`/api/works/${encodeURIComponent(id)}/likes`, {
+    method: "POST",
+  });
 
 export const publishWork = (
   formData: FormData,

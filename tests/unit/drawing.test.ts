@@ -4,6 +4,8 @@ import {
   validateRecording,
 } from "../../packages/data-model/src";
 import {
+  BASE_PEN_COLORS,
+  COLOR_PALETTE_COLORS,
   DrawingEngine,
   DEFAULT_ERASER_SIZE,
   DEFAULT_PEN_COLOR,
@@ -12,6 +14,15 @@ import {
 import { createFakeCanvasFactory, FakeCanvas } from "../helpers/fake-canvas";
 
 describe("DrawingEngine history and recording", () => {
+  it("keeps black and white available and exposes a 56-color grid palette", () => {
+    expect(BASE_PEN_COLORS).toEqual(["#000000", "#ffffff"]);
+    expect(DEFAULT_PEN_COLOR).toBe("#000000");
+    expect(COLOR_PALETTE_COLORS).toHaveLength(56);
+    expect(new Set(COLOR_PALETTE_COLORS).size).toBe(56);
+    expect(COLOR_PALETTE_COLORS).not.toContain(BASE_PEN_COLORS[0]);
+    expect(COLOR_PALETTE_COLORS).not.toContain(BASE_PEN_COLORS[1]);
+  });
+
   it("records brush, eraser, undo, redo, and clear with consistent replay state", () => {
     const visible = new FakeCanvas(800, 600, "visible");
     const { factory } = createFakeCanvasFactory();

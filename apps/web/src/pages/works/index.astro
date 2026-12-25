@@ -15,73 +15,16 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
           <p class="eyebrow" data-i18n="detail.eyebrow">一幅可以回放的涂鸦</p>
           <h1 id="work-title"></h1>
         </div>
-        <p class="detail-byline" data-work-byline>
-          <span data-i18n="detail.by">作者</span>
-          <strong id="work-nickname"></strong>
-        </p>
-      </div>
-
-      <div class="detail-layout">
-        <figure class="detail-artwork">
-          <img id="work-image" width="800" height="600" alt="" />
-        </figure>
-
-        <aside class="detail-sidebar">
-          <p id="work-description" class="detail-description"></p>
-          <dl class="detail-meta">
-            <div>
-              <dt data-i18n="detail.published">发布时间</dt>
-              <dd id="work-created"></dd>
-            </div>
-            <div>
-              <dt data-i18n="detail.drawingTime">绘画时长</dt>
-              <dd id="work-duration"></dd>
-            </div>
-          </dl>
-          <div class="detail-actions">
-            <button
-              class="button"
-              type="button"
-              data-work-action="download-original"
-              data-i18n="detail.downloadOriginal"
-            >
-              下载原图
-            </button>
-            <button
-              class="button secondary-button"
-              type="button"
-              data-work-action="copy-image"
-              data-i18n="detail.copyImage"
-            >
-              复制图片
-            </button>
-            <button
-              class="button secondary-button"
-              type="button"
-              data-work-action="download-share-card"
-              data-i18n="detail.downloadShare"
-            >
-              下载分享卡片
-            </button>
-            <button
-              class="button secondary-button"
-              type="button"
-              data-work-action="copy-share-card"
-              data-i18n="detail.copyShare"
-            >
-              复制分享卡片
-            </button>
-            <button
-              class="text-button"
-              type="button"
-              data-work-action="copy-link"
-              data-i18n="detail.copyLink"
-            >
-              复制链接
-            </button>
-          </div>
-          <p class="form-status" data-detail-message role="status"></p>
-        </aside>
+        <button
+          class="gallery-like-button detail-like-button"
+          type="button"
+          data-detail-like
+          aria-pressed="false"
+          disabled
+        >
+          <span aria-hidden="true">♥</span>
+          <span data-detail-like-count>0</span>
+        </button>
       </div>
 
       <section class="replay-panel" aria-labelledby="replay-title">
@@ -93,12 +36,13 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
             </h2>
           </div>
           <button
-            class="button secondary-button"
+            class="small-button"
             type="button"
             data-load-replay
-            data-i18n="replay.load"
+            data-i18n="replay.retry"
+            hidden
           >
-            加载回放
+            重新加载回放
           </button>
         </div>
         <p class="form-status" data-replay-message role="status"></p>
@@ -152,6 +96,71 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
             </select>
           </label>
         </div>
+      </section>
+
+      <section
+        class="detail-message-panel"
+        aria-labelledby="detail-message-title"
+      >
+        <p class="eyebrow" data-i18n="detail.messageInfo">留言信息</p>
+        <h2
+          id="detail-message-title"
+          class="visually-hidden"
+          data-i18n="detail.messageInfo"
+        >
+          留言信息
+        </h2>
+        <dl class="detail-message-list">
+          <div class="detail-message-wide">
+            <dt data-i18n="detail.message">留言</dt>
+            <dd id="work-description" class="detail-description"></dd>
+          </div>
+          <div>
+            <dt data-i18n="detail.visitorNickname">访客昵称</dt>
+            <dd id="work-message-nickname"></dd>
+          </div>
+          <div data-work-website-row>
+            <dt data-i18n="detail.website">网站</dt>
+            <dd>
+              <a id="work-website" target="_blank" rel="noopener noreferrer"
+              ></a>
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section
+        class="detail-secondary"
+        aria-labelledby="detail-secondary-title"
+      >
+        <div class="detail-secondary-info">
+          <h2
+            id="detail-secondary-title"
+            class="visually-hidden"
+            data-i18n="detail.moreInfo"
+          >
+            其他信息
+          </h2>
+          <span>
+            <span data-i18n="detail.published">发布时间</span>
+            <strong id="work-created"></strong>
+          </span>
+          <span>
+            <span data-i18n="detail.drawingTime">绘画时长</span>
+            <strong id="work-duration"></strong>
+          </span>
+        </div>
+        <div class="detail-actions">
+          <button
+            class="small-button"
+            type="button"
+            data-work-action="share"
+            data-i18n="detail.share"
+          >
+            分享
+          </button>
+        </div>
+        <p class="form-status" data-detail-message role="status"></p>
       </section>
     </article>
   </div>

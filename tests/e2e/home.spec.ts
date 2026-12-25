@@ -51,7 +51,6 @@ const publishCurrentWork = async (
 ): Promise<number[]> => {
   await drawStroke(page, [0.18, 0.22], [0.72, 0.7]);
   const originalHash = await canvasHash(page, "#drawing-canvas");
-  await page.locator('[name="title"]').fill(`${nickname} doodle`);
   await page.locator('[name="description"]').fill(`${nickname} message`);
   await page.locator('[name="nickname"]').fill(nickname);
   await page.locator('[name="email"]').fill("playwright@example.com");
@@ -89,10 +88,41 @@ test("draws, undoes, redoes, and confirms clear", async ({ page }) => {
   await expect(undo).toBeEnabled();
 });
 
+test("shows black and white with a grid color picker", async ({ page }) => {
+  await page.goto("/");
+
+  const black = page.locator('[data-color="#000000"]');
+  const white = page.locator('[data-color="#ffffff"]');
+  const picker = page.locator("[data-color-picker-trigger]");
+  const palette = page.locator("[data-color-palette]");
+
+  await expect(black).toHaveAttribute("aria-pressed", "true");
+  await expect(white).toHaveAttribute("aria-pressed", "false");
+  await expect(picker).toHaveAttribute("aria-expanded", "false");
+  await expect(palette).toBeHidden();
+
+  await picker.click();
+  await expect(picker).toHaveAttribute("aria-expanded", "true");
+  await expect(palette).toBeVisible();
+  await expect(palette.locator("[data-color]")).toHaveCount(56);
+
+  await palette.locator('[data-color="#ef4444"]').click();
+  await expect(palette).toBeHidden();
+  await expect(picker).toHaveAttribute("data-active", "true");
+  await expect(palette.locator('[data-color="#ef4444"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  await picker.click();
+  await page.keyboard.press("Escape");
+  await expect(palette).toBeHidden();
+  await expect(picker).toBeFocused();
+});
+
 test("restores a local draft without storing email", async ({ page }) => {
   await page.goto("/");
   await drawStroke(page, [0.2, 0.3], [0.65, 0.55]);
-  await page.locator('[name="title"]').fill("Draft title");
   await page.locator('[name="description"]').fill("Draft message");
   await page.locator('[name="nickname"]').fill("Draft author");
   await page.locator('[name="email"]').fill("not-in-draft@example.com");
@@ -103,7 +133,6 @@ test("restores a local draft without storing email", async ({ page }) => {
   );
 
   await page.reload();
-  await expect(page.locator('[name="title"]')).toHaveValue("Draft title");
   await expect(page.locator('[name="description"]')).toHaveValue(
     "Draft message",
   );
@@ -115,42 +144,103 @@ test("restores a local draft without storing email", async ({ page }) => {
   await expect(page.locator('[data-action="undo"]')).toBeEnabled();
 });
 
-test("publishes a work and lazily loads its replay", async ({ page }) => {
+test("publishes a work, plays its replay by default, and shows the message", async ({
+  page,
+}) => {
   await page.goto("/");
   const originalHash = await publishCurrentWork(page, "E2E 中文作者");
 
   await expect(
-    page.getByRole("heading", { name: "E2E 中文作者 doodle" }),
+    page.getByRole("heading", { name: "E2E 中文作者" }),
   ).toBeVisible();
+  const detailLike = page.locator("[data-detail-like]");
+  const detailLikeCount = page.locator("[data-detail-like-count]");
+  await expect(detailLikeCount).toHaveText("0");
+  await detailLike.click();
+  await expect(detailLikeCount).toHaveText("1");
+  await detailLike.click();
+  await expect(detailLikeCount).toHaveText("1");
   await expect(page.locator("#work-description")).toContainText(
     "E2E 中文作者 message",
   );
-  await expect(page.locator("#work-description")).toContainText(
+  await expect(page.locator("#work-message-nickname")).toHaveText(
+    "E2E 中文作者",
+  );
+  await expect(page.locator("#work-website")).toContainText(
     "https://playwright.example.com/",
   );
+  await expect(page.locator(".replay-panel")).toBeVisible();
+  await expect(page.locator(".detail-message-panel")).toBeVisible();
+  expect(
+    await page
+      .locator("[data-work-content]")
+      .evaluate((root) =>
+        Array.from(
+          root.querySelectorAll(
+            ".replay-panel, .detail-message-panel, .detail-secondary",
+          ),
+        ).map((element) => element.classList[0]),
+      ),
+  ).toEqual(["replay-panel", "detail-message-panel", "detail-secondary"]);
+  await expect(page.locator(".detail-actions button")).toHaveCount(1);
 
-  const loadReplay = page.locator("[data-load-replay]");
-  await loadReplay.click();
-  await expect(page.locator("[data-replay-controls]")).toBeVisible();
-  await page.locator("#replay-play").click();
+  const replayControls = page.locator("[data-replay-controls]");
+  await expect(replayControls).toBeVisible();
+  await expect(replayControls).toHaveAttribute("data-autoplay", "true");
   await expect
     .poll(
       async () => Number(await page.locator("#replay-progress").inputValue()),
       { timeout: 3_000 },
     )
     .toBeGreaterThan(0);
-  await page.locator("#replay-play").click();
   await expect(page.locator("#replay-speed")).toHaveValue("1");
   const replayDuration = Number(
     await page.locator("#replay-progress").getAttribute("max"),
   );
   await page.locator("#replay-progress").fill(String(replayDuration));
   expect(await canvasHash(page, "#replay-canvas")).toEqual(originalHash);
+
+  await page.goto("/gallery");
+  const card = page
+    .locator(".gallery-card")
+    .filter({ hasText: "E2E 中文作者" })
+    .first();
+  const likeButton = card.locator(".gallery-like-button");
+  await expect(likeButton.locator(".gallery-like-count")).toHaveText("1");
+  await likeButton.click();
+  await expect(likeButton.locator(".gallery-like-count")).toHaveText("1");
 });
 
 test("switches embed modes and exposes gallery-only layout", async ({
   page,
 }) => {
+  await page.goto("/embed");
+  await expect(page.locator("[data-embed-builder]")).toBeVisible();
+  await expect(page.locator("[data-embed-full]")).toBeHidden();
+  const code = page.locator("[data-embed-code]");
+  await expect(code).toHaveValue(/\/embed\.js/u);
+  await expect(code).toHaveValue(/data-mode="full"/u);
+  await expect(page.locator("[data-embed-mode-help]")).toContainText(
+    "同时显示绘画画板",
+  );
+
+  await page.locator("[data-embed-mode-select]").selectOption("canvas");
+  await expect(code).toHaveValue(/data-mode="canvas"/u);
+  await expect(page.locator("[data-embed-mode-help]")).toContainText(
+    "只显示绘画画板和发布表单",
+  );
+
+  await page.locator("[data-embed-mode-select]").selectOption("gallery");
+  await page.locator("[data-embed-theme-select]").selectOption("dark");
+  await expect(code).toHaveValue(/data-mode="gallery"/u);
+  await expect(code).toHaveValue(/data-theme="dark"/u);
+  await expect(page.locator("[data-embed-mode-help]")).toContainText(
+    "只显示公开留言墙",
+  );
+  await expect(page.locator("[data-embed-theme-help]")).toContainText(
+    "适配黑色或深色",
+  );
+
   await page.goto("/embed?mode=gallery");
   await expect(page.locator("[data-embed-full]")).toBeHidden();
   await expect(page.locator("[data-embed-gallery]")).toBeVisible();
@@ -159,6 +249,19 @@ test("switches embed modes and exposes gallery-only layout", async ({
   await expect(page.locator("[data-embed-full]")).toBeVisible();
   await expect(page.locator("#drawing-canvas")).toBeVisible();
   await expect(page.locator("[data-embed-gallery]")).toBeVisible();
+
+  await page.goto("/embed?mode=canvas");
+  await expect(page.locator("[data-embed-full]")).toBeVisible();
+  await expect(page.locator("#drawing-canvas")).toBeVisible();
+  await expect(page.locator("[data-embed-gallery]")).toBeHidden();
+});
+
+test("mounts the one-script embed loader", async ({ page }) => {
+  await page.goto("/embed-test");
+  const frame = page.locator(".embed-host-test iframe");
+  await expect(frame).toBeVisible();
+  await expect(frame).toHaveAttribute("src", /\/embed\?mode=full/u);
+  await expect(frame).toHaveAttribute("allow", "clipboard-write");
 });
 
 test("switches and remembers English, Simplified Chinese, and Traditional Chinese", async ({

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -89,15 +89,9 @@ export class TestD1 {
 
   constructor() {
     this.sqlite = new DatabaseSync(":memory:");
-    this.sqlite.exec("PRAGMA foreign_keys = ON;");
-    const migrationDirectory = resolve(process.cwd(), "database/migrations");
-    for (const migration of readdirSync(migrationDirectory)
-      .filter((name) => name.endsWith(".sql"))
-      .sort()) {
-      this.sqlite.exec(
-        readFileSync(resolve(migrationDirectory, migration), "utf8"),
-      );
-    }
+    this.sqlite.exec(
+      readFileSync(resolve(process.cwd(), "database/schema.sql"), "utf8"),
+    );
   }
 
   prepare(sql: string): TestStatement {

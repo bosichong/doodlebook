@@ -44,6 +44,7 @@
       "description": "Message",
       "nickname": "Author",
       "website": "https://example.com/",
+      "likeCount": 2,
       "imageUrl": "https://draw.suiyan.cc/media/...",
       "thumbnailUrl": "https://draw.suiyan.cc/media/...",
       "shareCardUrl": "https://draw.suiyan.cc/media/...",
@@ -69,7 +70,7 @@
 | `nickname`       | 必填，最多 30 字符                     |
 | `email`          | 必填，最多 254 字符，加密保存且不公开  |
 | `website`        | 选填，仅允许 http/https，最多 254 字符 |
-| `title`          | 选填，最多 40 字符                     |
+| `title`          | 兼容旧客户端；前台已取消标题展示       |
 | `description`    | 留言，选填，最多 300 字符              |
 | `original`       | PNG，最大 3 MB                         |
 | `thumbnail`      | WebP，最大 3 MB                        |
@@ -111,6 +112,21 @@ Worker 执行：
 ### `GET /api/works/:id/recording`
 
 读取事件 JSON 与关联快照，向 `snapshots[].imageData` 填入 `data:image/png;base64,...`。
+
+### `POST /api/works/:id/likes`
+
+按 `(work_id, IP 哈希)` 唯一计数。首次点赞使 `likeCount + 1`，同一 IP 重复请求返回当前
+总数，不会继续增加。
+
+```json
+{
+  "ok": true,
+  "data": {
+    "liked": true,
+    "likeCount": 2
+  }
+}
+```
 
 ## 媒体
 

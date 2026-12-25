@@ -8,6 +8,10 @@ import {
   readCookie,
 } from "../../worker/src/security/crypto";
 import { authenticateAdmin } from "../../worker/src/security/access";
+import {
+  applySecurityHeaders,
+  getAllowedEmbedOrigins,
+} from "../../worker/src/http/security";
 import { verifyTurnstile } from "../../worker/src/security/turnstile";
 import {
   createRecording,
@@ -21,6 +25,25 @@ const toBase64Url = (value: Uint8Array): string =>
     .replace(/=+$/u, "");
 
 describe("Worker security primitives", () => {
+  it("allows public iframe embedding and a cross-origin loader script", () => {
+    const { env } = createTestWorkerContext({
+      EMBED_ALLOWED_ORIGINS: "*",
+    });
+    const request = new Request("https://draw.example/embed.js");
+    const response = applySecurityHeaders(
+      new Response("console.log('embed');", {
+        headers: { "content-type": "text/javascript" },
+      }),
+      env,
+      request,
+    );
+
+    expect(getAllowedEmbedOrigins(env, request)).toEqual(["*"]);
+    expect(response.headers.get("cross-origin-resource-policy")).toBe(
+      "cross-origin",
+    );
+  });
+
   it("encrypts and decrypts email with AES-GCM", async () => {
     const secret = "test-encryption-secret";
     const encrypted = await encryptEmail("person@example.com", secret);

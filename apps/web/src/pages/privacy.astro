@@ -7,14 +7,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <p class="eyebrow" data-i18n="privacy.eyebrow">隐私</p>
     <h1 data-i18n="privacy.heading">隐私说明</h1>
     <p class="lead" data-i18n="privacy.lead">
-      发布后，昵称、标题、简介、作品图片、绘画回放和发布时间会对所有访客可见。
+      发布后，昵称、留言、作品图片、绘画回放和发布时间会对所有访客可见。
     </p>
   </section>
   <div class="privacy-copy">
     <h2 data-i18n="privacy.savedHeading">我们保存什么</h2>
     <p data-i18n="privacy.savedBody">
       邮箱为必填项，并以应用层加密形式存储。邮箱不会出现在公开
-      API、作品详情或分享卡片中， 也不会进入自动保存在浏览器里的草稿。
+      API、作品详情或分享卡片中，也不会进入自动保存在浏览器里的草稿。点赞时仅保存经过
+      密钥哈希的 IP，用于限制重复点赞，不保存原始 IP。
     </p>
     <h2 data-i18n="privacy.anonymousHeading">匿名创作</h2>
     <p data-i18n="privacy.anonymousBody">
@@ -24,8 +25,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     </p>
     <h2 data-i18n="privacy.draftHeading">本地草稿</h2>
     <p data-i18n="privacy.draftBody">
-      当前绘画、标题、简介和昵称会保存在 IndexedDB，刷新页面后可恢复。发布成功后
-      草稿会被清除。
+      当前绘画、留言和昵称会保存在
+      IndexedDB，刷新页面后可恢复。发布成功后草稿会被清除。
     </p>
   </div>
 </BaseLayout>

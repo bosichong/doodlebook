@@ -4,6 +4,7 @@ import {
   type PublicConfig,
   type PublicWork,
   type Recording,
+  type WorkLikeResult,
 } from "@doodlebook/data-model";
 import { decodeWorkCursor } from "../http/cursor.ts";
 import { failure, methodNotAllowed, success } from "../http/response.ts";
@@ -11,6 +12,7 @@ import {
   createCooldownCookie,
   encryptEmail,
   getCooldownStatus,
+  hashRequestIp,
 } from "../security/crypto.ts";
 import { verifyTurnstile } from "../security/turnstile.ts";
 import { getSettings } from "../services/settings.ts";
@@ -30,6 +32,7 @@ import {
   uploadRecording,
 } from "../services/storage.ts";
 import { writeAudit } from "../services/audit.ts";
+import { addWorkLike } from "../services/reactions.ts";
 import {
   MAX_REQUEST_BYTES,
   parseWorkSubmission,
@@ -270,6 +273,7 @@ const createPublicWorkRoute = async (
     share_key: keys.share,
     recording_key: keys.recording,
     snapshot_key: snapshotKeys.length > 0 ? JSON.stringify(snapshotKeys) : null,
+    like_count: 0,
     canvas_width: submission.recording.canvas.width,
     canvas_height: submission.recording.canvas.height,
     duration: submission.recording.duration,
@@ -370,6 +374,25 @@ export const handlePublicApi = async (
       headers: {
         "cache-control": "public, max-age=3600, stale-while-revalidate=3600",
       },
+    });
+  }
+
+  const likeMatch = /^\/api\/works\/([^/]+)\/likes$/u.exec(path);
+  if (likeMatch) {
+    if (request.method !== "POST") {
+      return methodNotAllowed(["POST"]);
+    }
+    const id = likeMatch[1] ?? "";
+    if (!isUuid(id)) {
+      return failure(404, "WORK_NOT_FOUND", "Work not found.");
+    }
+    const work = await getPublishedWorkById(env, id);
+    if (!work) {
+      return failure(404, "WORK_NOT_FOUND", "Work not found.");
+    }
+    const ipHash = await hashRequestIp(request, env);
+    return success<WorkLikeResult>(await addWorkLike(env, id, ipHash), {
+      headers: { "cache-control": "no-store" },
     });
   }
 

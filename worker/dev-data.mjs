@@ -1,7 +1,6 @@
 import {
   existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -87,22 +86,11 @@ class LocalD1PreparedStatement {
 export class LocalD1Database {
   #database;
 
-  constructor(databasePath, migrations) {
+  constructor(databasePath, schema) {
     mkdirSync(dirname(databasePath), { recursive: true });
     this.#database = new DatabaseSync(databasePath);
     this.#database.exec("PRAGMA journal_mode = WAL;");
-    this.#database.exec("PRAGMA foreign_keys = ON;");
-    const versionRow = this.#database.prepare("PRAGMA user_version").get();
-    let version = Number(versionRow.user_version ?? 0);
-    for (const [index, migration] of migrations.entries()) {
-      const targetVersion = index + 1;
-      if (version < targetVersion) {
-        this.#database.exec(
-          `BEGIN; ${migration}; PRAGMA user_version = ${targetVersion}; COMMIT;`,
-        );
-        version = targetVersion;
-      }
-    }
+    this.#database.exec(schema);
   }
 
   prepare(sql) {
@@ -255,13 +243,9 @@ export class LocalR2Bucket {
 
 export const createLocalData = (root) => {
   const databasePath = resolve(root, ".wrangler/dev/doodlebook.sqlite");
-  const migrationDirectory = resolve(root, "database/migrations");
-  const migrations = readdirSync(migrationDirectory)
-    .filter((name) => name.endsWith(".sql"))
-    .sort()
-    .map((name) => readFileSync(resolve(migrationDirectory, name), "utf8"));
+  const schema = readFileSync(resolve(root, "database/schema.sql"), "utf8");
   return {
-    database: new LocalD1Database(databasePath, migrations),
+    database: new LocalD1Database(databasePath, schema),
     bucket: new LocalR2Bucket(resolve(root, ".wrangler/dev/r2")),
   };
 };

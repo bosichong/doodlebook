@@ -2,26 +2,29 @@
 
 **Draw a little. Leave a memory.**
 
-Doodlebook 是一个轻量级在线绘画与回放留言簿。访客可以在固定画布上绘画、撤销和重做，填写标题、留言、昵称、邮箱与可选个人网址后立即公开；其他人不仅能看作品，还能按 0.5×–4× 速度完整回放创作过程。
+Doodlebook 是一个轻量级在线绘画与回放留言簿。访客可以在固定画布上绘画、撤销和重做，填写留言、昵称、邮箱与可选个人网址后立即公开；其他人可以点赞，并按 0.5×–4× 速度回放创作过程。
 
 项目以 Cloudflare 为首选部署平台：一个 Worker、一个 D1、一个 R2，不需要常驻服务器或额外数据库。
 
 ## 功能
 
 - 800 × 600 固定逻辑画布，鼠标、触屏与触控笔统一使用 Pointer Events。
-- 画笔、橡皮擦、6 个预设颜色、粗细控制、撤销、重做、清空确认与快捷键。
+- 画笔、橡皮擦、黑/白基础色与 56 色网格色板、粗细控制、撤销、重做、清空确认与快捷键。
 - 一笔作为一条历史命令；撤销后继续绘画会裁剪重做分支。
 - 完整记录画笔、橡皮擦、撤销、重做和清空事件，并保存归一化坐标。
 - 独立回放引擎：Play、Pause、Restart、拖动进度、0.5×/1×/2×/4×。
 - 每累计 50 个历史操作生成 PNG 快照，回放跳转时优先使用最近快照。
-- IndexedDB 自动保存绘画、标题、留言、昵称和网址；不保存邮箱。
+- IndexedDB 自动保存绘画、留言、昵称和网址；不保存邮箱。
 - 导出 PNG 原图、480 px WebP 缩略图和独立 1200 × 630 PNG 分享卡片。
 - 图片复制、分享卡片复制、下载和链接复制，均带降级路径。
-- 响应式瀑布流、游标分页、独立作品详情页与按需加载回放。
+- 响应式瀑布流、游标分页、独立作品详情页、默认自动回放与留言区。
+- 作品列表与详情页均支持直接点赞，每个 IP 对同一作品只计一次。
+- 发布流程不包含标题，以昵称和留言作为作品内容。
 - Worker 注入作品级 Open Graph / Twitter Card 元数据，不依赖爬虫执行 JavaScript。
 - Cloudflare D1 元数据、R2 文件、邮箱 AES-GCM 加密、Turnstile 服务端验证。
 - Cloudflare Access 管理后台：作品隐藏/恢复/删除、留言编辑、设置、统计、审计日志、R2 清理重试。
-- `/embed?mode=full` 与 `/embed?mode=gallery` iframe 模式，支持安全 postMessage 自适应高度。
+- 官方 `embed.js` 一段代码嵌入、`/embed` 配置页，以及 `full` / `canvas` / `gallery` iframe 模式。
+- 嵌入脚本支持主题参数、安全 postMessage 校验和自动高度。
 - English、简体中文、繁體中文即时切换，自动识别浏览器语言并在本地记住选择。
 
 ## 技术栈
@@ -85,8 +88,10 @@ pnpm check           # 格式、Lint、类型、测试、构建
 | `/`                   | 绘画工作台与作品广场                   |
 | `/gallery`            | 完整作品瀑布流                         |
 | `/works/:id`          | 作品详情、分享操作与回放               |
-| `/embed?mode=full`    | 工作台 + 广场嵌入模式                  |
-| `/embed?mode=gallery` | 仅作品广场嵌入模式                     |
+| `/embed`              | 第三方嵌入配置和代码生成页             |
+| `/embed?mode=full`    | 工作台 + 留言墙嵌入模式                |
+| `/embed?mode=canvas`  | 仅画板嵌入模式                         |
+| `/embed?mode=gallery` | 仅留言墙嵌入模式                       |
 | `/embed-test`         | 仓库内 iframe / postMessage 集成测试页 |
 | `/admin`              | Cloudflare Access 保护的管理后台       |
 | `/admin/login`        | 管理员入口说明                         |
@@ -120,7 +125,7 @@ pnpm check           # 格式、Lint、类型、测试、构建
 │   ├── share-card/        # 1200 × 630 分享卡片与剪贴板
 │   └── shared/            # 项目常量与输入文本校验
 ├── worker/                # Worker 路由、服务、安全与本地模拟
-├── database/              # D1 migrations / seeds
+├── database/              # D1 完整建库 SQL
 ├── tests/                 # unit / integration / e2e
 ├── docs/                  # 完整项目文档
 └── wrangler.jsonc         # 单 Worker 部署配置

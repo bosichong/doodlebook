@@ -26,7 +26,7 @@ export const injectWorkMetadata = (
   workUrl: string,
   projectName = PROJECT_NAME,
 ): string => {
-  const displayTitle = work.title.trim() || work.nickname;
+  const displayTitle = work.nickname;
   const pageTitle = `${displayTitle} — ${projectName}`;
   const description =
     work.description.trim() ||

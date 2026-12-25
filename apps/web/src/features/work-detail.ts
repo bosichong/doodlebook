@@ -1,6 +1,6 @@
 import type { PublicWork } from "@doodlebook/data-model";
 import type { ReplayEngine, ReplayUpdate } from "@doodlebook/replay-engine";
-import { copyImageBlob, copyText, downloadBlob } from "@doodlebook/share-card";
+import { copyText } from "@doodlebook/share-card";
 import { fetchRecording, fetchWork } from "./api";
 import {
   formatDateTime,
@@ -9,6 +9,8 @@ import {
   getWorkIdFromPath,
 } from "./format";
 import { t } from "./i18n";
+import { bindLikeButton } from "./like-button";
+import { buildWorkShareText } from "./share-text";
 
 const required = <T extends Element>(root: ParentNode, selector: string): T => {
   const element = root.querySelector<T>(selector);
@@ -16,23 +18,6 @@ const required = <T extends Element>(root: ParentNode, selector: string): T => {
     throw new Error(`Missing required element: ${selector}`);
   }
   return element;
-};
-
-const fetchBlob = async (url: string): Promise<Blob> => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(t("detail.imageFetchFailed", { status: response.status }));
-  }
-  return response.blob();
-};
-
-const safeFilename = (value: string, fallback: string): string => {
-  const normalized = value
-    .trim()
-    .replace(/[<>:"/\\|?*\u0000-\u001f]/gu, "-")
-    .replace(/\s+/gu, "-")
-    .slice(0, 48);
-  return normalized || fallback;
 };
 
 export const mountWorkDetail = (root: HTMLElement | null): void => {
@@ -44,10 +29,12 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
   const content = required<HTMLElement>(root, "[data-work-content]");
   const errorElement = required<HTMLElement>(root, "[data-work-error]");
   const title = required<HTMLElement>(root, "#work-title");
-  const image = required<HTMLImageElement>(root, "#work-image");
-  const nickname = required<HTMLElement>(root, "#work-nickname");
-  const byline = required<HTMLElement>(root, "[data-work-byline]");
+  const likeButton = required<HTMLButtonElement>(root, "[data-detail-like]");
+  const likeCount = required<HTMLElement>(root, "[data-detail-like-count]");
+  const nickname = required<HTMLElement>(root, "#work-message-nickname");
   const description = required<HTMLElement>(root, "#work-description");
+  const website = required<HTMLAnchorElement>(root, "#work-website");
+  const websiteRow = required<HTMLElement>(root, "[data-work-website-row]");
   const created = required<HTMLElement>(root, "#work-created");
   const duration = required<HTMLElement>(root, "#work-duration");
   const message = required<HTMLElement>(root, "[data-detail-message]");
@@ -66,7 +53,7 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
   const replayMessage = required<HTMLElement>(root, "[data-replay-message]");
   let work: PublicWork | null = null;
   let replay: ReplayEngine | null = null;
-  let recordingLoaded = false;
+  let loadingReplay = false;
   const titleBrand =
     document.title.split(" — ").slice(1).join(" — ") || "Doodlebook";
 
@@ -93,153 +80,75 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
         ? t("replay.playAgain")
         : t("replay.play");
     playButton.setAttribute("aria-pressed", String(update.playing));
-  };
-
-  const copyImageAction = async (
-    url: string,
-    filename: string,
-    successMessage: string,
-  ): Promise<void> => {
-    setDetailMessage(t("detail.preparingImage"));
-    const blob = await fetchBlob(url);
-    const copied = await copyImageBlob(blob);
-
-    if (copied) {
-      setDetailMessage(successMessage);
-    } else {
-      downloadBlob(blob, filename);
-      setDetailMessage(t("detail.copyFallback"));
+    if (update.playing) {
+      setReplayMessage("");
     }
   };
 
   root
-    .querySelector<HTMLButtonElement>('[data-work-action="download-original"]')
+    .querySelector<HTMLButtonElement>('[data-work-action="share"]')
     ?.addEventListener("click", async () => {
       if (!work) {
         return;
       }
-      try {
-        const blob = await fetchBlob(work.imageUrl);
-        downloadBlob(
-          blob,
-          `doodlebook-${safeFilename(work.title, work.id)}.png`,
-        );
-        setDetailMessage(t("detail.originalDownloading"));
-      } catch (error) {
-        setDetailMessage(
-          error instanceof Error ? error.message : t("detail.downloadFailed"),
-          true,
-        );
-      }
-    });
-
-  root
-    .querySelector<HTMLButtonElement>('[data-work-action="copy-image"]')
-    ?.addEventListener("click", async () => {
-      if (!work) {
-        return;
-      }
-      try {
-        await copyImageAction(
-          work.imageUrl,
-          `doodlebook-${safeFilename(work.title, work.id)}.png`,
-          t("detail.originalCopied"),
-        );
-      } catch (error) {
-        setDetailMessage(
-          error instanceof Error ? error.message : t("detail.copyFailed"),
-          true,
-        );
-      }
-    });
-
-  root
-    .querySelector<HTMLButtonElement>(
-      '[data-work-action="download-share-card"]',
-    )
-    ?.addEventListener("click", async () => {
-      if (!work) {
-        return;
-      }
-      try {
-        const blob = await fetchBlob(work.shareCardUrl);
-        downloadBlob(
-          blob,
-          `doodlebook-share-${safeFilename(work.title, work.id)}.png`,
-        );
-        setDetailMessage(t("detail.shareDownloading"));
-      } catch (error) {
-        setDetailMessage(
-          error instanceof Error ? error.message : t("detail.downloadFailed"),
-          true,
-        );
-      }
-    });
-
-  root
-    .querySelector<HTMLButtonElement>('[data-work-action="copy-share-card"]')
-    ?.addEventListener("click", async () => {
-      if (!work) {
-        return;
-      }
-      try {
-        await copyImageAction(
-          work.shareCardUrl,
-          `doodlebook-share-${safeFilename(work.title, work.id)}.png`,
-          t("detail.shareCopied"),
-        );
-      } catch (error) {
-        setDetailMessage(
-          error instanceof Error ? error.message : t("detail.copyFailed"),
-          true,
-        );
-      }
-    });
-
-  root
-    .querySelector<HTMLButtonElement>('[data-work-action="copy-link"]')
-    ?.addEventListener("click", async () => {
-      const copied = await copyText(location.href);
+      const copied = await copyText(buildWorkShareText(work, location.href));
       setDetailMessage(
-        copied ? t("detail.linkCopied") : t("detail.linkCopyFailed"),
+        copied
+          ? t("detail.shareContentCopied")
+          : t("detail.shareContentCopyFailed"),
         !copied,
       );
     });
 
-  loadReplayButton.addEventListener("click", async () => {
-    if (!work) {
+  const loadReplay = async (autoplay: boolean): Promise<void> => {
+    if (!work || loadingReplay) {
       return;
     }
 
-    loadReplayButton.disabled = true;
-    loadReplayButton.textContent = t("replay.loading");
+    loadingReplay = true;
+    if (!loadReplayButton.hidden) {
+      loadReplayButton.disabled = true;
+      loadReplayButton.textContent = t("replay.loading");
+    }
     setReplayMessage(t("replay.loadingRecording"));
 
     try {
-      if (!recordingLoaded) {
+      if (!replay) {
         const [recording, replayModule] = await Promise.all([
           fetchRecording(work.id),
           import("@doodlebook/replay-engine"),
         ]);
-        replay = new replayModule.ReplayEngine({
+        const nextReplay = new replayModule.ReplayEngine({
           canvas: replayCanvas,
           onUpdate: updateReplayUi,
         });
-        await replay.load(recording);
-        recordingLoaded = true;
-        replayControls.hidden = false;
-        loadReplayButton.hidden = true;
-        updateReplayUi(replay.state);
-        setReplayMessage(t("replay.ready"));
+        await nextReplay.load(recording);
+        replay = nextReplay;
+      }
+
+      replayControls.hidden = false;
+      loadReplayButton.hidden = true;
+      updateReplayUi(replay.state);
+      setReplayMessage(t("replay.ready"));
+      if (autoplay) {
+        replayControls.dataset.autoplay = "true";
+        replay.play();
       }
     } catch (error) {
-      loadReplayButton.disabled = false;
-      loadReplayButton.textContent = t("replay.load");
+      loadReplayButton.hidden = false;
+      loadReplayButton.textContent = t("replay.retry");
       setReplayMessage(
         error instanceof Error ? error.message : t("replay.loadFailed"),
         true,
       );
+    } finally {
+      loadReplayButton.disabled = false;
+      loadingReplay = false;
     }
+  };
+
+  loadReplayButton.addEventListener("click", () => {
+    void loadReplay(true);
   });
 
   playButton.addEventListener("click", () => {
@@ -276,40 +185,25 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
     }
 
     work = await fetchWork(id);
-    const displayTitle = work.title || work.nickname;
+    const displayTitle = work.nickname;
     document.title = `${displayTitle} — ${titleBrand}`;
     title.textContent = displayTitle;
-    byline.hidden = !work.title;
-    image.src = work.imageUrl;
-    image.alt = work.title
-      ? t("gallery.altWithTitle", {
-          title: work.title,
-          author: work.nickname,
-        })
-      : t("gallery.alt", { author: work.nickname });
     nickname.textContent = work.nickname;
-    description.replaceChildren();
-    if (work.description) {
-      description.append(document.createTextNode(work.description));
-    }
+    description.textContent = work.description || t("detail.noDescription");
+    websiteRow.hidden = !work.website;
     if (work.website) {
-      if (work.description) {
-        description.append(document.createTextNode("\n"));
-      }
-      const websiteLink = document.createElement("a");
-      websiteLink.href = work.website;
-      websiteLink.target = "_blank";
-      websiteLink.rel = "noopener noreferrer";
-      websiteLink.textContent = work.website;
-      description.append(websiteLink);
-    }
-    if (!work.description && !work.website) {
-      description.textContent = t("detail.noDescription");
+      website.href = work.website;
+      website.textContent = work.website;
+    } else {
+      website.removeAttribute("href");
+      website.textContent = "";
     }
     created.textContent = formatDateTime(work.createdAt);
     duration.textContent = formatDuration(work.duration);
+    bindLikeButton(likeButton, likeCount, work.id, work.likeCount);
     loading.hidden = true;
     content.hidden = false;
+    void loadReplay(true);
   };
 
   void load().catch((error: unknown) => {

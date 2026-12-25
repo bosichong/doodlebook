@@ -1,5 +1,17 @@
+import { mountEmbedBuilder } from "./embed-builder";
 import { mountGallery } from "./gallery";
 import { mountWorkbench } from "./workbench";
+
+const normalizeOrigin = (value: string | null): string | null => {
+  if (!value) {
+    return null;
+  }
+  try {
+    return new URL(value).origin;
+  } catch {
+    return null;
+  }
+};
 
 const sendHeight = (hostOrigin: string | null): void => {
   if (window.parent === window) {
@@ -15,7 +27,16 @@ const sendHeight = (hostOrigin: string | null): void => {
 
 export const mountEmbed = (): void => {
   const params = new URLSearchParams(location.search);
-  const mode = params.get("mode") === "gallery" ? "gallery" : "full";
+  const requestedMode = params.get("mode");
+  const mode =
+    requestedMode === "full" ||
+    requestedMode === "gallery" ||
+    requestedMode === "canvas"
+      ? requestedMode
+      : "builder";
+  const builderSection = document.querySelector<HTMLElement>(
+    "[data-embed-builder]",
+  );
   const fullSection = document.querySelector<HTMLElement>("[data-embed-full]");
   const gallerySection = document.querySelector<HTMLElement>(
     "[data-embed-gallery]",
@@ -23,36 +44,45 @@ export const mountEmbed = (): void => {
 
   document.documentElement.dataset.embedMode = mode;
 
-  if (mode === "gallery" && fullSection) {
-    fullSection.hidden = true;
+  if (builderSection) {
+    builderSection.hidden = mode !== "builder";
+  }
+  if (fullSection) {
+    fullSection.hidden = mode === "gallery" || mode === "builder";
+  }
+  if (gallerySection) {
+    gallerySection.hidden = mode === "builder" || mode === "canvas";
   }
 
-  const workbench = fullSection?.querySelector<HTMLElement>("[data-workbench]");
-  const galleryRoot =
-    gallerySection?.querySelector<HTMLElement>("[data-gallery]");
+  if (mode === "builder") {
+    if (builderSection) {
+      mountEmbedBuilder(builderSection);
+    }
+  } else {
+    const workbench =
+      fullSection?.querySelector<HTMLElement>("[data-workbench]");
+    const galleryRoot =
+      gallerySection?.querySelector<HTMLElement>("[data-gallery]");
 
-  if (mode === "full") {
-    mountWorkbench(workbench ?? null);
+    if (mode === "full" || mode === "canvas") {
+      mountWorkbench(workbench ?? null);
+    }
+    const gallery =
+      mode === "canvas"
+        ? { reload: async () => {} }
+        : mountGallery(galleryRoot ?? null, {
+            ...(mode === "gallery" ? {} : { limit: 8 }),
+          });
+
+    workbench?.addEventListener("doodlebook:published", () => {
+      void gallery.reload();
+    });
   }
-  const gallery = mountGallery(galleryRoot ?? null, {
-    ...(mode === "gallery" ? {} : { limit: 8 }),
-  });
 
-  workbench?.addEventListener("doodlebook:published", () => {
-    void gallery.reload();
-  });
-
-  const referrerOrigin = (() => {
-    if (!document.referrer) {
-      return null;
-    }
-    try {
-      return new URL(document.referrer).origin;
-    } catch {
-      return null;
-    }
-  })();
-  const expectedHostOrigin = referrerOrigin ?? location.origin;
+  const explicitHostOrigin = normalizeOrigin(params.get("host"));
+  const referrerOrigin = normalizeOrigin(document.referrer);
+  const expectedHostOrigin =
+    explicitHostOrigin ?? referrerOrigin ?? location.origin;
 
   window.addEventListener("message", (event) => {
     if (
@@ -70,10 +100,16 @@ export const mountEmbed = (): void => {
     );
   });
 
-  const observer = new ResizeObserver(() => sendHeight(referrerOrigin));
+  const observer = new ResizeObserver(() =>
+    sendHeight(explicitHostOrigin ?? referrerOrigin),
+  );
   observer.observe(document.body);
-  window.addEventListener("load", () => sendHeight(referrerOrigin), {
-    once: true,
-  });
-  sendHeight(referrerOrigin);
+  window.addEventListener(
+    "load",
+    () => sendHeight(explicitHostOrigin ?? referrerOrigin),
+    {
+      once: true,
+    },
+  );
+  sendHeight(explicitHostOrigin ?? referrerOrigin);
 };

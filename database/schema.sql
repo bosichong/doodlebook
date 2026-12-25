@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS works (
   title TEXT NOT NULL DEFAULT '',
   description TEXT NOT NULL DEFAULT '',
   nickname TEXT NOT NULL,
+  website TEXT NOT NULL DEFAULT '',
   email_encrypted TEXT,
   image_key TEXT NOT NULL,
   thumbnail_key TEXT NOT NULL,
@@ -18,6 +19,13 @@ CREATE TABLE IF NOT EXISTS works (
     CHECK (status IN ('published', 'hidden', 'deleted')),
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS work_likes (
+  work_id TEXT NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+  ip_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (work_id, ip_hash)
 );
 
 CREATE TABLE IF NOT EXISTS admin_sessions (
@@ -62,6 +70,9 @@ CREATE INDEX IF NOT EXISTS idx_works_status_created_at_id
 CREATE INDEX IF NOT EXISTS idx_works_id
   ON works (id);
 
+CREATE INDEX IF NOT EXISTS idx_work_likes_work_id
+  ON work_likes (work_id);
+
 CREATE INDEX IF NOT EXISTS idx_audit_logs_operation_result
   ON audit_logs (operation, result, id);
 
@@ -91,4 +102,3 @@ INSERT OR IGNORE INTO system_settings (
   'doodlebook',
   0
 );
-

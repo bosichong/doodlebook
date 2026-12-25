@@ -128,6 +128,25 @@ const visitorDigest = async (request: Request): Promise<string> => {
   return toBase64Url(new Uint8Array(digest));
 };
 
+export const hashRequestIp = async (
+  request: Request,
+  env: Env,
+): Promise<string> => {
+  const forwarded = request.headers
+    .get("x-forwarded-for")
+    ?.split(",", 1)[0]
+    ?.trim();
+  const ip =
+    request.headers.get("cf-connecting-ip")?.trim() || forwarded || "local";
+  const key = await getHmacKey(env);
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(ip) as BufferSource,
+  );
+  return toBase64Url(new Uint8Array(signature));
+};
+
 export const readCookie = (request: Request, name: string): string | null => {
   const cookies = request.headers.get("cookie");
 

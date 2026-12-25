@@ -4,6 +4,7 @@ import type {
   PublicWork,
 } from "@doodlebook/data-model";
 import {
+  COLOR_PALETTE_COLORS,
   CanvasPointerController,
   DEFAULT_ERASER_SIZE,
   DEFAULT_PEN_COLOR,
@@ -102,7 +103,6 @@ export const mountWorkbench = (root: HTMLElement | null): void => {
 
   const canvas = required<HTMLCanvasElement>(root, "#drawing-canvas");
   const form = required<HTMLFormElement>(root, "#publish-form");
-  const titleInput = required<HTMLInputElement>(form, '[name="title"]');
   const descriptionInput = required<HTMLTextAreaElement>(
     form,
     '[name="description"]',
@@ -135,6 +135,15 @@ export const mountWorkbench = (root: HTMLElement | null): void => {
   const colorButtons = Array.from(
     root.querySelectorAll<HTMLButtonElement>("[data-color]"),
   );
+  const colorPicker = required<HTMLElement>(root, "[data-color-picker]");
+  const colorPickerTrigger = required<HTMLButtonElement>(
+    colorPicker,
+    "[data-color-picker-trigger]",
+  );
+  const colorPalette = required<HTMLElement>(
+    colorPicker,
+    "[data-color-palette]",
+  );
 
   let tool: DrawingTool = "pen";
   let penColor = DEFAULT_PEN_COLOR;
@@ -146,7 +155,6 @@ export const mountWorkbench = (root: HTMLElement | null): void => {
   let turnstile: TurnstileWidget | null = null;
 
   const getDraftFields = () => ({
-    title: titleInput.value,
     description: descriptionInput.value,
     nickname: nicknameInput.value,
     website: websiteInput.value,
@@ -207,6 +215,11 @@ export const mountWorkbench = (root: HTMLElement | null): void => {
         String(button.dataset.color?.toLowerCase() === penColor.toLowerCase()),
       );
     }
+    colorPickerTrigger.dataset.active = String(
+      COLOR_PALETTE_COLORS.some(
+        (color) => color.toLowerCase() === penColor.toLowerCase(),
+      ),
+    );
     sizeInput.min = String(tool === "pen" ? MIN_PEN_SIZE : MIN_ERASER_SIZE);
     sizeInput.max = String(tool === "pen" ? MAX_PEN_SIZE : MAX_ERASER_SIZE);
     sizeInput.value = String(tool === "pen" ? penSize : eraserSize);
@@ -243,8 +256,56 @@ export const mountWorkbench = (root: HTMLElement | null): void => {
         penColor = color;
       }
       syncToolUi();
+      if (colorPalette.contains(button)) {
+        colorPalette.hidden = true;
+        colorPickerTrigger.setAttribute("aria-expanded", "false");
+        colorPickerTrigger.focus();
+      }
     });
   }
+
+  const openColorPicker = (): void => {
+    colorPalette.hidden = false;
+    colorPickerTrigger.setAttribute("aria-expanded", "true");
+    const selectedButton =
+      colorPalette.querySelector<HTMLButtonElement>(
+        '[data-color][aria-pressed="true"]',
+      ) ?? colorPalette.querySelector<HTMLButtonElement>("[data-color]");
+    selectedButton?.focus();
+  };
+
+  const closeColorPicker = (restoreFocus = false): void => {
+    colorPalette.hidden = true;
+    colorPickerTrigger.setAttribute("aria-expanded", "false");
+    if (restoreFocus) {
+      colorPickerTrigger.focus();
+    }
+  };
+
+  colorPickerTrigger.addEventListener("click", () => {
+    if (colorPalette.hidden) {
+      openColorPicker();
+    } else {
+      closeColorPicker();
+    }
+  });
+
+  colorPalette.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeColorPicker(true);
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    if (
+      !colorPalette.hidden &&
+      event.target instanceof Node &&
+      !colorPicker.contains(event.target)
+    ) {
+      closeColorPicker();
+    }
+  });
 
   sizeInput.addEventListener("input", () => {
     const nextSize = Number(sizeInput.value);
@@ -324,7 +385,6 @@ export const mountWorkbench = (root: HTMLElement | null): void => {
 
     restoringDraft = true;
     engine.restore(draft.recording);
-    titleInput.value = draft.form.title ?? "";
     descriptionInput.value = draft.form.description ?? "";
     nicknameInput.value = draft.form.nickname;
     websiteInput.value = draft.form.website ?? "";
@@ -389,7 +449,6 @@ export const mountWorkbench = (root: HTMLElement | null): void => {
 
     try {
       const fields = normalizeWorkFields({
-        title: titleInput.value,
         description: descriptionInput.value,
         nickname: nicknameInput.value,
         email: emailInput.value,
@@ -432,7 +491,7 @@ export const mountWorkbench = (root: HTMLElement | null): void => {
       try {
         shareCard = await createShareCardBlob({
           image: decodedImage.source,
-          title: fields.title || fields.nickname,
+          title: fields.nickname,
           description:
             [fields.description, fields.website].filter(Boolean).join("\n") ||
             "",

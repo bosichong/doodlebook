@@ -2,6 +2,7 @@ import type { PublicWork } from "@doodlebook/data-model";
 import { fetchWorks } from "./api";
 import { formatDate } from "./format";
 import { t } from "./i18n";
+import { bindLikeButton } from "./like-button";
 
 export interface GalleryOptions {
   limit?: number;
@@ -16,7 +17,7 @@ const createCard = (work: PublicWork): HTMLElement => {
   const article = document.createElement("article");
   article.className = "gallery-card";
   article.dataset.workId = work.id;
-  const displayTitle = work.title || work.nickname;
+  const displayTitle = work.nickname;
 
   const link = document.createElement("a");
   link.className = "gallery-card-link";
@@ -38,12 +39,7 @@ const createCard = (work: PublicWork): HTMLElement => {
   image.height = 360;
   image.loading = "lazy";
   image.decoding = "async";
-  image.alt = work.title
-    ? t("gallery.altWithTitle", {
-        title: work.title,
-        author: work.nickname,
-      })
-    : t("gallery.alt", { author: work.nickname });
+  image.alt = t("gallery.alt", { author: work.nickname });
 
   const replayBadge = document.createElement("span");
   replayBadge.className = "replay-badge";
@@ -75,11 +71,7 @@ const createCard = (work: PublicWork): HTMLElement => {
       return work.website;
     }
   })();
-  meta.textContent = [
-    work.title ? work.nickname : "",
-    websiteHost,
-    formatDate(work.createdAt),
-  ]
+  meta.textContent = [websiteHost, formatDate(work.createdAt)]
     .filter(Boolean)
     .join(" · ");
 
@@ -93,7 +85,25 @@ const createCard = (work: PublicWork): HTMLElement => {
   }
 
   link.append(media, body);
-  article.append(link);
+
+  const footer = document.createElement("div");
+  footer.className = "gallery-card-footer";
+
+  const likeButton = document.createElement("button");
+  likeButton.className = "gallery-like-button";
+  likeButton.type = "button";
+  likeButton.setAttribute("aria-pressed", "false");
+  const heart = document.createElement("span");
+  heart.setAttribute("aria-hidden", "true");
+  heart.textContent = "♥";
+  const likeCount = document.createElement("span");
+  likeCount.className = "gallery-like-count";
+  likeButton.append(heart, likeCount);
+
+  bindLikeButton(likeButton, likeCount, work.id, work.likeCount);
+
+  footer.append(likeButton);
+  article.append(link, footer);
   return article;
 };
 

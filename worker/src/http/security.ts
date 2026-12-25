@@ -19,7 +19,11 @@ export const getAllowedEmbedOrigins = (
   request: Request,
 ): string[] => {
   const requestOrigin = new URL(request.url).origin;
-  const configured = splitOrigins(env.EMBED_ALLOWED_ORIGINS)
+  const configuredValues = splitOrigins(env.EMBED_ALLOWED_ORIGINS);
+  if (configuredValues.includes("*")) {
+    return ["*"];
+  }
+  const configured = configuredValues
     .map(normalizeOrigin)
     .filter((origin): origin is string => origin !== null);
   return Array.from(new Set([requestOrigin, ...configured]));
@@ -139,7 +143,10 @@ export const applySecurityHeaders = (
         "permissions-policy",
         "camera=(), microphone=(), geolocation=()",
       );
-      headers.set("cross-origin-resource-policy", "same-origin");
+      headers.set(
+        "cross-origin-resource-policy",
+        path === "/embed.js" ? "cross-origin" : "same-origin",
+      );
 
       if (csp) {
         headers.set("content-security-policy", csp);

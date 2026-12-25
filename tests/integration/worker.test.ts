@@ -4,6 +4,7 @@ import type {
   AdminStats,
   AdminWorkListPayload,
   PublicWork,
+  WorkLikeResult,
   WorkListPayload,
 } from "../../packages/data-model/src";
 import {
@@ -29,6 +30,7 @@ describe("Worker API integration", () => {
     const payload = await parseSuccess<{ work: PublicWork }>(response);
     expect(payload.work.nickname).toBe("Tester");
     expect(payload.work.website).toBe("https://example.com/");
+    expect(payload.work.likeCount).toBe(0);
     expect(payload.work.imageUrl).toContain("/media/");
     expect(JSON.stringify(payload)).not.toContain("secret@example.com");
 
@@ -72,6 +74,39 @@ describe("Worker API integration", () => {
     );
     expect(recording.version).toBe(1);
     expect(r2.objects.size).toBe(4);
+  });
+
+  it("counts one like per IP and returns the current total", async () => {
+    const { env } = createTestWorkerContext();
+    const { work } = await parseSuccess<{ work: PublicWork }>(
+      await worker.fetch(createWorkRequest(), env),
+    );
+    const like = (ip: string) =>
+      worker.fetch(
+        new Request(`https://draw.example/api/works/${work.id}/likes`, {
+          method: "POST",
+          headers: { "cf-connecting-ip": ip },
+        }),
+        env,
+      );
+
+    const first = await parseSuccess<WorkLikeResult>(await like("203.0.113.1"));
+    expect(first).toEqual({ liked: true, likeCount: 1 });
+
+    const duplicate = await parseSuccess<WorkLikeResult>(
+      await like("203.0.113.1"),
+    );
+    expect(duplicate).toEqual({ liked: true, likeCount: 1 });
+
+    const secondVisitor = await parseSuccess<WorkLikeResult>(
+      await like("203.0.113.2"),
+    );
+    expect(secondVisitor).toEqual({ liked: true, likeCount: 2 });
+
+    const list = await parseSuccess<WorkListPayload>(
+      await worker.fetch(new Request("https://draw.example/api/works"), env),
+    );
+    expect(list.items[0]?.likeCount).toBe(2);
   });
 
   it("requires a valid email but allows the website to be omitted", async () => {
@@ -349,7 +384,7 @@ describe("Worker API integration", () => {
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain('property="og:title"');
-    expect(html).toContain("A &quot;quoted&quot; title");
+    expect(html).toContain('content="林 — Doodlebook"');
     expect(html).toContain("中文简介 &lt;safe&gt;");
     expect(html).toContain(
       `property="og:image" content="https://draw.example/media/${work.id}/share-card.png`,

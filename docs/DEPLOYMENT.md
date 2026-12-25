@@ -34,21 +34,21 @@ pnpm exec wrangler r2 bucket create doodlebook
 `00000000-0000-4000-8000-000000000001` 替换为真实 ID。生产环境应使用
 `--env production`。
 
-## D1 migration
+## D1 建库
 
 本地：
 
 ```bash
-pnpm exec wrangler d1 migrations apply doodlebook --local --env production
+pnpm exec wrangler d1 execute doodlebook --local --env production --file=database/schema.sql
 ```
 
 生产：
 
 ```bash
-pnpm exec wrangler d1 migrations apply doodlebook --remote --env production
+pnpm exec wrangler d1 execute doodlebook --remote --env production --file=database/schema.sql
 ```
 
-迁移有版本管理；Worker 启动时不自动建表。
+`database/schema.sql` 是当前完整建库脚本，可重复执行；Worker 启动时不自动建表。
 
 ## Secrets / Vars
 
@@ -143,7 +143,7 @@ curl -s https://draw.suiyan.cc/api/config
 1. 绘画、撤销/重做、刷新恢复草稿。
 2. 发布包含中文标题和简介的作品。
 3. 打开 `/works/:id`，检查 og:title / og:image / og:url。
-4. 点击 Load replay，验证暂停、跳转、倍速和最终画面。
+4. 验证作品默认自动回放、暂停、跳转、倍速和最终画面。
 5. 使用未授权浏览器访问管理 API，确认 401。
 6. 管理员隐藏、恢复、删除作品并查看审计日志。
 7. 在 `https://suiyan.cc` 的测试文章嵌入 `/embed?mode=full`。
@@ -151,11 +151,11 @@ curl -s https://draw.suiyan.cc/api/config
 ## 回滚
 
 - 静态页面和 Worker 作为同一版本回滚。
-- D1 migration 应保持向前兼容；先备份再执行破坏性迁移。
+- 数据模型确定前不维护增量 migration；结构变更时更新完整建库 SQL。
 - Secrets 值不入库；回滚前确认变量名称和版本仍有效。
 
 ## 当前环境说明
 
 本仓库完成时执行环境没有外网、Cloudflare 凭证和 Wrangler 本地缓存，因此实际云端资源
 创建、`wrangler deploy --dry-run` 与生产部署需要在联网环境完成。应用代码、配置占位、
-迁移和本地 SQLite/R2 完整流程已经验证。
+建库 SQL 和本地 SQLite/R2 完整流程已经验证。

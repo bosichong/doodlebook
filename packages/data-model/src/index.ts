@@ -116,6 +116,7 @@ export interface PublicWork {
   description: string;
   nickname: string;
   website: string;
+  likeCount: number;
   imageUrl: string;
   thumbnailUrl: string;
   shareCardUrl: string;
@@ -124,6 +125,11 @@ export interface PublicWork {
   duration: number;
   createdAt: number;
   updatedAt: number;
+}
+
+export interface WorkLikeResult {
+  liked: true;
+  likeCount: number;
 }
 
 export interface AdminWork extends PublicWork {

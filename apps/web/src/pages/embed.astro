@@ -10,10 +10,81 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   description="将 Doodlebook 绘画与作品广场嵌入到独立网站或博客。"
   minimal
 >
-  <div data-embed-full>
+  <section class="embed-builder" data-embed-builder>
+    <div class="embed-builder-heading">
+      <p class="eyebrow" data-i18n="embedBuilder.eyebrow">EMBED</p>
+      <h1 data-i18n="embedBuilder.heading">把画板嵌入你的网站。</h1>
+      <p class="lead" data-i18n="embedBuilder.lead">
+        选择一个模式，复制一段代码，就能在博客或网站里使用画板和留言墙。
+      </p>
+    </div>
+
+    <div class="embed-builder-panel">
+      <div class="embed-builder-options">
+        <label class="field">
+          <span data-i18n="embedBuilder.mode">显示内容</span>
+          <select data-embed-mode-select>
+            <option value="full" data-i18n="embedBuilder.modeFull">
+              画板 + 留言墙
+            </option>
+            <option value="canvas" data-i18n="embedBuilder.modeCanvas">
+              仅画板
+            </option>
+            <option value="gallery" data-i18n="embedBuilder.modeGallery">
+              仅留言墙
+            </option>
+          </select>
+          <small class="field-help" data-embed-mode-help></small>
+        </label>
+
+        <label class="field">
+          <span data-i18n="embedBuilder.theme">主题</span>
+          <select data-embed-theme-select>
+            <option value="auto" data-i18n="embedBuilder.themeAuto">
+              跟随系统
+            </option>
+            <option value="dark" data-i18n="embedBuilder.themeDark">
+              深色背景
+            </option>
+            <option value="light" data-i18n="embedBuilder.themeLight">
+              浅色背景
+            </option>
+          </select>
+          <small class="field-help" data-embed-theme-help></small>
+        </label>
+
+        <button class="button" type="button" data-embed-copy>
+          <span data-i18n="embedBuilder.copy">复制嵌入代码</span>
+        </button>
+        <p
+          class="form-status embed-builder-status"
+          data-embed-copy-status
+          role="status"
+          aria-live="polite"
+        >
+        </p>
+      </div>
+
+      <label class="field embed-code-field">
+        <span data-i18n="embedBuilder.code">嵌入代码</span>
+        <textarea data-embed-code rows="7" readonly spellcheck="false"
+        ></textarea>
+      </label>
+    </div>
+
+    <div class="embed-builder-points">
+      <p data-i18n="embedBuilder.pointScript">
+        只需一段脚本，无需自行创建 iframe。
+      </p>
+      <p data-i18n="embedBuilder.pointHeight">会按内容自动调整高度。</p>
+      <p data-i18n="embedBuilder.pointTheme">自动适配深浅背景和主题。</p>
+    </div>
+  </section>
+
+  <div data-embed-full hidden>
     <Workbench embed />
   </div>
-  <div data-embed-gallery>
+  <div data-embed-gallery hidden>
     <Gallery titleKey="gallery.heading" compact />
   </div>
 </BaseLayout>

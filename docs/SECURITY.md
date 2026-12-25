@@ -60,10 +60,14 @@
 
 - 公共 API CORS 仅允许当前 origin 与显式配置来源。
 - 管理 API 只允许同源 CORS。
-- iframe `frame-ancestors` 只包含自身与 `EMBED_ALLOWED_ORIGINS`。
+- 默认允许任意网站嵌入；`EMBED_ALLOWED_ORIGINS` 也可设为来源白名单限制
+  `frame-ancestors`。
 - 管理页面 `frame-ancestors 'none'`。
+- 只有 `/embed.js` 使用 `Cross-Origin-Resource-Policy: cross-origin`，其余静态资源
+  保持同源限制。
 - 宿主 postMessage 必须校验 `event.origin` 和固定消息类型。
-- 嵌入页只响应宿主 origin 的 `request-height`。
+- 嵌入页只响应宿主 origin 的 `request-height`，官方脚本还会校验 iframe 的
+  `event.source`。
 
 ### CSP / Headers
 

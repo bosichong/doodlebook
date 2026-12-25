@@ -72,7 +72,7 @@ rclone sync /backup/doodlebook-r2 doodlebook-r2:doodlebook --checksum
 ## 完整恢复演练
 
 1. 创建新的 D1 数据库和新 R2 bucket，建议使用独立名称进行首次演练。
-2. 把迁移与 D1 SQL 备份导入新数据库。
+2. 把 D1 SQL 备份导入新数据库。
 3. 先用同一份 `wrangler.jsonc` 和 Secrets 指向新资源，避免影响生产。
 4. 用 rclone 恢复 R2 全部对象，保持 key 不变。
 5. 部署 Worker。
@@ -89,13 +89,6 @@ rclone sync /backup/doodlebook-r2 doodlebook-r2:doodlebook --checksum
 - D1 与 R2 不是同一事务；恢复时必须使用同一时间点的 D1 和 R2 备份。
 - `email_encrypted` 依赖原始 `EMAIL_ENCRYPTION_KEY`。密钥丢失后历史邮箱无法解密。
 - 清理任务与 deleted 作品应一起恢复，避免永久删除审计信息丢失。
-- 恢复完成后执行一次：
-
-```bash
-pnpm exec wrangler d1 migrations apply doodlebook --remote --env production
-```
-
-以确认 migration 版本。
 
 ## 恢复验收
 
