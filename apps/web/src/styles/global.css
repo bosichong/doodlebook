@@ -401,6 +401,77 @@ h3 {
   font-size: 0.88rem;
 }
 
+[data-locale-only] {
+  display: none;
+}
+
+html:not([data-locale]) [data-locale-only="zh-CN"],
+html[data-locale="zh-CN"] [data-locale-only="zh-CN"],
+html[data-locale="en"] [data-locale-only="en"],
+html[data-locale="zh-TW"] [data-locale-only="zh-TW"] {
+  display: block;
+}
+
+.about-version-current {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.about-version-current code {
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 650;
+}
+
+.about-changelog-list {
+  margin-top: 1.25rem;
+}
+
+.about-changelog-entry {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--field);
+}
+
+.about-changelog-entry + .about-changelog-entry {
+  margin-top: 0.75rem;
+}
+
+.about-changelog-entry h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.about-changelog-entry time {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.about-changelog-entry ul {
+  margin: 0.6rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
+
+.about-changelog-entry li + li {
+  margin-top: 0.25rem;
+}
+
 .about-links a {
   display: inline-flex;
   align-items: center;
@@ -777,6 +848,26 @@ h3 {
   font-size: 0.8rem;
 }
 
+.docs-steps {
+  margin: 0.9rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.docs-steps > li {
+  margin-bottom: 1.1rem;
+}
+
+.docs-steps > li > strong {
+  display: block;
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.docs-steps > li > p {
+  margin: 0.3rem 0 0;
+}
+
 /* Workbench */
 
 .workbench {
@@ -800,6 +891,9 @@ h3 {
   cursor: crosshair;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .workbench-toolbar {
@@ -2024,6 +2118,18 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+.admin-log-changes {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-log-changes li + li {
+  margin-top: 0.15rem;
+}
+
 .edit-dialog {
   width: min(calc(100% - 2rem), 640px);
 }
@@ -2247,6 +2353,54 @@ kbd {
 
 .site-footer a {
   text-underline-offset: 0.2em;
+}
+
+.version-notice {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 80;
+  width: min(calc(100% - 2rem), 320px);
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-medium);
+  background: var(--surface-strong);
+  box-shadow: 0 14px 34px var(--shadow-strong);
+  backdrop-filter: var(--glass-blur);
+  font-size: 0.82rem;
+}
+
+.version-notice p {
+  margin: 0;
+  color: var(--ink);
+}
+
+.version-notice-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+}
+
+.version-notice-actions a {
+  color: var(--accent-strong);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.version-notice-actions button {
+  margin-left: auto;
+  padding: 0.28rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.version-notice-actions button:hover {
+  border-color: var(--accent-border);
 }
 
 @media (max-width: 1000px) {

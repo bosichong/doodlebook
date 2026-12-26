@@ -8,6 +8,22 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+// 独立页面默认关闭（只走嵌入视图）；E2E 用例需要访问首页/广场/文档等，先打开。
+test.beforeAll(async ({ request }) => {
+  const login = await request.post("/api/admin/login", {
+    data: { username: "admin", password: "admin" },
+  });
+  if (!login.ok()) {
+    throw new Error(`Admin login failed: ${login.status()}`);
+  }
+  const patch = await request.patch("/api/admin/settings", {
+    data: { standaloneSiteEnabled: true },
+  });
+  if (!patch.ok()) {
+    throw new Error(`Enabling standalone pages failed: ${patch.status()}`);
+  }
+});
+
 const drawStroke = async (
   page: Page,
   from: [number, number],

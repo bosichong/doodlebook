@@ -92,8 +92,39 @@ const pageTitle = title ? `${title} | ${PROJECT_NAME}` : PROJECT_NAME;
     </main>
     {
       !minimal && (
+        <div class="version-notice" data-version-notice hidden role="status">
+          <p>
+            <strong data-i18n="notice.updated">站点已更新到</strong>
+            <span>v{__APP_VERSION__}</span>
+          </p>
+          <div class="version-notice-actions">
+            <a
+              href="/about#changelog"
+              data-version-notice-changelog
+              data-i18n="notice.viewChangelog"
+            >
+              查看更新内容
+            </a>
+            <button
+              type="button"
+              data-version-notice-dismiss
+              data-i18n="notice.dismiss"
+            >
+              知道了
+            </button>
+          </div>
+        </div>
+      )
+    }
+    {
+      !minimal && (
         <footer class="site-footer">
-          <span>{PROJECT_NAME}</span>
+          <span>
+            {PROJECT_NAME} v{__APP_VERSION__} ·{" "}
+            <a href="/about#changelog" data-i18n="footer.changelog">
+              Changelog
+            </a>
+          </span>
           <span>
             <span data-i18n="tagline" data-config-copy="tagline">
               Draw a little. Leave a memory.
@@ -120,6 +151,37 @@ const pageTitle = title ? `${title} | ${PROJECT_NAME}` : PROJECT_NAME;
 
       initI18n();
       void applySiteConfig();
+
+      const VERSION_KEY = "doodlebook.seenVersion";
+      const notice = document.querySelector<HTMLElement>(
+        "[data-version-notice]",
+      );
+      if (notice) {
+        try {
+          const seen = localStorage.getItem(VERSION_KEY);
+          if (seen === null) {
+            localStorage.setItem(VERSION_KEY, __APP_VERSION__);
+          } else if (seen !== __APP_VERSION__) {
+            notice.hidden = false;
+            const markSeen = (): void => {
+              localStorage.setItem(VERSION_KEY, __APP_VERSION__);
+            };
+            notice
+              .querySelector<HTMLAnchorElement>(
+                "[data-version-notice-changelog]",
+              )
+              ?.addEventListener("click", markSeen);
+            notice
+              .querySelector<HTMLButtonElement>("[data-version-notice-dismiss]")
+              ?.addEventListener("click", () => {
+                markSeen();
+                notice.hidden = true;
+              });
+          }
+        } catch {
+          // Storage may be unavailable (for example private browsing).
+        }
+      }
     </script>
   </body>
 </html>

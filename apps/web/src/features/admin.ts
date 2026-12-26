@@ -6,14 +6,17 @@ import type {
   WorkStatus,
 } from "@doodlebook/data-model";
 import {
+  type AdminLogFilter,
   ApiError,
   deleteAdminWork,
+  exportAdminLogs,
   fetchAdminLogs,
   fetchAdminSettings,
   fetchAdminStats,
   fetchAdminWorkEmail,
   fetchAdminWorks,
   importAdminBackup,
+  logAdminView,
   logoutAdmin,
   patchAdminWorkContent,
   patchAdminWorkStatus,
@@ -54,6 +57,14 @@ const button = (
 
 const statusLabel = (status: WorkStatus): string =>
   t(`admin.status.${status}` as "admin.status.published");
+
+const formatLogValue = (value: unknown): string => {
+  if (value === undefined || value === null || value === "") {
+    return "—";
+  }
+  const text = typeof value === "string" ? value : JSON.stringify(value);
+  return text.length > 200 ? `${text.slice(0, 200)}…` : text;
+};
 
 const localizeFieldErrors = (
   errors: ReturnType<typeof validateWorkFields>,
@@ -108,6 +119,19 @@ export const mountAdmin = (root: HTMLElement | null): void => {
   );
   const logsList = required<HTMLElement>(root, "[data-admin-logs-list]");
   const logsMore = required<HTMLButtonElement>(root, "[data-admin-logs-more]");
+  const logFilters = required<HTMLFormElement>(root, "#admin-log-filters");
+  const logOperation = required<HTMLSelectElement>(
+    logFilters,
+    '[name="operation"]',
+  );
+  const logQuery = required<HTMLInputElement>(logFilters, '[name="q"]');
+  const logFrom = required<HTMLInputElement>(logFilters, '[name="from"]');
+  const logTo = required<HTMLInputElement>(logFilters, '[name="to"]');
+  const logsMessage = required<HTMLElement>(root, "[data-admin-logs-message]");
+  const logsExport = required<HTMLButtonElement>(
+    root,
+    "[data-admin-logs-export]",
+  );
   const cleanupButton = required<HTMLButtonElement>(
     root,
     "[data-admin-cleanup-retry]",
@@ -131,6 +155,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
   let workRequestId = 0;
   let workFilterTimer: ReturnType<typeof setTimeout> | null = null;
   let logCursor: number | null = null;
+  let activeLogFilter: AdminLogFilter = {};
   let editingWork: AdminWork | null = null;
   let settingsLoaded = false;
   let logsLoaded = false;
@@ -374,6 +399,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
 
     setValue("submissionEnabled", settings.submissionEnabled);
     setValue("turnstileEnabled", settings.turnstileEnabled);
+    setValue("standaloneSiteEnabled", settings.standaloneSiteEnabled);
     setValue("submissionCooldownSeconds", settings.submissionCooldownMs / 1000);
     setValue("maxRecordingBytes", settings.maxRecordingBytes);
     setValue("maxImageBytes", settings.maxImageBytes);
@@ -433,18 +459,86 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     meta.className = "admin-log-meta";
     meta.textContent = `${log.actor} · ${formatDateTime(log.createdAt)}${log.workId ? ` · ${log.workId}` : ""}`;
     row.append(heading, meta);
+
+    const details = log.details ?? {};
+    const ip = typeof details.ip === "string" ? details.ip : "";
+    const userAgent =
+      typeof details.userAgent === "string" ? details.userAgent : "";
+    if (ip || userAgent) {
+      const visitor = document.createElement("p");
+      visitor.className = "admin-log-meta";
+      visitor.textContent = [
+        ip ? `${t("admin.log.ip")}: ${ip}` : "",
+        userAgent ? `${t("admin.log.browser")}: ${userAgent}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      row.append(visitor);
+    }
+
+    const changes =
+      typeof details.changes === "object" &&
+      details.changes !== null &&
+      !Array.isArray(details.changes)
+        ? (details.changes as Record<string, unknown>)
+        : null;
+    if (changes) {
+      const list = document.createElement("ul");
+      list.className = "admin-log-changes";
+      for (const [key, value] of Object.entries(changes)) {
+        const pair =
+          typeof value === "object" && value !== null && !Array.isArray(value)
+            ? (value as Record<string, unknown>)
+            : { from: undefined, to: value };
+        const item = document.createElement("li");
+        item.textContent = `${key}: ${formatLogValue(pair.from)} → ${formatLogValue(pair.to)}`;
+        list.append(item);
+      }
+      if (list.childElementCount > 0) {
+        row.append(list);
+      }
+    }
+
+    const rest = Object.entries(details).filter(
+      ([key]) =>
+        key !== "ip" &&
+        key !== "userAgent" &&
+        key !== "changes" &&
+        details[key] !== undefined,
+    );
+    if (rest.length > 0) {
+      const extra = document.createElement("p");
+      extra.className = "admin-log-meta";
+      extra.textContent = rest
+        .map(([key, value]) => `${key}: ${formatLogValue(value)}`)
+        .join(" · ");
+      row.append(extra);
+    }
     return row;
+  };
+
+  const readLogFilter = (): AdminLogFilter => {
+    const fromValue = logFrom.value ? new Date(logFrom.value).getTime() : null;
+    const toValue = logTo.value ? new Date(logTo.value).getTime() : null;
+    return {
+      operation: logOperation.value || "all",
+      query: logQuery.value.trim() || undefined,
+      from: fromValue !== null && Number.isFinite(fromValue) ? fromValue : null,
+      to:
+        toValue !== null && Number.isFinite(toValue) ? toValue + 59_999 : null,
+    };
   };
 
   const loadLogs = async (reset: boolean): Promise<void> => {
     if (reset) {
       logCursor = null;
       logsList.replaceChildren();
+      logsMessage.textContent = "";
     }
     logsMore.disabled = true;
 
     try {
-      const payload = await fetchAdminLogs(logCursor);
+      const payload = await fetchAdminLogs(logCursor, activeLogFilter);
       for (const log of payload.items) {
         logsList.append(createLogRow(log));
       }
@@ -452,9 +546,11 @@ export const mountAdmin = (root: HTMLElement | null): void => {
       logsMore.hidden = !logCursor;
       logsLoaded = true;
     } catch (error) {
+      const message = showGlobalError(error);
       const empty = document.createElement("p");
-      empty.textContent = showGlobalError(error);
+      empty.textContent = message;
       logsList.replaceChildren(empty);
+      logsMessage.textContent = message;
     } finally {
       logsMore.disabled = false;
     }
@@ -476,7 +572,9 @@ export const mountAdmin = (root: HTMLElement | null): void => {
 
   tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
-      activateTab(tab.dataset.adminTab ?? "works");
+      const name = tab.dataset.adminTab ?? "works";
+      activateTab(name);
+      void logAdminView(location.pathname, name).catch(() => undefined);
     });
   });
 
@@ -513,6 +611,33 @@ export const mountAdmin = (root: HTMLElement | null): void => {
   logsMore.addEventListener("click", () => {
     void loadLogs(false);
   });
+  logFilters.addEventListener("submit", (event) => {
+    event.preventDefault();
+    activeLogFilter = readLogFilter();
+    void loadLogs(true);
+  });
+  logsExport.addEventListener("click", async () => {
+    logsExport.disabled = true;
+    logsMessage.textContent = t("admin.log.exporting");
+    try {
+      const result = await exportAdminLogs(readLogFilter());
+      const url = URL.createObjectURL(result.blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = result.filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      logsMessage.textContent = result.truncated
+        ? t("admin.log.exportedTruncated", { count: result.count })
+        : t("admin.log.exported", { count: result.count });
+    } catch (error) {
+      logsMessage.textContent = showGlobalError(error);
+    } finally {
+      logsExport.disabled = false;
+    }
+  });
 
   settingsForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -528,6 +653,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
       const saved = await updateAdminSettings({
         submissionEnabled: data.get("submissionEnabled") === "on",
         turnstileEnabled: data.get("turnstileEnabled") === "on",
+        standaloneSiteEnabled: data.get("standaloneSiteEnabled") === "on",
         submissionCooldownMs:
           Number(data.get("submissionCooldownSeconds")) * 1000,
         maxRecordingBytes: Number(data.get("maxRecordingBytes")),
@@ -671,6 +797,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     ?.querySelector<HTMLButtonElement>("[data-admin-edit-cancel]")
     ?.addEventListener("click", () => editDialog.close());
 
+  void logAdminView(location.pathname, "works").catch(() => undefined);
   void Promise.all([refreshStats(), loadWorks(true)]).catch(
     (error: unknown) => {
       worksMessage.textContent = showGlobalError(error);

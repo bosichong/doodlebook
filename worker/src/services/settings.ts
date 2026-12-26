@@ -5,6 +5,7 @@ import type { Env } from "../types.ts";
 interface SettingsRow {
   submission_enabled: number;
   turnstile_enabled: number;
+  standalone_site_enabled: number;
   submission_cooldown_ms: number;
   max_recording_bytes: number;
   max_image_bytes: number;
@@ -31,6 +32,7 @@ interface SettingsRow {
 export const DEFAULT_SETTINGS: SystemSettings = {
   submissionEnabled: true,
   turnstileEnabled: false,
+  standaloneSiteEnabled: false,
   submissionCooldownMs: 30_000,
   maxRecordingBytes: 2 * 1024 * 1024,
   maxImageBytes: 3 * 1024 * 1024,
@@ -76,6 +78,7 @@ const parseStoredPageCopy = (value: string): Record<string, string> => {
 const rowToSettings = (row: SettingsRow, env: Env): SystemSettings => ({
   submissionEnabled: row.submission_enabled === 1,
   turnstileEnabled: row.turnstile_enabled === 1,
+  standaloneSiteEnabled: row.standalone_site_enabled === 1,
   submissionCooldownMs: row.submission_cooldown_ms,
   maxRecordingBytes: row.max_recording_bytes,
   maxImageBytes: row.max_image_bytes,
@@ -106,6 +109,7 @@ export const getSettings = async (env: Env): Promise<SystemSettings> => {
     `SELECT
       submission_enabled,
       turnstile_enabled,
+      standalone_site_enabled,
       submission_cooldown_ms,
       max_recording_bytes,
       max_image_bytes,
@@ -150,6 +154,7 @@ export const settingsUpdateStatement = (
       id,
       submission_enabled,
       turnstile_enabled,
+      standalone_site_enabled,
       submission_cooldown_ms,
       max_recording_bytes,
       max_image_bytes,
@@ -171,10 +176,11 @@ export const settingsUpdateStatement = (
       gallery_title,
       gallery_description,
       updated_at
-    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       submission_enabled = excluded.submission_enabled,
       turnstile_enabled = excluded.turnstile_enabled,
+      standalone_site_enabled = excluded.standalone_site_enabled,
       submission_cooldown_ms = excluded.submission_cooldown_ms,
       max_recording_bytes = excluded.max_recording_bytes,
       max_image_bytes = excluded.max_image_bytes,
@@ -199,6 +205,7 @@ export const settingsUpdateStatement = (
   ).bind(
     next.submissionEnabled ? 1 : 0,
     next.turnstileEnabled ? 1 : 0,
+    next.standaloneSiteEnabled ? 1 : 0,
     next.submissionCooldownMs,
     next.maxRecordingBytes,
     next.maxImageBytes,

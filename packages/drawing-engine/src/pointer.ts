@@ -15,6 +15,14 @@ export interface PointerControllerOptions {
   };
 }
 
+const pressureFor = (event: PointerEvent): number => {
+  // Only a stylus reports meaningful pressure; fingers/mice keep a steady width.
+  if (event.pointerType === "pen" && event.pressure > 0) {
+    return Math.min(1, Math.max(0, event.pressure));
+  }
+  return 0.5;
+};
+
 export const eventToNormalizedPoint = (
   canvas: HTMLCanvasElement,
   clientX: number,
@@ -37,6 +45,8 @@ export class CanvasPointerController {
   private readonly engine: DrawingEngine;
   private readonly getTool: PointerControllerOptions["getTool"];
   private activePointerId: number | null = null;
+  private activePointerType: string | null = null;
+  private lastPenActivityAt = 0;
 
   constructor(options: PointerControllerOptions) {
     this.canvas = options.canvas;
@@ -47,18 +57,65 @@ export class CanvasPointerController {
     this.canvas.addEventListener("pointerup", this.handlePointerEnd);
     this.canvas.addEventListener("pointercancel", this.handlePointerEnd);
     this.canvas.addEventListener("lostpointercapture", this.handleLostCapture);
+    this.canvas.addEventListener("contextmenu", this.handleContextMenu);
+  }
+
+  private pointFor = (event: PointerEvent): StrokeInputPoint =>
+    eventToNormalizedPoint(
+      this.canvas,
+      event.clientX,
+      event.clientY,
+      pressureFor(event),
+    );
+
+  private stopActiveStroke(cancel = false): void {
+    const pointerId = this.activePointerId;
+    this.activePointerId = null;
+    this.activePointerType = null;
+    if (cancel) {
+      this.engine.cancelStroke();
+    } else {
+      this.engine.endStroke();
+    }
+    if (pointerId !== null) {
+      try {
+        if (this.canvas.hasPointerCapture(pointerId)) {
+          this.canvas.releasePointerCapture(pointerId);
+        }
+      } catch {
+        // Ignore release failures after pointer cancellation.
+      }
+    }
   }
 
   private handlePointerDown = (event: PointerEvent): void => {
+    if (event.pointerType === "mouse" && event.button !== 0) {
+      return;
+    }
+
+    if (event.pointerType === "pen") {
+      this.lastPenActivityAt = Date.now();
+      // Palm/finger already touching: drop that stray stroke, the stylus wins.
+      if (this.activePointerId !== null && this.activePointerType !== "pen") {
+        this.stopActiveStroke(true);
+      }
+    }
+
+    if (this.activePointerId !== null) {
+      return;
+    }
+
+    // Palm rejection: ignore finger touches right after stylus activity.
     if (
-      this.activePointerId !== null ||
-      (event.pointerType === "mouse" && event.button !== 0)
+      event.pointerType === "touch" &&
+      Date.now() - this.lastPenActivityAt < 500
     ) {
       return;
     }
 
     event.preventDefault();
     this.activePointerId = event.pointerId;
+    this.activePointerType = event.pointerType;
 
     try {
       this.canvas.setPointerCapture(event.pointerId);
@@ -66,18 +123,15 @@ export class CanvasPointerController {
       // Pointer capture can fail for synthetic pointer events.
     }
 
-    this.engine.beginStroke(
-      eventToNormalizedPoint(
-        this.canvas,
-        event.clientX,
-        event.clientY,
-        event.pressure || 0.5,
-      ),
-      this.getTool(),
-    );
+    this.engine.beginStroke(this.pointFor(event), this.getTool());
   };
 
   private handlePointerMove = (event: PointerEvent): void => {
+    if (event.pointerType === "pen") {
+      // Hovering pen also counts as stylus activity for palm rejection.
+      this.lastPenActivityAt = Date.now();
+    }
+
     if (this.activePointerId !== event.pointerId) {
       return;
     }
@@ -91,14 +145,7 @@ export class CanvasPointerController {
       coalescedEvents.length > 0 ? coalescedEvents : [event];
 
     this.engine.appendPoints(
-      pointerEvents.map((pointerEvent) =>
-        eventToNormalizedPoint(
-          this.canvas,
-          pointerEvent.clientX,
-          pointerEvent.clientY,
-          pointerEvent.pressure || 0.5,
-        ),
-      ),
+      pointerEvents.map((pointerEvent) => this.pointFor(pointerEvent)),
     );
   };
 
@@ -108,16 +155,7 @@ export class CanvasPointerController {
     }
 
     event.preventDefault();
-    this.activePointerId = null;
-    this.engine.endStroke();
-
-    try {
-      if (this.canvas.hasPointerCapture(event.pointerId)) {
-        this.canvas.releasePointerCapture(event.pointerId);
-      }
-    } catch {
-      // Ignore release failures after pointer cancellation.
-    }
+    this.stopActiveStroke();
   };
 
   private handleLostCapture = (event: PointerEvent): void => {
@@ -126,7 +164,12 @@ export class CanvasPointerController {
     }
 
     this.activePointerId = null;
+    this.activePointerType = null;
     this.engine.endStroke();
+  };
+
+  private handleContextMenu = (event: Event): void => {
+    event.preventDefault();
   };
 
   destroy(): void {
@@ -138,5 +181,6 @@ export class CanvasPointerController {
       "lostpointercapture",
       this.handleLostCapture,
     );
+    this.canvas.removeEventListener("contextmenu", this.handleContextMenu);
   }
 }

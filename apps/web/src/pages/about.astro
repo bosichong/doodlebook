@@ -1,5 +1,8 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { CHANGELOG, type ChangelogLocale } from "../config/changelog";
+
+const changelogLocales: ChangelogLocale[] = ["en", "zh-CN", "zh-TW"];
 ---
 
 <BaseLayout title="About" titleKey="meta.about">
@@ -73,6 +76,36 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           loading="lazy"
         />
       </figure>
+    </section>
+
+    <section class="about-section about-changelog" id="changelog">
+      <h2 data-i18n="about.versionHeading">版本与更新记录</h2>
+      <p data-i18n="about.versionLead">
+        当前运行的版本和主要更新内容。每次发布新版本会在这里补充记录。
+      </p>
+      <p class="about-version-current">
+        <span data-i18n="about.versionCurrent">当前版本</span>
+        <code>v{__APP_VERSION__}</code>
+      </p>
+      {
+        changelogLocales.map((locale) => (
+          <div class="about-changelog-list" data-locale-only={locale}>
+            {CHANGELOG.map((entry) => (
+              <article class="about-changelog-entry">
+                <h3>
+                  <code>v{entry.version}</code>
+                  <time datetime={entry.date}>{entry.date}</time>
+                </h3>
+                <ul>
+                  {entry.changes[locale].map((change) => (
+                    <li>{change}</li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        ))
+      }
     </section>
   </div>
 </BaseLayout>

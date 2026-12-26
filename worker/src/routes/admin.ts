@@ -29,10 +29,13 @@ import {
   findPendingCleanupLogs,
   getLatestWorkAudit,
   listAuditLogs,
+  listAuditLogsForExport,
   normalizeAuditLogLimit,
   updateAuditResult,
   writeAudit,
+  type AuditLogFilter,
 } from "../services/audit.ts";
+import { auditLogsToCsv } from "../services/audit-export.ts";
 import { getSettings, updateSettings } from "../services/settings.ts";
 import {
   BackupValidationError,
@@ -78,6 +81,7 @@ const deleteWorkAndObjects = async (
   env: Env,
   work: WorkRow,
   actor: string,
+  request: Request,
 ): Promise<{
   status: "deleted";
   cleanup: "success" | "failed";
@@ -90,6 +94,7 @@ const deleteWorkAndObjects = async (
     workId: work.id,
     actor,
     result: "pending",
+    request,
     details: {
       reason: "admin-delete",
       keys,
@@ -97,11 +102,17 @@ const deleteWorkAndObjects = async (
   });
   const cleanup = await deleteObjectKeys(env, keys);
   const result = cleanup.failed.length === 0 ? "success" : "failed";
-  await updateAuditResult(env, auditId, result, {
-    keys,
-    deleted: cleanup.deleted,
-    failed: cleanup.failed,
-  });
+  await updateAuditResult(
+    env,
+    auditId,
+    result,
+    {
+      keys,
+      deleted: cleanup.deleted,
+      failed: cleanup.failed,
+    },
+    request,
+  );
   return {
     status: "deleted",
     cleanup: result,
@@ -131,6 +142,13 @@ const parseSettingsUpdate = (
       return "turnstileEnabled must be a boolean.";
     }
     next.turnstileEnabled = input.turnstileEnabled;
+  }
+
+  if ("standaloneSiteEnabled" in input) {
+    if (typeof input.standaloneSiteEnabled !== "boolean") {
+      return "standaloneSiteEnabled must be a boolean.";
+    }
+    next.standaloneSiteEnabled = input.standaloneSiteEnabled;
   }
 
   const numericFields: Array<{
@@ -329,6 +347,78 @@ const parseSettingsUpdate = (
   return next;
 };
 
+const parseLogFilter = (url: URL): AuditLogFilter | Response => {
+  const operation = (url.searchParams.get("operation") ?? "").trim();
+  if (operation.length > 64) {
+    return failure(
+      400,
+      "INVALID_OPERATION",
+      "operation must be at most 64 characters.",
+    );
+  }
+  const query = (url.searchParams.get("q") ?? "").trim();
+  if (query.length > 200) {
+    return failure(
+      400,
+      "QUERY_TOO_LONG",
+      "Search query must be at most 200 characters.",
+    );
+  }
+  const parseTime = (name: "from" | "to"): number | null | "invalid" => {
+    const raw = url.searchParams.get(name);
+    if (raw === null || raw.trim() === "") {
+      return null;
+    }
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value < 0) {
+      return "invalid";
+    }
+    return Math.floor(value);
+  };
+  const from = parseTime("from");
+  const to = parseTime("to");
+  if (from === "invalid" || to === "invalid") {
+    return failure(
+      400,
+      "INVALID_TIME_RANGE",
+      "from and to must be millisecond timestamps.",
+    );
+  }
+  return {
+    operation: operation || undefined,
+    query: query || undefined,
+    from,
+    to,
+  };
+};
+
+const diffSettings = (
+  current: SystemSettings,
+  saved: SystemSettings,
+): Record<string, { from: unknown; to: unknown }> => {
+  const changes: Record<string, { from: unknown; to: unknown }> = {};
+  for (const key of Object.keys(saved) as Array<keyof SystemSettings>) {
+    if (key === "pageCopy") {
+      continue;
+    }
+    if (JSON.stringify(current[key]) !== JSON.stringify(saved[key])) {
+      changes[key] = { from: current[key], to: saved[key] };
+    }
+  }
+  const copyKeys = new Set([
+    ...Object.keys(current.pageCopy ?? {}),
+    ...Object.keys(saved.pageCopy ?? {}),
+  ]);
+  for (const key of copyKeys) {
+    const from = current.pageCopy?.[key];
+    const to = saved.pageCopy?.[key];
+    if (from !== to) {
+      changes[`pageCopy.${key}`] = { from: from ?? null, to: to ?? null };
+    }
+  }
+  return changes;
+};
+
 const updateWorkMultipart = async (
   request: Request,
   env: Env,
@@ -390,13 +480,20 @@ const updateWorkMultipart = async (
     nickname: fields.nickname,
     website: fields.website,
   });
+  const changes: Record<string, { from: string; to: string }> = {};
+  for (const key of ["title", "description", "nickname", "website"] as const) {
+    if (fields[key] !== work[key]) {
+      changes[key] = { from: work[key], to: fields[key] };
+    }
+  }
   await writeAudit(env, {
     operation: "update_work",
     workId: work.id,
     actor: admin.email,
     result: "success",
+    request,
     details: {
-      fields: ["title", "description", "nickname", "website"],
+      changes,
     },
   });
   const updated = await getWorkById(env, work.id);
@@ -418,7 +515,7 @@ const handleWorkAction = async (
   }
 
   if (request.method === "DELETE") {
-    const result = await deleteWorkAndObjects(env, work, admin.email);
+    const result = await deleteWorkAndObjects(env, work, admin.email, request);
     return success(result);
   }
 
@@ -449,7 +546,7 @@ const handleWorkAction = async (
   }
 
   if (status === "deleted") {
-    return success(await deleteWorkAndObjects(env, work, admin.email));
+    return success(await deleteWorkAndObjects(env, work, admin.email, request));
   }
 
   if (work.status === "deleted") {
@@ -479,6 +576,7 @@ const handleWorkAction = async (
     workId: work.id,
     actor: admin.email,
     result: "success",
+    request,
     details: {
       from: work.status,
       to: status,
@@ -522,11 +620,17 @@ const retryPendingCleanup = async (
     }
     const cleanup = await deleteObjectKeys(env, keys);
     const result = cleanup.failed.length === 0 ? "success" : "failed";
-    await updateAuditResult(env, log.id, result, {
-      keys,
-      failed: cleanup.failed,
-      retriedBy: admin.email,
-    });
+    await updateAuditResult(
+      env,
+      log.id,
+      result,
+      {
+        keys,
+        failed: cleanup.failed,
+        retriedBy: admin.email,
+      },
+      request,
+    );
     results.push({
       logId: log.id,
       workId: log.workId,
@@ -607,6 +711,7 @@ export const handleAdminApi = async (
         workId: work.id,
         actor: admin.email,
         result: "empty",
+        request,
       });
       return success<AdminWorkEmail>(
         { email: null },
@@ -640,6 +745,7 @@ export const handleAdminApi = async (
       workId: work.id,
       actor: admin.email,
       result: "success",
+      request,
     });
     return success<AdminWorkEmail>(
       { email },
@@ -682,6 +788,7 @@ export const handleAdminApi = async (
       operation: "backup_export",
       actor: admin.email,
       result: "success",
+      request,
       details: {
         works: result.works,
         objects: result.objects,
@@ -731,6 +838,7 @@ export const handleAdminApi = async (
         operation: "backup_import",
         actor: admin.email,
         result: "success",
+        request,
         details: {
           works: result.works,
           created: result.created,
@@ -747,6 +855,7 @@ export const handleAdminApi = async (
           operation: "backup_import",
           actor: admin.email,
           result: "failed",
+          request,
           details: { code: error.code, message: error.message },
         });
         return failure(400, error.code, error.message);
@@ -784,13 +893,88 @@ export const handleAdminApi = async (
       );
     }
     const saved = await updateSettings(env, next);
+    const changes = diffSettings(current, saved);
     await writeAudit(env, {
       operation: "update_settings",
       actor: admin.email,
       result: "success",
-      details: { ...saved },
+      request,
+      details: { changes },
     });
     return success(saved);
+  }
+
+  if (path === "/api/admin/view") {
+    if (request.method !== "POST") {
+      return methodNotAllowed(["POST"]);
+    }
+    const body = await parseJsonBody(request);
+    if (body instanceof Response) {
+      return body;
+    }
+    if (!isRecord(body)) {
+      return failure(400, "INVALID_BODY", "View body must be a JSON object.");
+    }
+    const page =
+      typeof body.page === "string" ? body.page.trim().slice(0, 120) : "";
+    if (!page) {
+      return failure(400, "INVALID_BODY", "page is required.");
+    }
+    const tab =
+      typeof body.tab === "string" ? body.tab.trim().slice(0, 60) : "";
+    await writeAudit(env, {
+      operation: "admin_view",
+      actor: admin.email,
+      result: "success",
+      request,
+      details: { page, tab: tab || null },
+    });
+    return success(
+      { logged: true },
+      { headers: { "cache-control": "no-store" } },
+    );
+  }
+
+  if (path === "/api/admin/logs/export") {
+    if (request.method !== "GET") {
+      return methodNotAllowed(["GET"]);
+    }
+    const url = new URL(request.url);
+    const filter = parseLogFilter(url);
+    if (filter instanceof Response) {
+      return filter;
+    }
+    const { items, truncated } = await listAuditLogsForExport(env, filter);
+    const csv = auditLogsToCsv(items);
+    await writeAudit(env, {
+      operation: "logs_export",
+      actor: admin.email,
+      result: "success",
+      request,
+      details: {
+        operation: filter.operation ?? null,
+        query: filter.query ?? null,
+        from: filter.from ?? null,
+        to: filter.to ?? null,
+        count: items.length,
+        truncated,
+      },
+    });
+    const stamp = new Date()
+      .toISOString()
+      .replaceAll("-", "")
+      .replaceAll(":", "")
+      .slice(0, 15);
+    return new Response(csv, {
+      status: 200,
+      headers: {
+        "content-type": "text/csv; charset=utf-8",
+        "content-disposition": `attachment; filename="doodlebook-logs-${stamp}.csv"`,
+        "cache-control": "no-store",
+        "x-log-count": String(items.length),
+        "x-log-truncated": String(truncated),
+      },
+    });
   }
 
   if (path === "/api/admin/logs") {
@@ -805,7 +989,16 @@ export const handleAdminApi = async (
     if (before !== null && (!Number.isInteger(before) || before < 1)) {
       return failure(400, "INVALID_CURSOR", "The log cursor is invalid.");
     }
-    const logs: AuditLogEntry[] = await listAuditLogs(env, limit + 1, before);
+    const filter = parseLogFilter(url);
+    if (filter instanceof Response) {
+      return filter;
+    }
+    const logs: AuditLogEntry[] = await listAuditLogs(
+      env,
+      limit + 1,
+      before,
+      filter,
+    );
     const hasMore = logs.length > limit;
     const items = logs.slice(0, limit);
     const nextBefore = hasMore ? (items.at(-1)?.id ?? null) : null;

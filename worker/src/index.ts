@@ -12,6 +12,33 @@ import type { Env } from "./types.ts";
 const isEmbedPagePath = (path: string): boolean =>
   path === "/embed" || path === "/embed/" || path.startsWith("/embed/");
 
+// Standalone app pages hidden when `standaloneSiteEnabled` is off (the default):
+// the drawing board is then served only through the embed views; /docs, /about and
+// /privacy stay reachable as plain information pages.
+const STANDALONE_PAGE_PATHS = new Set([
+  "/",
+  "/index.html",
+  "/gallery",
+  "/gallery/",
+]);
+
+const serveNotFoundPage = async (
+  request: Request,
+  env: Env,
+): Promise<Response> => {
+  const url = new URL(request.url);
+  const notFound = await env.ASSETS.fetch(
+    new Request(new URL("/404.html", url).toString(), request),
+  );
+  const headers = new Headers(notFound.headers);
+  headers.set("cache-control", "no-store");
+  return new Response(notFound.body, {
+    status: 404,
+    statusText: "Not Found",
+    headers,
+  });
+};
+
 const route = async (request: Request, env: Env): Promise<Response> => {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -85,6 +112,14 @@ const route = async (request: Request, env: Env): Promise<Response> => {
       loginUrl.searchParams.set("next", path);
       return Response.redirect(loginUrl.toString(), 302);
     }
+  }
+
+  if (
+    (request.method === "GET" || request.method === "HEAD") &&
+    STANDALONE_PAGE_PATHS.has(path) &&
+    !(await getSettings(env)).standaloneSiteEnabled
+  ) {
+    return serveNotFoundPage(request, env);
   }
 
   const mediaResponse = await handleMedia(request, env);

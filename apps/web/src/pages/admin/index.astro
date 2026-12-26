@@ -197,6 +197,18 @@ const pageCopyGroups: Array<{
                 </small>
               </span>
             </label>
+            <label class="check-field">
+              <input name="standaloneSiteEnabled" type="checkbox" />
+              <span>
+                <strong data-i18n="admin.settings.standaloneSite">
+                  独立站点页面
+                </strong>
+                <small data-i18n="admin.settings.standaloneSiteHelp">
+                  默认关闭：只提供嵌入视图，首页和作品广场返回
+                  404；文档、关于、隐私页照常可看。
+                </small>
+              </span>
+            </label>
           </div>
           <div class="form-grid settings-grid">
             <label class="field">
@@ -529,6 +541,112 @@ const pageCopyGroups: Array<{
     </section>
 
     <section class="admin-panel" data-admin-panel="logs" hidden>
+      <form class="admin-filters" id="admin-log-filters">
+        <label class="field">
+          <span data-i18n="admin.filter.logOperation">动作</span>
+          <select name="operation">
+            <option value="all" data-i18n="admin.filter.all">全部</option>
+            <option value="submit_work" data-i18n="admin.operation.submit_work">
+              提交作品
+            </option>
+            <option value="like_work" data-i18n="admin.operation.like_work">
+              点赞作品
+            </option>
+            <option value="admin_login" data-i18n="admin.operation.admin_login">
+              管理员登录
+            </option>
+            <option
+              value="admin_logout"
+              data-i18n="admin.operation.admin_logout"
+            >
+              管理员退出
+            </option>
+            <option value="admin_view" data-i18n="admin.operation.admin_view">
+              访问后台界面
+            </option>
+            <option
+              value="update_settings"
+              data-i18n="admin.operation.update_settings"
+            >
+              更新设置
+            </option>
+            <option value="update_work" data-i18n="admin.operation.update_work">
+              更新作品
+            </option>
+            <option
+              value="change_status"
+              data-i18n="admin.operation.change_status"
+            >
+              修改状态
+            </option>
+            <option
+              value="restore_work"
+              data-i18n="admin.operation.restore_work"
+            >
+              恢复作品
+            </option>
+            <option value="view_email" data-i18n="admin.operation.view_email">
+              查看邮箱
+            </option>
+            <option
+              value="backup_export"
+              data-i18n="admin.operation.backup_export"
+            >
+              导出备份
+            </option>
+            <option
+              value="backup_import"
+              data-i18n="admin.operation.backup_import"
+            >
+              导入备份
+            </option>
+            <option value="logs_export" data-i18n="admin.operation.logs_export">
+              导出日志
+            </option>
+            <option
+              value="cleanup_pending"
+              data-i18n="admin.operation.cleanup_pending"
+            >
+              文件清理
+            </option>
+          </select>
+        </label>
+        <label class="field admin-search-field">
+          <span data-i18n="admin.filter.logQuery">
+            关键词（IP / 浏览器 / 操作者）
+          </span>
+          <input
+            name="q"
+            type="search"
+            placeholder="例如 IP、浏览器或操作者"
+            data-i18n-attr="placeholder:admin.filter.logQueryPlaceholder"
+          />
+        </label>
+        <label class="field">
+          <span data-i18n="admin.filter.logFrom">开始时间</span>
+          <input name="from" type="datetime-local" />
+        </label>
+        <label class="field">
+          <span data-i18n="admin.filter.logTo">结束时间</span>
+          <input name="to" type="datetime-local" />
+        </label>
+        <button
+          class="button secondary-button"
+          type="submit"
+          data-i18n="admin.filter.apply"
+        >
+          筛选
+        </button>
+        <button
+          class="button secondary-button"
+          type="button"
+          data-admin-logs-export
+          data-i18n="admin.log.export"
+        >
+          导出 CSV
+        </button>
+      </form>
+      <p class="form-status" data-admin-logs-message role="status"></p>
       <div class="admin-cleanup-row">
         <p data-i18n="admin.cleanup.help">
           R2 清理失败的任务会保留在操作日志中，可在这里重试。

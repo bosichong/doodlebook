@@ -318,6 +318,7 @@ const createPublicWorkRoute = async (
           workId: id,
           actor: "system",
           result: "failed",
+          request,
           details: {
             reason: "storage-upload-failed",
             keys: allKeys,
@@ -359,6 +360,7 @@ const createPublicWorkRoute = async (
         workId: id,
         actor: "system",
         result: cleanup.failed.length === 0 ? "success" : "failed",
+        request,
         details: {
           reason: "database-insert-failed",
           keys: allKeys,
@@ -373,6 +375,27 @@ const createPublicWorkRoute = async (
       "DATABASE_WRITE_FAILED",
       "The work metadata could not be saved.",
     );
+  }
+
+  try {
+    await writeAudit(env, {
+      operation: "submit_work",
+      workId: id,
+      actor: submission.fields.nickname,
+      result: "success",
+      request,
+      details: {
+        title: submission.fields.title,
+        website: submission.fields.website,
+        hasEmail: Boolean(submission.fields.email),
+        duration: submission.recording.duration,
+        canvasWidth: submission.recording.canvas.width,
+        canvasHeight: submission.recording.canvas.height,
+        events: submission.recording.events.length,
+      },
+    });
+  } catch {
+    // Logging must not break an accepted submission.
   }
 
   const row: WorkRow = {
@@ -550,7 +573,23 @@ export const handlePublicApi = async (
     if (!work) {
       return failure(404, "WORK_NOT_FOUND", "Work not found.");
     }
-    return success<WorkLikeResult>(await addWorkLike(env, id, ipHash), {
+    const { added, ...likeResult } = await addWorkLike(env, id, ipHash);
+    try {
+      await writeAudit(env, {
+        operation: "like_work",
+        workId: id,
+        actor: "visitor",
+        result: "success",
+        request,
+        details: {
+          added,
+          likeCount: likeResult.likeCount,
+        },
+      });
+    } catch {
+      // Logging must not break a like.
+    }
+    return success<WorkLikeResult>(likeResult, {
       headers: { "cache-control": "no-store" },
     });
   }

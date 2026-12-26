@@ -10,6 +10,7 @@ import {
   DEFAULT_ERASER_SIZE,
   DEFAULT_PEN_COLOR,
   DEFAULT_PEN_SIZE,
+  renderStrokeToContext,
 } from "../../packages/drawing-engine/src";
 import { createFakeCanvasFactory, FakeCanvas } from "../helpers/fake-canvas";
 
@@ -117,6 +118,75 @@ describe("DrawingEngine history and recording", () => {
       color: "#e4572e",
       size: 8,
     });
+  });
+
+  it("cancels a live stroke without leaving events behind", () => {
+    const visible = new FakeCanvas(800, 600, "visible");
+    const { factory } = createFakeCanvasFactory();
+    let now = 0;
+    const engine = new DrawingEngine({
+      canvas: visible,
+      canvasFactory: factory,
+      now: () => now,
+      createId: () => "live",
+    });
+    now = 10;
+    engine.beginStroke(
+      { x: 0.1, y: 0.1, pressure: 0.5 },
+      { tool: "pen", color: DEFAULT_PEN_COLOR, size: 3 },
+    );
+    now = 20;
+    engine.appendPoints([{ x: 0.2, y: 0.2, pressure: 0.5 }]);
+    engine.cancelStroke();
+    expect(engine.isDrawing).toBe(false);
+    expect(engine.getReplayState().cursor).toBe(0);
+    expect(engine.getRecording().events).toHaveLength(0);
+  });
+
+  it("varies stroke width only when stylus pressure changes", () => {
+    const uniform = new FakeCanvas(800, 600, "uniform");
+    renderStrokeToContext(
+      uniform.getContext("2d") as CanvasRenderingContext2D,
+      {
+        kind: "stroke",
+        id: "s1",
+        tool: "pen",
+        color: "#000000",
+        size: 4,
+        points: [
+          { x: 0.1, y: 0.1, time: 0, pressure: 0.5 },
+          { x: 0.2, y: 0.2, time: 5, pressure: 0.5 },
+          { x: 0.3, y: 0.3, time: 10, pressure: 0.5 },
+        ],
+      },
+      800,
+      600,
+    );
+    expect(
+      uniform.context.commands.filter(([name]) => name === "stroke"),
+    ).toHaveLength(1);
+
+    const pressure = new FakeCanvas(800, 600, "pressure");
+    renderStrokeToContext(
+      pressure.getContext("2d") as CanvasRenderingContext2D,
+      {
+        kind: "stroke",
+        id: "s2",
+        tool: "pen",
+        color: "#000000",
+        size: 4,
+        points: [
+          { x: 0.1, y: 0.1, time: 0, pressure: 0.2 },
+          { x: 0.2, y: 0.2, time: 5, pressure: 0.6 },
+          { x: 0.3, y: 0.3, time: 10, pressure: 0.9 },
+        ],
+      },
+      800,
+      600,
+    );
+    expect(
+      pressure.context.commands.filter(([name]) => name === "stroke").length,
+    ).toBeGreaterThan(1);
   });
 
   it("closes an unfinished live stroke when a draft is restored", () => {

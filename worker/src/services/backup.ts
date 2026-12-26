@@ -447,6 +447,7 @@ const validateSettings = (
 
   bool("submissionEnabled");
   bool("turnstileEnabled");
+  bool("standaloneSiteEnabled");
   num("submissionCooldownMs", 0, 3_600_000);
   num("maxRecordingBytes", 10_000, 4 * 1024 * 1024);
   num("maxImageBytes", 100_000, 5 * 1024 * 1024);

@@ -199,6 +199,16 @@ const messages = {
     "admin.filter.search": "Search nickname or message",
     "admin.filter.searchPlaceholder": "Enter keywords",
     "admin.filter.apply": "Filter",
+    "admin.filter.logOperation": "Action",
+    "admin.filter.logQuery": "Keyword (IP / browser / actor)",
+    "admin.filter.logQueryPlaceholder": "e.g. IP, browser or actor",
+    "admin.filter.logFrom": "From",
+    "admin.filter.logTo": "To",
+    "admin.log.export": "Export CSV",
+    "admin.log.exporting": "Exporting…",
+    "admin.log.exported": "Exported {count} log entries.",
+    "admin.log.exportedTruncated":
+      "Exported the first {count} log entries (export limit reached).",
     "admin.works.loading": "Loading works…",
     "admin.works.updating": "Updating work…",
     "admin.works.updated": "Work status updated.",
@@ -240,6 +250,9 @@ const messages = {
     "admin.settings.turnstile": "Enable Turnstile",
     "admin.settings.turnstileHelp":
       "Submissions must pass server-side Cloudflare Turnstile verification.",
+    "admin.settings.standaloneSite": "Standalone site pages",
+    "admin.settings.standaloneSiteHelp":
+      "Off by default: only embed views are served; the standalone home and gallery pages return 404. Docs, about and privacy stay reachable.",
     "admin.settings.cooldown": "Submission cooldown (seconds)",
     "admin.settings.pageSize": "Works per page",
     "admin.settings.recordingBytes": "Recording limit (bytes)",
@@ -304,6 +317,14 @@ const messages = {
     "admin.operation.view_email": "View email",
     "admin.operation.backup_export": "Export backup",
     "admin.operation.backup_import": "Import backup",
+    "admin.operation.submit_work": "Submit work",
+    "admin.operation.like_work": "Like work",
+    "admin.operation.admin_login": "Admin login",
+    "admin.operation.admin_logout": "Admin logout",
+    "admin.operation.admin_view": "Admin page view",
+    "admin.operation.logs_export": "Export logs",
+    "admin.log.ip": "IP",
+    "admin.log.browser": "Browser",
     "login.eyebrow": "ACCESS",
     "login.heading": "Admin access",
     "login.lead": "Enter the administrator username and password.",
@@ -330,7 +351,7 @@ const messages = {
       "Doodlebook uses a pnpm workspace. Local mode does not require Cloudflare; production can run on Cloudflare Workers, your own server, or a Docker platform.",
     "docs.installRequirementLabel": "Requirements",
     "docs.installRequirementBody":
-      "Node.js 24 or later and pnpm 11 or later are required.",
+      "Node.js 24 or later and pnpm 11 or later are required. Check with node -v and pnpm -v; without pnpm run corepack enable (or npm i -g pnpm@11).",
     "docs.installLocalHeading": "Run locally",
     "docs.installLocalBody":
       "Install dependencies and start the complete local application. The first run prepares local SQLite and filesystem-backed R2 automatically.",
@@ -341,9 +362,34 @@ const messages = {
     "docs.installAdminDefault": "Local default login",
     "docs.installProductionHeading": "Cloudflare Workers",
     "docs.installProductionBody":
-      "Create Cloudflare D1 and R2 resources, put their real IDs in wrangler.jsonc, apply database/schema.sql, and configure production secrets.",
+      "Follow these steps in order for the first deployment, running every command in the project root. Routine updates later only need step 8.",
+    "docs.cfStep1Heading":
+      "Step 1: Install dependencies and log in to Cloudflare",
+    "docs.cfStep1Body":
+      "login opens a browser to authorize your Cloudflare account. Register at dash.cloudflare.com first if needed, and make sure your domain is added to Cloudflare.",
+    "docs.cfStep2Heading": "Step 2: Create the D1 database and R2 bucket",
+    "docs.cfStep2Body":
+      "Run each command once. The d1 create output contains a database_id (UUID) used in the next step; the R2 bucket name is fixed to doodlebook.",
+    "docs.cfStep3Heading": "Step 3: Edit wrangler.jsonc",
+    "docs.cfStep3Body":
+      "Open wrangler.jsonc in the project root: replace both database_id placeholders (top level and env.production) 00000000-0000-4000-8000-000000000001 with the real ID from step 2, then change env.production routes[0].pattern and PUBLIC_APP_URL to your domain. The domain must already be on Cloudflare for the Custom Domain to bind automatically.",
+    "docs.cfStep4Heading": "Step 4: Initialize the database",
+    "docs.cfStep4Body":
+      "Create the tables first, then record the migration version. Both target the remote production database and only run once.",
+    "docs.cfStep5Heading": "Step 5: Generate and store secrets",
+    "docs.cfStep5Body":
+      "Generate the two values separately and never reuse them: ADMIN_PASSWORD is the admin login password and can be changed; EMAIL_ENCRYPTION_KEY encrypts submitted emails, must stay stable once submissions start, and should be backed up elsewhere. Paste the matching value when secret put prompts.",
+    "docs.cfStep6Heading": "Step 6: Deploy",
+    "docs.cfStep6Body":
+      "This command validates dependencies, builds the site, checks the config (placeholder D1 ID, HTTPS domain), then publishes the Worker and static pages to Cloudflare.",
+    "docs.cfStep7Heading": "Step 7: Verify after deploy",
+    "docs.cfStep7Body":
+      "Open https://your-domain/api/health and confirm status is ok (database, storage, configuration). Then open https://your-domain/admin/login with ADMIN_USERNAME from wrangler.jsonc (default admin) and the ADMIN_PASSWORD from step 5. Publish a test work with an email to confirm images, replay, and admin email viewing.",
+    "docs.cfStep8Heading": "Step 8: Later updates",
+    "docs.cfStep8Body":
+      "After code changes, run pnpm deploy:production again: it replaces the Worker and pages without touching database data, images, or secrets. Only when a release adds files under database/migrations does the database need an update: export a JSON backup in the admin panel, run migrations list to see pending migrations, run migrations apply if any are listed, then deploy.",
     "docs.installProductionSecrets":
-      "Production should set at least ADMIN_PASSWORD and EMAIL_ENCRYPTION_KEY. Add the Turnstile Site Key and Secret when verification is enabled, and never reuse the local default password.",
+      "Production must set ADMIN_PASSWORD and EMAIL_ENCRYPTION_KEY, never reuse the local default admin password. Add the Turnstile Site Key and Secret when verification is enabled.",
     "docs.deployOptionsHeading": "Production deployment options",
     "docs.deployPlatform": "Platform",
     "docs.deployMethod": "Deployment",
@@ -356,11 +402,16 @@ const messages = {
     "docs.deployDockerHeading": "Self-hosted Docker",
     "docs.deployDockerDescription":
       "Copy the server environment template, enter the HTTPS domain and secrets, and start Compose. Data stays in the dedicated doodlebook-data volume and never mixes with local or Cloudflare production data.",
+    "docs.deployDockerEnv":
+      "Edit .env.production and fill at least four values: PUBLIC_APP_URL (final HTTPS address), ADMIN_USERNAME, ADMIN_PASSWORD (openssl rand -base64 24), EMAIL_ENCRYPTION_KEY (openssl rand -base64 32). Do not keep sample values like replace-with-a-strong-password; see .env.server.example for the other options.",
     "docs.deployDockerProxy":
       "The container listens on 127.0.0.1:8787 by default. Provide HTTPS through Caddy, Nginx, or the cloud load balancer and set PUBLIC_APP_URL to the final public address.",
     "docs.deployNodeHeading": "Node.js + systemd",
     "docs.deployNodeDescription":
       "On a server with Node.js 24, run the production service with pnpm start:server. Set the domain, admin password, encryption key, and a dedicated DATA_DIR via environment variables, then run it under systemd behind an HTTPS reverse proxy.",
+    "docs.updateHeading": "Updating an existing deployment",
+    "docs.updateSelfHostedBody":
+      "For Docker or Node.js self-hosting: pull the new code, run pnpm install && pnpm build, then docker compose up -d --build (Docker) or restart the systemd service. SQLite migrations apply automatically on startup; data in the volume or DATA_DIR is untouched.",
     "docs.deploySecretsNote":
       "Whichever platform you choose, back up existing data first and keep EMAIL_ENCRYPTION_KEY safe. Historical encrypted emails cannot be decrypted after changing that key.",
     "docs.deployCredentialsHeading":
@@ -474,13 +525,21 @@ const messages = {
       "If this little site made you smile, feel free to buy me a coffee — or help feed the four-legged money pit at home. Every tip keeps me from delivering takeout for a living. Thanks a lot, and may your code never throw an error.",
     "about.sponsorHint": "Scan to tip, any amount is welcome",
     "about.sponsorAlt": "Tip QR code",
+    "about.versionHeading": "Version and changelog",
+    "about.versionLead":
+      "The version you are running and what changed recently. Each new release is recorded here.",
+    "about.versionCurrent": "Current version",
+    "footer.changelog": "Changelog",
+    "notice.updated": "Site updated to",
+    "notice.viewChangelog": "See what's new",
+    "notice.dismiss": "Got it",
     "privacy.eyebrow": "PRIVACY",
     "privacy.heading": "Privacy",
     "privacy.lead":
       "After publishing, the nickname, message, artwork, replay, and publication time are visible to all visitors.",
     "privacy.savedHeading": "What we store",
     "privacy.savedBody":
-      "The required email is encrypted at the application layer and never appears publicly or in drafts. Submission and like limits store only a temporary keyed IP hash, never the raw IP.",
+      "The required email is encrypted at the application layer and never appears publicly or in drafts. Submission and like limits store only a temporary keyed IP hash, never the raw IP. Submission, like and admin audit logs record the visitor IP address and browser User-Agent; they are visible only in the admin panel.",
     "privacy.anonymousHeading": "Anonymous drawing",
     "privacy.anonymousBody":
       "Doodlebook does not require registration. Coordinates and events stay in your browser while drawing and are uploaded only when you publish.",
@@ -744,6 +803,15 @@ const messages = {
     "admin.filter.search": "搜索昵称或留言",
     "admin.filter.searchPlaceholder": "输入关键词",
     "admin.filter.apply": "筛选",
+    "admin.filter.logOperation": "动作",
+    "admin.filter.logQuery": "关键词（IP / 浏览器 / 操作者）",
+    "admin.filter.logQueryPlaceholder": "例如 IP、浏览器或操作者",
+    "admin.filter.logFrom": "开始时间",
+    "admin.filter.logTo": "结束时间",
+    "admin.log.export": "导出 CSV",
+    "admin.log.exporting": "正在导出…",
+    "admin.log.exported": "已导出 {count} 条日志。",
+    "admin.log.exportedTruncated": "已导出前 {count} 条日志（超出导出上限）。",
     "admin.works.loading": "正在加载作品…",
     "admin.works.updating": "正在更新作品…",
     "admin.works.updated": "作品状态已更新。",
@@ -783,6 +851,9 @@ const messages = {
     "admin.settings.turnstile": "启用 Turnstile",
     "admin.settings.turnstileHelp":
       "提交时必须通过 Cloudflare Turnstile 服务端验证。",
+    "admin.settings.standaloneSite": "独立站点页面",
+    "admin.settings.standaloneSiteHelp":
+      "默认关闭：只提供嵌入视图，首页和作品广场返回 404；文档、关于、隐私页照常可看。",
     "admin.settings.cooldown": "投稿冷却（秒）",
     "admin.settings.pageSize": "每页作品数",
     "admin.settings.recordingBytes": "绘画记录上限（字节）",
@@ -843,6 +914,14 @@ const messages = {
     "admin.operation.view_email": "查看邮箱",
     "admin.operation.backup_export": "导出备份",
     "admin.operation.backup_import": "导入备份",
+    "admin.operation.submit_work": "提交作品",
+    "admin.operation.like_work": "点赞作品",
+    "admin.operation.admin_login": "管理员登录",
+    "admin.operation.admin_logout": "管理员退出",
+    "admin.operation.admin_view": "访问后台界面",
+    "admin.operation.logs_export": "导出日志",
+    "admin.log.ip": "IP",
+    "admin.log.browser": "浏览器",
     "login.eyebrow": "访问控制",
     "login.heading": "管理员入口",
     "login.lead": "请输入管理员用户名和密码。",
@@ -869,7 +948,7 @@ const messages = {
       "Doodlebook 使用 pnpm workspace。本地模式不依赖 Cloudflare；生产环境既可以部署到 Cloudflare Workers，也可以运行在自己的服务器或 Docker 平台。",
     "docs.installRequirementLabel": "运行要求",
     "docs.installRequirementBody":
-      "需要 Node.js 24 或更高版本，以及 pnpm 11 或更高版本。",
+      "需要 Node.js 24 或更高版本，以及 pnpm 11 或更高版本。用 node -v 和 pnpm -v 检查；没有 pnpm 时执行 corepack enable（或 npm i -g pnpm@11）。",
     "docs.installLocalHeading": "本地启动",
     "docs.installLocalBody":
       "安装依赖并运行完整本地应用。首次启动会自动准备本地 SQLite 与文件型 R2，无需额外数据库。",
@@ -880,9 +959,33 @@ const messages = {
     "docs.installAdminDefault": "本地默认账号",
     "docs.installProductionHeading": "Cloudflare Workers",
     "docs.installProductionBody":
-      "创建 Cloudflare D1 和 R2 资源后，把真实资源 ID 写入 wrangler.jsonc，执行 database/schema.sql，并配置生产密钥。",
+      "第一次部署按下面顺序执行，每条命令都在项目根目录运行；做完这一遍以后，日常更新只需要看第 8 步。",
+    "docs.cfStep1Heading": "第 1 步：安装依赖并登录 Cloudflare",
+    "docs.cfStep1Body":
+      "login 会打开浏览器授权你的 Cloudflare 账号；没有账号先在 dash.cloudflare.com 注册，并把域名接入 Cloudflare。",
+    "docs.cfStep2Heading": "第 2 步：创建 D1 数据库和 R2 存储",
+    "docs.cfStep2Body":
+      "两条命令各执行一次。d1 create 的输出里有一串 database_id（UUID），下一步要填进配置；R2 名称固定为 doodlebook。",
+    "docs.cfStep3Heading": "第 3 步：修改 wrangler.jsonc",
+    "docs.cfStep3Body":
+      "打开项目根目录的 wrangler.jsonc：把两处 database_id（顶层和 env.production 里）的占位值 00000000-0000-4000-8000-000000000001 换成第 2 步拿到的真实 ID；把 env.production 里的 routes[0].pattern 和 PUBLIC_APP_URL 改成你的域名。域名需要已经托管在 Cloudflare 上，Custom Domain 才会自动生效。",
+    "docs.cfStep4Heading": "第 4 步：初始化数据库",
+    "docs.cfStep4Body":
+      "先建表，再记录 migration 版本。两条都指向远程生产库，只需要做一次。",
+    "docs.cfStep5Heading": "第 5 步：生成并写入密钥",
+    "docs.cfStep5Body":
+      "两个密钥分别生成、不要混用：ADMIN_PASSWORD 是后台登录密码，可以改；EMAIL_ENCRYPTION_KEY 用来加密投稿邮箱，开始接收投稿后不要更换，另外找地方保存一份。secret put 出现提示时粘贴对应的值。",
+    "docs.cfStep6Heading": "第 6 步：部署上线",
+    "docs.cfStep6Body":
+      "这一条命令会自动检查依赖、构建页面、预检配置（占位 D1 ID、HTTPS 域名是否填对），再把 Worker 和静态页面发布到 Cloudflare。",
+    "docs.cfStep7Heading": "第 7 步：部署后验证",
+    "docs.cfStep7Body":
+      "打开 https://你的域名/api/health，看到 status 为 ok 说明数据库、存储、配置都正常；再打开 https://你的域名/admin/login，用户名是 wrangler.jsonc 里的 ADMIN_USERNAME（默认 admin），密码是第 5 步设置的 ADMIN_PASSWORD。登录后发布一条带邮箱的测试作品，确认图片、回放和后台「查看邮箱」正常。",
+    "docs.cfStep8Heading": "第 8 步：后续更新",
+    "docs.cfStep8Body":
+      "改代码后重新执行 pnpm deploy:production 就会替换 Worker 和页面，不会动数据库数据、图片和密钥。只有新版本增加了 database/migrations 文件时才需要更新数据库：先在后台「数据备份」导出一份 JSON，再执行 migrations list 查看待执行的迁移，有输出就执行 migrations apply，最后再部署。",
     "docs.installProductionSecrets":
-      "生产环境至少应设置 ADMIN_PASSWORD 和 EMAIL_ENCRYPTION_KEY；启用 Turnstile 时再配置它的 Site Key 与 Secret，不要沿用本地默认密码。",
+      "生产环境至少要设置 ADMIN_PASSWORD 和 EMAIL_ENCRYPTION_KEY，不要使用本地默认密码 admin；启用 Turnstile 时再配置它的 Site Key 与 Secret。",
     "docs.deployOptionsHeading": "生产部署方案",
     "docs.deployPlatform": "平台",
     "docs.deployMethod": "部署方式",
@@ -894,11 +997,16 @@ const messages = {
     "docs.deployDockerHeading": "Docker 自托管",
     "docs.deployDockerDescription":
       "复制服务器环境变量模板，填写 HTTPS 域名和密钥，再启动 Compose。数据会保存在独立命名卷 doodlebook-data 中，与本地和 Cloudflare 生产数据互不影响。",
+    "docs.deployDockerEnv":
+      "编辑 .env.production 时至少填写这四项：PUBLIC_APP_URL（最终 HTTPS 地址）、ADMIN_USERNAME、ADMIN_PASSWORD（openssl rand -base64 24 生成）、EMAIL_ENCRYPTION_KEY（openssl rand -base64 32 生成）；不能保留 replace-with-a-strong-password 之类的示例值。其他选项见项目根目录的 .env.server.example 注释。",
     "docs.deployDockerProxy":
       "容器默认监听 127.0.0.1:8787，请用 Caddy、Nginx 或云平台负载均衡提供 HTTPS，并把 PUBLIC_APP_URL 设置为最终外网地址。",
     "docs.deployNodeHeading": "Node.js + systemd",
     "docs.deployNodeDescription":
       "服务器已安装 Node.js 24 时，可以使用 pnpm start:server 直接运行生产服务。通过环境变量设置域名、管理员密码、加密密钥和独立的 DATA_DIR，再用 systemd 托管并放在 HTTPS 反向代理后面。",
+    "docs.updateHeading": "更新已有部署",
+    "docs.updateSelfHostedBody":
+      "Docker 或 Node.js 自托管更新：拉取新代码后执行 pnpm install && pnpm build；Docker 再执行 docker compose up -d --build，systemd 则重启服务。SQLite migration 会在服务启动时自动执行，数据在数据卷或 DATA_DIR 里不受影响。",
     "docs.deploySecretsNote":
       "无论选择哪种平台，都请先备份原有数据，并把 EMAIL_ENCRYPTION_KEY 保存到安全位置；更换该密钥后历史邮箱密文将无法解密。",
     "docs.deployCredentialsHeading": "管理员凭据与邮箱加密密钥",
@@ -1006,13 +1114,21 @@ const messages = {
       "如果这个小站点让你觉得有趣，欢迎请我喝杯咖啡，或者给我家那位四脚吞金兽续点口粮。你的每一分打赏，都在阻止我转行去送外卖。大恩不言谢，祝你代码永无报错，摸鱼不被抓包！",
     "about.sponsorHint": "扫码赞赏，金额随意",
     "about.sponsorAlt": "赞赏码",
+    "about.versionHeading": "版本与更新记录",
+    "about.versionLead":
+      "当前运行的版本和主要更新内容。每次发布新版本会在这里补充记录。",
+    "about.versionCurrent": "当前版本",
+    "footer.changelog": "更新记录",
+    "notice.updated": "站点已更新到",
+    "notice.viewChangelog": "查看更新内容",
+    "notice.dismiss": "知道了",
     "privacy.eyebrow": "隐私",
     "privacy.heading": "隐私说明",
     "privacy.lead":
       "发布后，昵称、留言、作品图片、绘画回放和发布时间会对所有访客可见。",
     "privacy.savedHeading": "我们保存什么",
     "privacy.savedBody":
-      "邮箱以应用层加密形式存储，不会公开或进入草稿。投稿与点赞限流只保存临时的密钥哈希 IP，不保存原始 IP。",
+      "邮箱以应用层加密形式存储，不会公开或进入草稿。投稿与点赞限流只保存临时的密钥哈希 IP；投稿、点赞和管理后台的审计日志会记录访客 IP 地址与浏览器 User-Agent，仅在后台可见。",
     "privacy.anonymousHeading": "匿名创作",
     "privacy.anonymousBody":
       "Doodlebook 不要求注册。绘画过程中，坐标与事件只保存在当前浏览器；只有在提交作品时才上传到服务器。",
@@ -1267,6 +1383,15 @@ const messages = {
     "admin.filter.search": "搜尋暱稱或留言",
     "admin.filter.searchPlaceholder": "輸入關鍵字",
     "admin.filter.apply": "篩選",
+    "admin.filter.logOperation": "動作",
+    "admin.filter.logQuery": "關鍵字（IP / 瀏覽器 / 操作者）",
+    "admin.filter.logQueryPlaceholder": "例如 IP、瀏覽器或操作者",
+    "admin.filter.logFrom": "開始時間",
+    "admin.filter.logTo": "結束時間",
+    "admin.log.export": "匯出 CSV",
+    "admin.log.exporting": "正在匯出…",
+    "admin.log.exported": "已匯出 {count} 筆日誌。",
+    "admin.log.exportedTruncated": "已匯出前 {count} 筆日誌（超出匯出上限）。",
     "admin.works.loading": "正在載入作品…",
     "admin.works.updating": "正在更新作品…",
     "admin.works.updated": "作品狀態已更新。",
@@ -1306,6 +1431,9 @@ const messages = {
     "admin.settings.turnstile": "啟用 Turnstile",
     "admin.settings.turnstileHelp":
       "提交時必須通過 Cloudflare Turnstile 伺服器端驗證。",
+    "admin.settings.standaloneSite": "獨立站點頁面",
+    "admin.settings.standaloneSiteHelp":
+      "預設關閉：只提供嵌入檢視，首頁和作品廣場返回 404；文件、關於、隱私頁照常可看。",
     "admin.settings.cooldown": "投稿冷卻（秒）",
     "admin.settings.pageSize": "每頁作品數",
     "admin.settings.recordingBytes": "繪畫紀錄上限（位元組）",
@@ -1366,6 +1494,14 @@ const messages = {
     "admin.operation.view_email": "檢視郵箱",
     "admin.operation.backup_export": "匯出備份",
     "admin.operation.backup_import": "匯入備份",
+    "admin.operation.submit_work": "提交作品",
+    "admin.operation.like_work": "按讚作品",
+    "admin.operation.admin_login": "管理員登入",
+    "admin.operation.admin_logout": "管理員登出",
+    "admin.operation.admin_view": "瀏覽後台介面",
+    "admin.operation.logs_export": "匯出日誌",
+    "admin.log.ip": "IP",
+    "admin.log.browser": "瀏覽器",
     "login.eyebrow": "存取控制",
     "login.heading": "管理員入口",
     "login.lead": "請輸入管理員使用者名稱和密碼。",
@@ -1392,7 +1528,7 @@ const messages = {
       "Doodlebook 使用 pnpm workspace。本機模式不依賴 Cloudflare；正式環境既可部署到 Cloudflare Workers，也可執行在自己的伺服器或 Docker 平台。",
     "docs.installRequirementLabel": "執行需求",
     "docs.installRequirementBody":
-      "需要 Node.js 24 或更新版本，以及 pnpm 11 或更新版本。",
+      "需要 Node.js 24 或更新版本，以及 pnpm 11 或更新版本。用 node -v 和 pnpm -v 檢查；沒有 pnpm 時執行 corepack enable（或 npm i -g pnpm@11）。",
     "docs.installLocalHeading": "本機啟動",
     "docs.installLocalBody":
       "安裝相依套件並啟動完整本機應用程式。首次啟動會自動準備本機 SQLite 與檔案型 R2，無需額外資料庫。",
@@ -1403,9 +1539,33 @@ const messages = {
     "docs.installAdminDefault": "本機預設帳號",
     "docs.installProductionHeading": "Cloudflare Workers",
     "docs.installProductionBody":
-      "建立 Cloudflare D1 和 R2 資源後，將實際資源 ID 寫入 wrangler.jsonc，執行 database/schema.sql，並設定正式環境密鑰。",
+      "第一次部署依序執行下列步驟，每條命令都在專案根目錄執行；完成後，日常更新只需要看第 8 步。",
+    "docs.cfStep1Heading": "第 1 步：安裝相依套件並登入 Cloudflare",
+    "docs.cfStep1Body":
+      "login 會開啟瀏覽器授權你的 Cloudflare 帳號；沒有帳號先到 dash.cloudflare.com 註冊，並把網域接入 Cloudflare。",
+    "docs.cfStep2Heading": "第 2 步：建立 D1 資料庫和 R2 儲存",
+    "docs.cfStep2Body":
+      "兩條命令各執行一次。d1 create 的輸出裡有一串 database_id（UUID），下一步要填進設定；R2 名稱固定為 doodlebook。",
+    "docs.cfStep3Heading": "第 3 步：修改 wrangler.jsonc",
+    "docs.cfStep3Body":
+      "開啟專案根目錄的 wrangler.jsonc：把兩處 database_id（頂層和 env.production 裡）的佔位值 00000000-0000-4000-8000-000000000001 換成第 2 步拿到的真實 ID；把 env.production 裡的 routes[0].pattern 和 PUBLIC_APP_URL 改成你的網域。網域需要已經託管在 Cloudflare 上，Custom Domain 才會自動生效。",
+    "docs.cfStep4Heading": "第 4 步：初始化資料庫",
+    "docs.cfStep4Body":
+      "先建表，再記錄 migration 版本。兩條都指向遠端正式資料庫，只需要做一次。",
+    "docs.cfStep5Heading": "第 5 步：產生並寫入密鑰",
+    "docs.cfStep5Body":
+      "兩個密鑰分別產生、不要混用：ADMIN_PASSWORD 是後台登入密碼，可以改；EMAIL_ENCRYPTION_KEY 用來加密投稿電子郵件，開始接收投稿後不要更換，另外找地方保存一份。secret put 出現提示時貼上對應的值。",
+    "docs.cfStep6Heading": "第 6 步：部署上線",
+    "docs.cfStep6Body":
+      "這一條命令會自動檢查相依套件、建置頁面、預檢設定（佔位 D1 ID、HTTPS 網域是否填對），再把 Worker 和靜態頁面發佈到 Cloudflare。",
+    "docs.cfStep7Heading": "第 7 步：部署後驗證",
+    "docs.cfStep7Body":
+      "開啟 https://你的網域/api/health，看到 status 為 ok 表示資料庫、儲存、設定都正常；再開啟 https://你的網域/admin/login，使用者名稱是 wrangler.jsonc 裡的 ADMIN_USERNAME（預設 admin），密碼是第 5 步設定的 ADMIN_PASSWORD。登入後發佈一條帶電子郵件的測試作品，確認圖片、回放和後台「檢視郵箱」正常。",
+    "docs.cfStep8Heading": "第 8 步：後續更新",
+    "docs.cfStep8Body":
+      "改程式碼後重新執行 pnpm deploy:production 就會替換 Worker 和頁面，不會動資料庫資料、圖片和密鑰。只有新版本增加了 database/migrations 檔案時才需要更新資料庫：先在後台「資料備份」匯出一份 JSON，再執行 migrations list 查看待執行的遷移，有輸出就執行 migrations apply，最後再部署。",
     "docs.installProductionSecrets":
-      "正式環境至少應設定 ADMIN_PASSWORD 和 EMAIL_ENCRYPTION_KEY；啟用 Turnstile 時再設定其 Site Key 與 Secret，不要沿用本機預設密碼。",
+      "正式環境至少要設定 ADMIN_PASSWORD 和 EMAIL_ENCRYPTION_KEY，不要使用本機預設密碼 admin；啟用 Turnstile 時再設定它的 Site Key 與 Secret。",
     "docs.deployOptionsHeading": "正式部署方案",
     "docs.deployPlatform": "平台",
     "docs.deployMethod": "部署方式",
@@ -1417,11 +1577,16 @@ const messages = {
     "docs.deployDockerHeading": "Docker 自架",
     "docs.deployDockerDescription":
       "複製伺服器環境變數範本，填寫 HTTPS 網域和密鑰，再啟動 Compose。資料會儲存在獨立命名卷 doodlebook-data 中，與本機和 Cloudflare 正式資料互不影響。",
+    "docs.deployDockerEnv":
+      "編輯 .env.production 時至少填寫這四項：PUBLIC_APP_URL（最終 HTTPS 網址）、ADMIN_USERNAME、ADMIN_PASSWORD（openssl rand -base64 24 產生）、EMAIL_ENCRYPTION_KEY（openssl rand -base64 32 產生）；不能保留 replace-with-a-strong-password 之類的範例值。其他選項見專案根目錄的 .env.server.example 註解。",
     "docs.deployDockerProxy":
       "容器預設監聽 127.0.0.1:8787，請以 Caddy、Nginx 或雲平台負載平衡器提供 HTTPS，並將 PUBLIC_APP_URL 設為最終對外網址。",
     "docs.deployNodeHeading": "Node.js + systemd",
     "docs.deployNodeDescription":
       "伺服器已安裝 Node.js 24 時，可使用 pnpm start:server 直接執行正式服務。透過環境變數設定網域、管理員密碼、加密密鑰和獨立的 DATA_DIR，再以 systemd 託管並放在 HTTPS 反向代理後方。",
+    "docs.updateHeading": "更新現有部署",
+    "docs.updateSelfHostedBody":
+      "Docker 或 Node.js 自架更新：拉取新程式碼後執行 pnpm install && pnpm build；Docker 再執行 docker compose up -d --build，systemd 則重新啟動服務。SQLite migration 會在服務啟動時自動執行，資料在資料卷或 DATA_DIR 裡不受影響。",
     "docs.deploySecretsNote":
       "無論選擇哪個平台，都請先備份原有資料，並將 EMAIL_ENCRYPTION_KEY 保存到安全位置；更換該密鑰後歷史電子郵件密文將無法解密。",
     "docs.deployCredentialsHeading": "管理員憑證與電子郵件加密密鑰",
@@ -1529,13 +1694,21 @@ const messages = {
       "如果這個小站點讓你覺得有趣，歡迎請我喝杯咖啡，或者給我家那位四腳吞金獸續點口糧。你的每一分贊助，都在阻止我轉行去送外賣。大恩不言謝，祝你程式碼永無錯誤，摸魚不被抓包！",
     "about.sponsorHint": "掃碼贊助，金額隨意",
     "about.sponsorAlt": "贊助碼",
+    "about.versionHeading": "版本與更新紀錄",
+    "about.versionLead":
+      "目前執行的版本與主要更新內容。每次發佈新版本會在這裡補充紀錄。",
+    "about.versionCurrent": "目前版本",
+    "footer.changelog": "更新紀錄",
+    "notice.updated": "網站已更新至",
+    "notice.viewChangelog": "查看更新內容",
+    "notice.dismiss": "知道了",
     "privacy.eyebrow": "隱私",
     "privacy.heading": "隱私說明",
     "privacy.lead":
       "發布後，暱稱、留言、作品圖片、繪畫回放和發布時間會對所有訪客可見。",
     "privacy.savedHeading": "我們儲存什麼",
     "privacy.savedBody":
-      "電子郵件以應用層加密形式保存，不會公開或進入草稿。投稿與按讚限流只保存暫時的密鑰雜湊 IP，不保存原始 IP。",
+      "電子郵件以應用層加密形式保存，不會公開或進入草稿。投稿與按讚限流只保存暫時的密鑰雜湊 IP；投稿、按讚和管理後台的審計日誌會記錄訪客 IP 位址與瀏覽器 User-Agent，僅在後台可見。",
     "privacy.anonymousHeading": "匿名創作",
     "privacy.anonymousBody":
       "Doodlebook 不要求註冊。繪畫過程中，座標與事件只儲存在目前瀏覽器；只有在提交作品時才上傳到伺服器。",

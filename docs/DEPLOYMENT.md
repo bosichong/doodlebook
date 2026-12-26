@@ -23,16 +23,72 @@ Doodlebook 支持多种正式生产方式，它们使用同一份 Worker 请求�
 - 一个 Turnstile Site
 - 自定义域：`draw.suiyan.cc`
 
-### Cloudflare 完整部署顺序
+### Cloudflare 首次部署（照顺序执行）
 
-1. 登录 Wrangler，创建 D1 与 R2。
-2. 替换 `wrangler.jsonc` 中两处 D1 真实 ID。
-3. 修改 production 自定义域与 `PUBLIC_APP_URL`。
-4. 执行生产 D1 建库，再应用 migrations。
-5. 生成并设置 `EMAIL_ENCRYPTION_KEY`、`ADMIN_PASSWORD`。
-6. 按需配置 Turnstile 与 `TURNSTILE_SITE_KEY`。
-7. 执行检查并部署。
-8. 使用管理员账号登录，发布含邮箱的作品验证加密与后台解密。
+以下命令都在项目根目录运行；`--env production` 指向生产资源，和本地数据互不影响。
+
+1. 安装依赖并登录 Cloudflare（会打开浏览器授权，没有账号先注册并把域名接入 CF）：
+
+   ```bash
+   pnpm install
+   pnpm dlx wrangler@4.34.0 login
+   ```
+
+2. 创建 D1 与 R2（各一次），记下 `d1 create` 输出里的 `database_id`（UUID）：
+
+   ```bash
+   pnpm dlx wrangler@4.34.0 d1 create doodlebook
+   pnpm dlx wrangler@4.34.0 r2 bucket create doodlebook
+   ```
+
+3. 编辑 `wrangler.jsonc`：把顶层和 `env.production` 两处 `database_id` 的占位值
+   `00000000-0000-4000-8000-000000000001` 换成真实 ID；把 `env.production.routes[0].pattern`
+   和 `PUBLIC_APP_URL` 改成你的域名（域名需已托管在 Cloudflare，Custom Domain 才会自动生效）。
+
+4. 初始化生产 D1：先建表，再记录 migration 版本（只做一次）：
+
+   ```bash
+   pnpm dlx wrangler@4.34.0 d1 execute doodlebook --remote --env production --file=database/schema.sql
+   pnpm dlx wrangler@4.34.0 d1 migrations apply doodlebook --remote --env production
+   ```
+
+5. 生成并写入密钥（两个值分别生成、不要混用；`EMAIL_ENCRYPTION_KEY` 开始收稿后不要换）：
+
+   ```bash
+   openssl rand -base64 24   # ADMIN_PASSWORD
+   openssl rand -base64 32   # EMAIL_ENCRYPTION_KEY
+   pnpm dlx wrangler@4.34.0 secret put ADMIN_PASSWORD --env production
+   pnpm dlx wrangler@4.34.0 secret put EMAIL_ENCRYPTION_KEY --env production
+   ```
+
+6. 部署（自动构建 + 预检 + 发布 Worker 与静态页面）：
+
+   ```bash
+   pnpm deploy:production
+   ```
+
+7. 验证：`https://你的域名/api/health` 返回 `"status":"ok"`；打开 `/admin/login`
+   用 `ADMIN_USERNAME`（默认 admin）和第 5 步的密码登录，发布一条带邮箱的测试作品，
+   确认图片、回放、后台「查看邮箱」正常。
+
+8. 按需配置 Turnstile（创建 Site → Site Key 写入 `wrangler.jsonc` → Secret → 后台启用）。
+
+### 后续更新
+
+- 只改代码/页面：`pnpm deploy:production`。整包替换 Worker 与静态资源，不动 D1 数据、
+  R2 对象和 Secrets。
+- 新版本若新增了 `database/migrations/*.sql`：先在后台「数据备份」导出 JSON，然后
+  `d1 migrations list` 查看待执行项，有则 `d1 migrations apply --remote --env production`，
+  最后再部署：
+
+  ```bash
+  pnpm dlx wrangler@4.34.0 d1 migrations list doodlebook --remote --env production
+  pnpm dlx wrangler@4.34.0 d1 migrations apply doodlebook --remote --env production
+  pnpm deploy:production
+  ```
+
+- 修改管理员密码只需 `secret put ADMIN_PASSWORD --env production` 后重新部署；
+  修改用户名改 `wrangler.jsonc` 的 `ADMIN_USERNAME` 后重新部署。
 
 本地环境与生产环境是两套独立数据：
 

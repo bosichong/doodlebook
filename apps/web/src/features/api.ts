@@ -207,18 +207,96 @@ export const updateAdminSettings = (
     body: JSON.stringify(settings),
   });
 
+export interface AdminLogFilter {
+  query?: string;
+  operation?: string;
+  from?: number | null;
+  to?: number | null;
+}
+
+const adminLogFilterParams = (filter: AdminLogFilter): URLSearchParams => {
+  const params = new URLSearchParams();
+  if (filter.operation && filter.operation !== "all") {
+    params.set("operation", filter.operation);
+  }
+  if (filter.query?.trim()) {
+    params.set("q", filter.query.trim());
+  }
+  if (typeof filter.from === "number" && Number.isFinite(filter.from)) {
+    params.set("from", String(filter.from));
+  }
+  if (typeof filter.to === "number" && Number.isFinite(filter.to)) {
+    params.set("to", String(filter.to));
+  }
+  return params;
+};
+
 export const fetchAdminLogs = (
   before: number | null,
+  filter: AdminLogFilter = {},
 ): Promise<{
   items: AuditLogEntry[];
   nextBefore: number | null;
 }> => {
-  const params = new URLSearchParams({ limit: "50" });
+  const params = adminLogFilterParams(filter);
+  params.set("limit", "50");
   if (before) {
     params.set("before", String(before));
   }
   return request(`/api/admin/logs?${params.toString()}`);
 };
+
+export const exportAdminLogs = async (
+  filter: AdminLogFilter = {},
+): Promise<{
+  blob: Blob;
+  filename: string;
+  count: number;
+  truncated: boolean;
+}> => {
+  const params = adminLogFilterParams(filter).toString();
+  const response = await fetch(
+    `/api/admin/logs/export${params ? `?${params}` : ""}`,
+    { credentials: "same-origin" },
+  );
+  if (!response.ok) {
+    let payload: ApiResponse<never> | null = null;
+    try {
+      payload = (await response.json()) as ApiResponse<never>;
+    } catch {
+      payload = null;
+    }
+    if (payload && !payload.ok) {
+      throw new ApiError(
+        response.status,
+        payload.error.code,
+        payload.error.message,
+        payload.error.details,
+      );
+    }
+    throw new ApiError(response.status, "UNKNOWN_ERROR", "The request failed.");
+  }
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const filename =
+    /filename="([^"]+)"/u.exec(disposition)?.[1] ?? "doodlebook-logs.csv";
+  return {
+    blob,
+    filename,
+    count: Number(response.headers.get("x-log-count") ?? 0),
+    truncated: response.headers.get("x-log-truncated") === "true",
+  };
+};
+
+export const logAdminView = (
+  page: string,
+  tab: string | null,
+): Promise<{ logged: boolean }> =>
+  request("/api/admin/view", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ page, tab }),
+  });
 
 export const retryAdminCleanup = (): Promise<{
   retried: number;

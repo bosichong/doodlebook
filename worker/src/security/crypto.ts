@@ -135,16 +135,24 @@ const visitorDigest = async (request: Request): Promise<string> => {
   return toBase64Url(new Uint8Array(digest));
 };
 
-export const hashRequestIp = async (
-  request: Request,
-  env: Env,
-): Promise<string> => {
+export const getClientIp = (request: Request): string => {
   const forwarded = request.headers
     .get("x-forwarded-for")
     ?.split(",", 1)[0]
     ?.trim();
-  const ip =
-    request.headers.get("cf-connecting-ip")?.trim() || forwarded || "local";
+  return (
+    request.headers.get("cf-connecting-ip")?.trim() || forwarded || "local"
+  );
+};
+
+export const getUserAgent = (request: Request): string =>
+  request.headers.get("user-agent")?.trim().slice(0, 400) || "unknown";
+
+export const hashRequestIp = async (
+  request: Request,
+  env: Env,
+): Promise<string> => {
+  const ip = getClientIp(request);
   const key = await getHmacKey(env);
   const signature = await crypto.subtle.sign(
     "HMAC",

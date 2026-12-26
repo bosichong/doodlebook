@@ -251,13 +251,37 @@ Turnstile 但当前环境没有 Site Key/Secret 时返回 `400 TURNSTILE_UNCONFI
 `https://*.example.com` 子域通配写法；`*` 允许任意网站嵌入，空字符串仅允许本站嵌入。
 它直接控制 `/embed` 响应的 CSP `frame-ancestors`。
 `accentColor` / `borderColor` 为 6 位十六进制色值（如 `#557694`），用于单一通用主题的主色与边线色。
+`standaloneSiteEnabled` 默认 `false`：关闭时独立应用页面（`/`、`/gallery`）返回 404，
+项目只通过 `/embed?mode=…` 嵌入视图、`/works/:id`、`/admin`、API 与媒体访问；`/docs`、`/about`、`/privacy` 照常可看。开启后恢复完整站点。
 首页和作品广场文案字段支持自定义覆盖；后台表单会预填当前生效的默认文案，更新时文案字段不能为空。
 `pageCopy` 使用注册文 key 到字符串的映射；未知 key 和空字符串都会被拒绝。
 
 ### `GET /api/admin/logs`
 
-参数：`limit`（1–100，默认 50）、`before`。按日志 ID 倒序；只有存在下一页时才返回
-`nextBefore`。
+参数：
+
+- `limit`（1–100，默认 50）、`before`：按日志 ID 倒序分页，只有存在下一页时才返回 `nextBefore`。
+- `operation`：按动作精确过滤（如 `like_work`、`submit_work`、`admin_login`；`all` 或不传为全部）。
+- `q`：模糊搜索（不区分大小写，最长 200 字符），匹配 `operation`、`actor`、`work_id` 和
+  `details` JSON 文本（因此可搜 IP、浏览器 User-Agent、昵称等）。
+- `from` / `to`：毫秒时间戳，过滤 `created_at` 区间（含端点）；非法值返回 `400 INVALID_TIME_RANGE`。
+
+每条日志的 `details` 含 `ip`、`userAgent`，管理操作另含 `changes`（参数修改前后值）或
+`page` / `tab`（访问的后台界面）。
+
+### `GET /api/admin/logs/export`
+
+参数同 `GET /api/admin/logs` 的过滤项（`operation`、`q`、`from`、`to`），按日志 ID 升序导出
+最多 10000 条为 CSV（`text/csv; charset=utf-8`，带 BOM，方便 Excel 打开），列：
+`id, created_at_ms, time_iso, operation, result, actor, work_id, ip, user_agent, details`。
+响应头 `x-log-count` 为条数、`x-log-truncated` 为是否超出上限；文件名
+`doodlebook-logs-<UTC时间>.csv`。导出动作本身会写一条 `logs_export` 审计日志。
+
+### `POST /api/admin/view`
+
+记录管理员访问后台界面：JSON 体 `{ "page": "/admin", "tab": "logs" }`（`page` 必填，
+最长 120；`tab` 可选，最长 60）。写入一条 `admin_view` 审计日志，附带请求 IP 与
+User-Agent。
 
 ### `POST /api/admin/cleanup/retry`
 

@@ -1288,6 +1288,53 @@ describe("Worker API integration", () => {
     expect(missing.status).toBe(404);
   });
 
+  it("hides standalone pages until standaloneSiteEnabled is turned on", async () => {
+    const { env } = createTestWorkerContext();
+    const home = await worker.fetch(new Request("https://draw.example/"), env);
+    expect(home.status).toBe(404);
+    const gallery = await worker.fetch(
+      new Request("https://draw.example/gallery"),
+      env,
+    );
+    expect(gallery.status).toBe(404);
+    const embed = await worker.fetch(
+      new Request("https://draw.example/embed?mode=full"),
+      env,
+    );
+    expect(embed.status).toBe(200);
+    const aboutBefore = await worker.fetch(
+      new Request("https://draw.example/about"),
+      env,
+    );
+    expect(aboutBefore.status).toBe(200);
+
+    const patch = await worker.fetch(
+      new Request("https://draw.example/api/admin/settings", {
+        method: "PATCH",
+        headers: {
+          "x-dev-admin-email": "admin@example.com",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ standaloneSiteEnabled: true }),
+      }),
+      env,
+    );
+    expect(patch.status).toBe(200);
+    const saved = await parseSuccess<SystemSettings>(patch);
+    expect(saved.standaloneSiteEnabled).toBe(true);
+
+    const homeAfter = await worker.fetch(
+      new Request("https://draw.example/"),
+      env,
+    );
+    expect(homeAfter.status).toBe(200);
+    const aboutAfter = await worker.fetch(
+      new Request("https://draw.example/about"),
+      env,
+    );
+    expect(aboutAfter.status).toBe(200);
+  });
+
   it("exports and re-imports works, media, likes and settings", async () => {
     const source = createTestWorkerContext();
     const { work } = await parseSuccess<{ work: PublicWork }>(
@@ -1644,5 +1691,253 @@ describe("Worker API integration", () => {
       ),
     );
     expect(detail.likeCount).toBe(10_050);
+  });
+
+  it("records visitor IP, browser and admin change details in audit logs", async () => {
+    const { env, d1 } = createTestWorkerContext();
+    const { work } = await parseSuccess<{ work: PublicWork }>(
+      await worker.fetch(createWorkRequest(), env),
+    );
+    const like = await worker.fetch(
+      new Request(`https://draw.example/api/works/${work.id}/likes`, {
+        method: "POST",
+        headers: {
+          "cf-connecting-ip": "198.51.100.7",
+          "user-agent": "Like browser",
+        },
+      }),
+      env,
+    );
+    expect(like.status).toBe(200);
+
+    const adminHeaders = {
+      "x-dev-admin-email": "admin@example.com",
+      "content-type": "application/json",
+      "cf-connecting-ip": "192.0.2.50",
+      "user-agent": "Admin browser",
+    };
+    const settings = await worker.fetch(
+      new Request("https://draw.example/api/admin/settings", {
+        method: "PATCH",
+        headers: adminHeaders,
+        body: JSON.stringify({ accentColor: "#112233" }),
+      }),
+      env,
+    );
+    expect(settings.status).toBe(200);
+
+    const view = await worker.fetch(
+      new Request("https://draw.example/api/admin/view", {
+        method: "POST",
+        headers: adminHeaders,
+        body: JSON.stringify({ page: "/admin", tab: "logs" }),
+      }),
+      env,
+    );
+    expect(view.status).toBe(200);
+
+    const rows = d1.sqlite
+      .prepare("SELECT operation, details FROM audit_logs ORDER BY id")
+      .all() as Array<{ operation: string; details: string | null }>;
+    const detailsFor = (operation: string): Array<Record<string, unknown>> =>
+      rows
+        .filter((row) => row.operation === operation)
+        .map(
+          (row) => JSON.parse(row.details ?? "{}") as Record<string, unknown>,
+        );
+
+    const submit = detailsFor("submit_work")[0];
+    expect(submit?.ip).toBe("203.0.113.10");
+    expect(submit?.userAgent).toBe("Doodlebook test browser");
+    expect(submit?.hasEmail).toBe(true);
+
+    const likeLog = detailsFor("like_work")[0];
+    expect(likeLog?.ip).toBe("198.51.100.7");
+    expect(likeLog?.userAgent).toBe("Like browser");
+    expect(likeLog?.added).toBe(true);
+
+    const settingsLog = detailsFor("update_settings")[0];
+    expect(settingsLog?.ip).toBe("192.0.2.50");
+    expect(settingsLog?.userAgent).toBe("Admin browser");
+    expect(settingsLog?.changes).toEqual({
+      accentColor: { from: "#557694", to: "#112233" },
+    });
+
+    const viewLog = detailsFor("admin_view")[0];
+    expect(viewLog?.page).toBe("/admin");
+    expect(viewLog?.tab).toBe("logs");
+    expect(viewLog?.ip).toBe("192.0.2.50");
+
+    const auth = createTestWorkerContext({
+      ENVIRONMENT: "production",
+      ALLOW_DEV_ADMIN: "false",
+      ADMIN_USERNAME: "owner",
+      ADMIN_PASSWORD: "correct-horse-battery-staple",
+    });
+    const failedLogin = await worker.fetch(
+      new Request("https://draw.example/api/admin/login", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "cf-connecting-ip": "203.0.113.55",
+          "user-agent": "Login browser",
+        },
+        body: JSON.stringify({ username: "owner", password: "wrong" }),
+      }),
+      auth.env,
+    );
+    expect(failedLogin.status).toBe(401);
+    const login = await worker.fetch(
+      new Request("https://draw.example/api/admin/login", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "cf-connecting-ip": "203.0.113.55",
+          "user-agent": "Login browser",
+        },
+        body: JSON.stringify({
+          username: "owner",
+          password: "correct-horse-battery-staple",
+        }),
+      }),
+      auth.env,
+    );
+    expect(login.status).toBe(200);
+    const cookie = login.headers.get("set-cookie")?.split(";", 1)[0] ?? "";
+    const logout = await worker.fetch(
+      new Request("https://draw.example/api/admin/logout", {
+        method: "POST",
+        headers: { cookie, "cf-connecting-ip": "203.0.113.55" },
+      }),
+      auth.env,
+    );
+    expect(logout.status).toBe(200);
+
+    const authRows = auth.d1.sqlite
+      .prepare("SELECT operation, result, details FROM audit_logs ORDER BY id")
+      .all() as Array<{
+      operation: string;
+      result: string;
+      details: string | null;
+    }>;
+    const loginRows = authRows.filter((row) => row.operation === "admin_login");
+    expect(loginRows.map((row) => row.result)).toEqual(["failed", "success"]);
+    expect(JSON.parse(loginRows[1]?.details ?? "{}")).toMatchObject({
+      ip: "203.0.113.55",
+      userAgent: "Login browser",
+    });
+    const logoutRow = authRows.find((row) => row.operation === "admin_logout");
+    expect(JSON.parse(logoutRow?.details ?? "{}")).toMatchObject({
+      ip: "203.0.113.55",
+    });
+  });
+
+  it("filters audit logs and exports the filtered range as CSV", async () => {
+    const { env, d1 } = createTestWorkerContext();
+    const insert = d1.sqlite.prepare(
+      `INSERT INTO audit_logs (operation, work_id, actor, created_at, result, details)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    );
+    insert.run(
+      "submit_work",
+      null,
+      "alice",
+      1_700_000_000_000,
+      "success",
+      JSON.stringify({ ip: "203.0.113.10", userAgent: "Chrome Test" }),
+    );
+    insert.run(
+      "like_work",
+      null,
+      "visitor",
+      1_700_000_100_000,
+      "success",
+      JSON.stringify({ ip: "198.51.100.20", userAgent: "Safari Test" }),
+    );
+    insert.run(
+      "admin_login",
+      null,
+      "owner",
+      1_700_000_200_000,
+      "success",
+      JSON.stringify({ ip: "203.0.113.10", userAgent: "Admin Test" }),
+    );
+
+    const headers = { "x-dev-admin-email": "admin@example.com" };
+    const fetchLogs = async (query: string) =>
+      parseSuccess<{
+        items: Array<{
+          operation: string;
+          details: Record<string, unknown> | null;
+        }>;
+      }>(
+        await worker.fetch(
+          new Request(`https://draw.example/api/admin/logs?${query}`, {
+            headers,
+          }),
+          env,
+        ),
+      );
+
+    const byOperation = await fetchLogs("operation=like_work");
+    expect(byOperation.items).toHaveLength(1);
+    expect(byOperation.items[0]?.operation).toBe("like_work");
+
+    const byIp = await fetchLogs("q=203.0.113.10");
+    expect(byIp.items.map((item) => item.operation).sort()).toEqual([
+      "admin_login",
+      "submit_work",
+    ]);
+
+    const byBrowser = await fetchLogs("q=Safari");
+    expect(byBrowser.items.map((item) => item.operation)).toEqual([
+      "like_work",
+    ]);
+
+    const byRange = await fetchLogs(
+      `from=${1_700_000_050_000}&to=${1_700_000_150_000}`,
+    );
+    expect(byRange.items.map((item) => item.operation)).toEqual(["like_work"]);
+
+    const escaped = await fetchLogs("q=100%25");
+    expect(escaped.items).toHaveLength(0);
+
+    const exportResponse = await worker.fetch(
+      new Request(
+        "https://draw.example/api/admin/logs/export?operation=like_work",
+        { headers },
+      ),
+      env,
+    );
+    expect(exportResponse.status).toBe(200);
+    expect(exportResponse.headers.get("content-type")).toContain("text/csv");
+    expect(exportResponse.headers.get("content-disposition")).toContain(
+      "doodlebook-logs-",
+    );
+    expect(exportResponse.headers.get("x-log-count")).toBe("1");
+    const bytes = new Uint8Array(await exportResponse.arrayBuffer());
+    expect(Array.from(bytes.slice(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
+    const csv = new TextDecoder().decode(bytes);
+    expect(csv).toContain("id,created_at_ms,time_iso,operation,result,actor");
+    expect(csv).toContain("like_work");
+    expect(csv).toContain("198.51.100.20");
+    expect(csv).toContain("Safari Test");
+    expect(csv).not.toContain("submit_work");
+
+    const exportLog = d1.sqlite
+      .prepare(
+        "SELECT details FROM audit_logs WHERE operation = 'logs_export' ORDER BY id DESC",
+      )
+      .get() as { details: string | null };
+    expect(JSON.parse(exportLog.details ?? "{}")).toMatchObject({
+      operation: "like_work",
+      count: 1,
+    });
+
+    const invalid = await worker.fetch(
+      new Request("https://draw.example/api/admin/logs?from=abc", { headers }),
+      env,
+    );
+    expect(invalid.status).toBe(400);
   });
 });

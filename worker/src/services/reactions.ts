@@ -6,8 +6,8 @@ export const addWorkLike = async (
   workId: string,
   ipHash: string,
   createdAt = Date.now(),
-): Promise<WorkLikeResult> => {
-  await env.DB.prepare(
+): Promise<WorkLikeResult & { added: boolean }> => {
+  const inserted = await env.DB.prepare(
     `INSERT OR IGNORE INTO work_likes (work_id, ip_hash, created_at)
      VALUES (?, ?, ?)`,
   )
@@ -25,5 +25,6 @@ export const addWorkLike = async (
   return {
     liked: true,
     likeCount: row?.count ?? 0,
+    added: Number(inserted.meta.changes ?? 0) > 0,
   };
 };

@@ -28,7 +28,8 @@
 - Worker HMAC 冷却 Cookie，默认 30 秒。
 - D1 固定窗口限流：每 IP 默认每 10 分钟最多 20 次投稿请求、120 次点赞请求；
   限流在读取和解析上传正文之前执行。
-- 访客摘要使用 IP + User-Agent 哈希；IP 不公开也不写日志。
+- 访客摘要使用 IP + User-Agent 哈希；限流与点赞去重只存哈希，原始 IP 与 User-Agent
+  仅写入管理后台可见的审计日志（`audit_logs.details.ip` / `userAgent`）。
 - 总 multipart 请求默认限制 32 MB。
 - multipart 和 JSON 限制按实际读取字节数执行，不依赖客户端提供的 `Content-Length`。
 - 绘画记录默认 2 MB。
@@ -101,7 +102,7 @@ CSP 允许 Turnstile 脚本与 frame，样式允许 Astro 所需 inline style，
 - 先软删除并从公开接口移除。
 - 恢复删除作品前逐个检查 R2 对象；已有部分对象被清理时拒绝恢复。
 - R2 删除失败可重试。
-- 审计日志不记录邮箱或 secret。
+- 审计日志不记录邮箱或 secret；会记录操作者/访客的 IP 与 User-Agent（仅后台可见）。
 - 清理完成后不承诺恢复。
 - 修改管理员用户名或密码后，会话中的凭据指纹立即失配，旧会话自动失效。
 

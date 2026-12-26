@@ -286,6 +286,30 @@ export class DrawingEngine {
     this.notifyChange();
   }
 
+  cancelStroke(): void {
+    const liveStroke = this.state.liveStroke;
+
+    if (!liveStroke) {
+      return;
+    }
+
+    this.state.liveStroke = null;
+    while (this.events.length > 0) {
+      const last = this.events[this.events.length - 1];
+      if (
+        last &&
+        (last.type === "stroke_start" || last.type === "stroke_points") &&
+        last.strokeId === liveStroke.id
+      ) {
+        this.events.pop();
+      } else {
+        break;
+      }
+    }
+    this.render();
+    this.notifyChange();
+  }
+
   endStroke(): void {
     const liveStroke = this.state.liveStroke;
 

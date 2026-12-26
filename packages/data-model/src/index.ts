@@ -184,6 +184,7 @@ export interface PublicConfig {
 export interface SystemSettings {
   submissionEnabled: boolean;
   turnstileEnabled: boolean;
+  standaloneSiteEnabled: boolean;
   submissionCooldownMs: number;
   maxRecordingBytes: number;
   maxImageBytes: number;

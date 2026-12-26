@@ -37,7 +37,7 @@ Astro 7 的 Cloudflare 集成会生成 `@astrojs/cloudflare/entrypoints/server` 
 `packages/drawing-engine`：
 
 - 默认 640 × 480 逻辑坐标，尺寸由系统设置决定；CSS 缩放只影响显示。
-- Pointer Events、pointer capture、pointercancel、合并事件采样。
+- Pointer Events、pointer capture、pointercancel、合并事件采样；手指固定线宽，手写笔按压力变粗细（`p=0.5` 时线宽 1×，范围 0.5×–1.5×），笔尖优先并取消手指误触产生的短笔画。
 - 画笔与橡皮擦使用同一确定性二次曲线平滑算法。
 - 透明内容层使用 `destination-out` 实现橡皮擦，再合成到白色背景。
 - 每条笔迹或清空是一次历史命令；撤销后新增命令会裁剪重做分支。

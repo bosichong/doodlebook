@@ -8,10 +8,12 @@ import {
   ADMIN_SESSION_COOKIE,
   ADMIN_SESSION_TTL_SECONDS,
   adminPasswordConfigured,
+  authenticateAdmin,
   createAdminSession,
   deleteAdminSession,
   verifyAdminCredentials,
 } from "../security/access.ts";
+import { writeAudit } from "../services/audit.ts";
 import {
   clearAdminLoginFailures,
   getAdminLoginRateLimit,
@@ -97,6 +99,17 @@ export const handleAdminAuth = async (
       env,
     );
     if (currentRateLimit.blocked) {
+      try {
+        await writeAudit(env, {
+          operation: "admin_login",
+          actor: username || "unknown",
+          result: "failed",
+          request,
+          details: { reason: "rate_limited" },
+        });
+      } catch {
+        // Logging must not break login handling.
+      }
       return rateLimited(currentRateLimit.retryAfterMs);
     }
 
@@ -106,6 +119,17 @@ export const handleAdminAuth = async (
         username,
         env,
       );
+      try {
+        await writeAudit(env, {
+          operation: "admin_login",
+          actor: username || "unknown",
+          result: "failed",
+          request,
+          details: { reason: "invalid_credentials" },
+        });
+      } catch {
+        // Logging must not break login handling.
+      }
       if (failureRateLimit.blocked) {
         return rateLimited(failureRateLimit.retryAfterMs);
       }
@@ -118,6 +142,16 @@ export const handleAdminAuth = async (
 
     await clearAdminLoginFailures(request, username, env);
     const session = await createAdminSession(env, username);
+    try {
+      await writeAudit(env, {
+        operation: "admin_login",
+        actor: username,
+        result: "success",
+        request,
+      });
+    } catch {
+      // Logging must not break login handling.
+    }
     return success(
       { username },
       {
@@ -139,7 +173,18 @@ export const handleAdminAuth = async (
       return methodNotAllowed(["POST"]);
     }
 
+    const identity = await authenticateAdmin(request, env).catch(() => null);
     await deleteAdminSession(request, env);
+    try {
+      await writeAudit(env, {
+        operation: "admin_logout",
+        actor: identity?.email ?? "admin",
+        result: "success",
+        request,
+      });
+    } catch {
+      // Logging must not break logout.
+    }
     return success(
       { loggedOut: true },
       {

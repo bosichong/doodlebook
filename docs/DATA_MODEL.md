@@ -39,6 +39,7 @@
 
 - `submission_enabled`
 - `turnstile_enabled`
+- `standalone_site_enabled`（默认 `0`；关闭时首页与作品广场返回 404，只保留嵌入视图、文档、关于、隐私、后台、API 与媒体）
 - `submission_cooldown_ms`
 - `max_recording_bytes`
 - `max_image_bytes`
@@ -85,6 +86,17 @@ Cloudflare 部署使用 Wrangler migrations，自托管 SQLite 启动时自动�
 - `created_at`
 - `result`
 - `details`（JSON，不包含邮箱）
+
+`details` 自动附带请求来源：`ip`（`cf-connecting-ip` / `x-forwarded-for` 首个地址，
+本地为 `local`）和 `userAgent`（截断到 400 字符）。记录的操作：
+
+- 访客：`submit_work`（作品、时长、事件数等）、`like_work`（是否新增点赞、总赞数）
+- 管理员：`admin_login` / `admin_logout`、`admin_view`（`page` / `tab`）、
+  `update_settings`（`changes` 字段级 from/to 差异，含 `pageCopy.<key>`）、
+  `update_work`（`changes` 字段级 from/to）、`change_status` / `restore_work`（from/to）、
+  `view_email`、`backup_export` / `backup_import`、`logs_export`（导出日志，含过滤条件和条数）、
+  `cleanup_pending`
+- `actor`：访客提交为昵称，点赞为 `visitor`，管理员为用户名/邮箱。
 
 R2 清理失败任务使用：
 

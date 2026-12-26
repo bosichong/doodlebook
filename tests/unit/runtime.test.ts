@@ -133,6 +133,7 @@ describe("self-hosted runtime", () => {
       "0003_default_page_width_700.sql",
       "0004_admin_session_credentials.sql",
       "0005_request_rate_limits.sql",
+      "0006_standalone_site_setting.sql",
     ]);
     await data.database
       .prepare(

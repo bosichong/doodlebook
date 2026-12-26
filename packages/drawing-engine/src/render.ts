@@ -45,6 +45,51 @@ export const getContext2D = (
   return context;
 };
 
+const pressureScale = (pressure: number): number => 0.5 + clamp(pressure, 0, 1);
+
+const tracePressureStroke = (
+  context: CanvasRenderingContext2D,
+  stroke: StrokeOperation,
+  points: Array<{ x: number; y: number; pressure: number }>,
+): void => {
+  const first = points[0];
+  if (!first) {
+    return;
+  }
+  if (points.length === 1) {
+    context.lineWidth = stroke.size * pressureScale(first.pressure);
+    context.beginPath();
+    context.moveTo(first.x, first.y);
+    context.lineTo(first.x + 0.01, first.y + 0.01);
+    context.stroke();
+    return;
+  }
+
+  // Stylus pressure changes width smoothly along the stroke: one quadratic
+  // segment per input point between the neighbouring midpoints.
+  let start = { x: first.x, y: first.y };
+  for (let index = 0; index < points.length; index += 1) {
+    const current = points[index];
+    if (!current) {
+      continue;
+    }
+    const next = points[index + 1];
+    const end = next
+      ? { x: (current.x + next.x) / 2, y: (current.y + next.y) / 2 }
+      : { x: current.x, y: current.y };
+    context.lineWidth = stroke.size * pressureScale(current.pressure);
+    context.beginPath();
+    context.moveTo(start.x, start.y);
+    if (index === 0) {
+      context.lineTo(end.x, end.y);
+    } else {
+      context.quadraticCurveTo(current.x, current.y, end.x, end.y);
+    }
+    context.stroke();
+    start = end;
+  }
+};
+
 const traceSmoothStroke = (
   context: CanvasRenderingContext2D,
   stroke: StrokeOperation,
@@ -54,10 +99,16 @@ const traceSmoothStroke = (
   const points = stroke.points.map((point) => ({
     x: clamp(point.x, 0, 1) * width,
     y: clamp(point.y, 0, 1) * height,
+    pressure: point.pressure,
   }));
   const first = points[0];
 
   if (!first) {
+    return;
+  }
+
+  if (points.some((point) => Math.abs(point.pressure - 0.5) > 0.02)) {
+    tracePressureStroke(context, stroke, points);
     return;
   }
 
