@@ -117,6 +117,13 @@ system_settings / admin_sessions / admin_login_attempts / request_rate_limits）
 的 `run_worker_first` 对齐（清单在 `worker/netlify/routes.ts`），静态页仍由 Netlify CDN
 托管，`netlify.toml` 把 `apps/web/dist` 一起打进函数用于 `/works/:id` 元数据注入和 404 页。
 
+构建时 `netlify.toml` 的构建命令会多跑一步 `node scripts/bundle-netlify-function.mjs`：
+用 esbuild 把 `server.ts` 连同 `@doodlebook/data-model`、`mongodb` 等依赖打成单个
+`.netlify-functions/server.mjs`（已 gitignore），Netlify 只负责把这一个文件打成函数。
+原因是 Netlify 自带的 esbuild 打包不会内联 pnpm workspace 包（`@doodlebook/data-model`
+会变成裸 import，运行时报 `Cannot find package`）。`netlify.toml` 的
+`[functions] directory` 因此指向 `.netlify-functions`。
+
 ### 首次部署
 
 1. MongoDB Atlas：在 cloud.mongodb.com 创建免费 M0 集群，Database Access 建用户

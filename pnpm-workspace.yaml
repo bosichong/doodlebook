@@ -3,4 +3,7 @@ packages:
   - "packages/*"
   - "worker"
 
+allowBuilds:
+  esbuild: true
+
 verifyDepsBeforeRun: false

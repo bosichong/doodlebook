@@ -1,14 +1,19 @@
 # Netlify deployment: static Astro build + one Functions v2 handler using
 # MongoDB Atlas (documents) and GridFS (objects) instead of D1 + R2.
 [build]
-  command = "pnpm build"
+  # `scripts/bundle-netlify-function.mjs` pre-bundles netlify/functions/server.ts
+  # into a single ESM file with esbuild. Netlify's own bundler leaves pnpm
+  # workspace packages (like @doodlebook/data-model) as bare imports, which are
+  # not shipped in the function bundle and fail at runtime with "Cannot find
+  # package".
+  command = "pnpm build && node scripts/bundle-netlify-function.mjs"
   publish = "apps/web/dist"
 
 [build.environment]
   NODE_VERSION = "24"
 
 [functions]
-  directory = "netlify/functions"
+  directory = ".netlify-functions"
   node_bundler = "esbuild"
   # The function serves /works/:id shells and the 404 page from the built site,
   # so the Astro output has to travel with it.
