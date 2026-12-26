@@ -83,6 +83,28 @@ describe("Worker API integration", () => {
     expect(r2.objects.size).toBe(3);
   });
 
+  it("accepts a PNG thumbnail when the browser cannot encode WebP", async () => {
+    // Safari/WebKit 的 canvas.toBlob("image/webp") 会回落成 PNG，上传文件名仍是 thumbnail.webp。
+    const { env } = createTestWorkerContext();
+    const response = await worker.fetch(
+      createWorkRequest({ thumbnailFormat: "png" }),
+      env,
+    );
+    expect(response.status).toBe(201);
+    const payload = await parseSuccess<{ work: PublicWork }>(response);
+
+    const thumbnailResponse = await worker.fetch(
+      new Request(
+        `https://draw.example/media/${payload.work.id}/thumbnail.webp`,
+      ),
+      env,
+    );
+    expect(thumbnailResponse.status).toBe(200);
+    expect(thumbnailResponse.headers.get("content-type")).toBe("image/png");
+    const bytes = new Uint8Array(await thumbnailResponse.arrayBuffer());
+    expect(Array.from(bytes.slice(0, 4))).toEqual([137, 80, 78, 71]);
+  });
+
   it("reports dependency failures from the health endpoint", async () => {
     const healthyContext = createTestWorkerContext();
     const healthy = await worker.fetch(

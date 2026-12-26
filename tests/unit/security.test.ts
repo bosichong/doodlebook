@@ -21,7 +21,11 @@ import {
 } from "../../worker/src/http/security";
 import { verifyTurnstile } from "../../worker/src/security/turnstile";
 import { getStartOfDayTimestamp } from "../../worker/src/services/works";
-import { inspectPng, inspectWebp } from "../../worker/src/validators/image";
+import {
+  inspectPng,
+  inspectThumbnail,
+  inspectWebp,
+} from "../../worker/src/validators/image";
 import {
   createPngBytes,
   createRecording,
@@ -273,6 +277,16 @@ describe("Worker security primitives", () => {
         Uint8Array.from([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80]),
       ),
     ).toBeNull();
+    // Safari 的 canvas.toBlob("image/webp") 回落 PNG，缩略图两种都收。
+    expect(inspectThumbnail(createWebpBytes(480, 360))).toEqual({
+      dimensions: { width: 480, height: 360 },
+      contentType: "image/webp",
+    });
+    expect(inspectThumbnail(createPngBytes(480, 360))).toEqual({
+      dimensions: { width: 480, height: 360 },
+      contentType: "image/png",
+    });
+    expect(inspectThumbnail(Uint8Array.from([1, 2, 3]))).toBeNull();
   });
 
   it("bounds recording timing and prevents point times exceeding events", () => {

@@ -416,6 +416,8 @@ export interface CreateFormOptions {
   title?: string;
   description?: string;
   recording?: Recording;
+  /** Safari/WebKit 的 canvas.toBlob("image/webp") 会回落 PNG，用它模拟 */
+  thumbnailFormat?: "webp" | "png";
 }
 
 export const createWorkFormData = (
@@ -445,11 +447,17 @@ export const createWorkFormData = (
     ),
     "original.png",
   );
+  const thumbnailIsPng = options.thumbnailFormat === "png";
   form.set(
     "thumbnail",
-    new Blob([createWebpBytes(thumbnailWidth, thumbnailHeight)], {
-      type: "image/webp",
-    }),
+    new Blob(
+      [
+        thumbnailIsPng
+          ? createPngBytes(thumbnailWidth, thumbnailHeight)
+          : createWebpBytes(thumbnailWidth, thumbnailHeight),
+      ],
+      { type: thumbnailIsPng ? "image/png" : "image/webp" },
+    ),
     "thumbnail.webp",
   );
   form.set("recording", JSON.stringify(recording));

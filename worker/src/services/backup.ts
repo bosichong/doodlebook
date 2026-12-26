@@ -20,7 +20,7 @@ import type { Env } from "../types.ts";
 import {
   getExpectedThumbnailDimensions,
   inspectPng,
-  inspectWebp,
+  inspectThumbnail,
 } from "../validators/image.ts";
 import { getDataStore, getObjectStore } from "../platform/index.ts";
 import { getSettings } from "./settings.ts";
@@ -651,7 +651,8 @@ export const importBackup = async (
           `Missing thumbnail for work ${work.id}.`,
         );
       }
-      const thumbnailDimensions = inspectWebp(thumbnailBytes);
+      const thumbnailDimensions =
+        inspectThumbnail(thumbnailBytes)?.dimensions ?? null;
       const expectedThumbnail = getExpectedThumbnailDimensions(
         work.canvasWidth,
         work.canvasHeight,
@@ -709,11 +710,15 @@ export const importBackup = async (
   // All validation passed; now write objects and rows.
   let writtenObjects = 0;
   for (const [key, bytes] of objects) {
+    // 缩略图可能来自 Safari 的 PNG 回落，按真实字节给 content-type。
+    const contentType = key.endsWith("thumbnail.webp")
+      ? (inspectThumbnail(bytes)?.contentType ?? contentTypeForKey(key))
+      : contentTypeForKey(key);
     await putObject(
       env,
       key,
       bytes,
-      contentTypeForKey(key),
+      contentType,
       key.endsWith(".json")
         ? "public, max-age=86400"
         : "public, max-age=604800",

@@ -73,23 +73,23 @@ Gravatar 兼容头像地址（如 `https://cravatar.cn/avatar/<hash>`）；没�
 
 `multipart/form-data`：
 
-| 字段             | 说明                                                      |
-| ---------------- | --------------------------------------------------------- |
-| `nickname`       | 必填，最多 20 字符                                        |
-| `email`          | 选填，最多 254 字符，加密保存且不公开                     |
-| `website`        | 选填，仅允许 http/https，最多 254 字符                    |
-| `title`          | 兼容旧客户端；前台已取消标题展示                          |
-| `description`    | 留言，选填，上限取后台 `maxDescriptionLength`（默认 500） |
-| `original`       | PNG，最大 3 MB                                            |
-| `thumbnail`      | WebP，最大 3 MB                                           |
-| `recording`      | Recording JSON，最大 2 MB                                 |
-| `turnstileToken` | 启用 Turnstile 时必填                                     |
+| 字段             | 说明                                                                |
+| ---------------- | ------------------------------------------------------------------- |
+| `nickname`       | 必填，最多 20 字符                                                  |
+| `email`          | 选填，最多 254 字符，加密保存且不公开                               |
+| `website`        | 选填，仅允许 http/https，最多 254 字符                              |
+| `title`          | 兼容旧客户端；前台已取消标题展示                                    |
+| `description`    | 留言，选填，上限取后台 `maxDescriptionLength`（默认 500）           |
+| `original`       | PNG，最大 3 MB                                                      |
+| `thumbnail`      | WebP，最大 3 MB（浏览器不支持 canvas 编码 WebP 时回落 PNG，也接受） |
+| `recording`      | Recording JSON，最大 2 MB                                           |
+| `turnstileToken` | 启用 Turnstile 时必填                                               |
 
 Worker 执行：
 
 - 文本与长度校验
 - 邮箱与网址格式校验
-- 图片/WebP/PNG 文件签名与大小校验
+- 图片/WebP/PNG 文件签名与大小校验（缩略图按真实字节判 `content-type`）
 - Recording 结构、坐标、时间和历史序列校验
 - 冷却 Cookie
 - D1 固定窗口限流：默认每个访客每 10 分钟最多 20 次投稿请求

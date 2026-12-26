@@ -14,8 +14,9 @@ import {
   areSafeImageDimensions,
   getExpectedThumbnailDimensions,
   inspectPng,
-  inspectWebp,
+  inspectThumbnail,
   type ImageDimensions,
+  type ThumbnailContentType,
 } from "./image.ts";
 
 export const MAX_REQUEST_BYTES = 32 * 1024 * 1024;
@@ -26,6 +27,7 @@ export interface IncomingWorkSubmission {
   fields: WorkFields;
   original: File;
   thumbnail: File;
+  thumbnailContentType: ThumbnailContentType;
   recording: Recording;
   turnstileToken: string;
 }
@@ -118,6 +120,7 @@ export const parseWorkSubmission = async (
 
   let originalDimensions: ImageDimensions | null = null;
   let thumbnailDimensions: ImageDimensions | null = null;
+  let thumbnailContentType: ThumbnailContentType = "image/webp";
 
   if (originalBytes instanceof Uint8Array) {
     originalDimensions = inspectPng(originalBytes);
@@ -127,9 +130,11 @@ export const parseWorkSubmission = async (
   }
 
   if (thumbnailBytes instanceof Uint8Array) {
-    thumbnailDimensions = inspectWebp(thumbnailBytes);
+    const thumbnail = inspectThumbnail(thumbnailBytes);
+    thumbnailDimensions = thumbnail?.dimensions ?? null;
+    thumbnailContentType = thumbnail?.contentType ?? "image/webp";
     if (!areSafeImageDimensions(thumbnailDimensions)) {
-      errors.push("thumbnail is not a valid, supported WebP image.");
+      errors.push("thumbnail is not a valid, supported WebP or PNG image.");
     }
   }
 
@@ -197,6 +202,7 @@ export const parseWorkSubmission = async (
       fields,
       original,
       thumbnail,
+      thumbnailContentType,
       recording,
       turnstileToken: String(formData.get("turnstileToken") ?? ""),
     },

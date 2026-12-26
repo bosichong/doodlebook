@@ -303,7 +303,7 @@ const createPublicWorkRoute = async (
       env,
       keys.thumbnail,
       submission.thumbnail,
-      "image/webp",
+      submission.thumbnailContentType,
       "public, max-age=2592000, immutable",
     ),
     uploadRecording(env, id, submission.recording),

@@ -129,6 +129,27 @@ export const inspectWebp = (bytes: Uint8Array): ImageDimensions | null => {
   return null;
 };
 
+export type ThumbnailContentType = "image/webp" | "image/png";
+
+export interface ThumbnailImage {
+  dimensions: ImageDimensions;
+  contentType: ThumbnailContentType;
+}
+
+// Safari/WebKit 的 canvas.toBlob("image/webp") 会静默回落到 PNG（没有 WebP 编码器），
+// 所以缩略图两种格式都收，content-type 按真实字节判定。
+export const inspectThumbnail = (bytes: Uint8Array): ThumbnailImage | null => {
+  const webp = inspectWebp(bytes);
+  if (webp) {
+    return { dimensions: webp, contentType: "image/webp" };
+  }
+  const png = inspectPng(bytes);
+  if (png) {
+    return { dimensions: png, contentType: "image/png" };
+  }
+  return null;
+};
+
 export const getExpectedThumbnailDimensions = (
   sourceWidth: number,
   sourceHeight: number,
