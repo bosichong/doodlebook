@@ -463,6 +463,7 @@ export const mountWorkbench = async (
 
     publishing = true;
     publishButton.disabled = true;
+    publishButton.classList.add("is-busy");
     const originalLabel = publishButton.textContent ?? t("form.publish");
     publishButton.textContent = t("workbench.publishing");
     setStatus("");
@@ -584,9 +585,31 @@ export const mountWorkbench = async (
     } finally {
       publishing = false;
       publishButton.disabled = false;
+      publishButton.classList.remove("is-busy");
       publishButton.textContent = originalLabel;
     }
   };
+
+  publishButton.addEventListener("pointerdown", (event) => {
+    if (
+      publishButton.disabled ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const rect = publishButton.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 2.2;
+    const ripple = document.createElement("span");
+    ripple.className = "button-ripple";
+    ripple.style.width = `${size}px`;
+    ripple.style.height = `${size}px`;
+    ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
+    ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
+    ripple.addEventListener("animationend", () => ripple.remove(), {
+      once: true,
+    });
+    publishButton.append(ripple);
+  });
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();

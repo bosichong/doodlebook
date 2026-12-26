@@ -6,6 +6,7 @@ import type {
   BackupFile,
   PublicConfig,
   PublicWork,
+  PublicWorkView,
   SystemSettings,
   WorkLikeResult,
   WorkListPayload,
@@ -136,14 +137,29 @@ describe("Worker API integration", () => {
     const { work } = await parseSuccess<{ work: PublicWork }>(
       await worker.fetch(createWorkRequest(), env),
     );
-    const like = (ip: string) =>
-      worker.fetch(
-        new Request(`https://draw.example/api/works/${work.id}/likes`, {
-          method: "POST",
-          headers: { "cf-connecting-ip": ip },
-        }),
-        env,
+    const requestAs = (ip: string, path: string, method = "GET") =>
+      new Request(`https://draw.example${path}`, {
+        method,
+        headers: { "cf-connecting-ip": ip },
+      });
+    const getList = async (ip: string) =>
+      parseSuccess<WorkListPayload>(
+        await worker.fetch(requestAs(ip, "/api/works"), env),
       );
+    const getDetail = async (ip: string) =>
+      parseSuccess<PublicWorkView>(
+        await worker.fetch(requestAs(ip, `/api/works/${work.id}`), env),
+      );
+    const like = (ip: string) =>
+      worker.fetch(requestAs(ip, `/api/works/${work.id}/likes`, "POST"), env);
+
+    await expect(getList("203.0.113.1")).resolves.toMatchObject({
+      items: [{ likeCount: 0, liked: false }],
+    });
+    await expect(getDetail("203.0.113.1")).resolves.toMatchObject({
+      likeCount: 0,
+      liked: false,
+    });
 
     const first = await parseSuccess<WorkLikeResult>(await like("203.0.113.1"));
     expect(first).toEqual({ liked: true, likeCount: 1 });
@@ -153,15 +169,29 @@ describe("Worker API integration", () => {
     );
     expect(duplicate).toEqual({ liked: true, likeCount: 1 });
 
+    await expect(getList("203.0.113.1")).resolves.toMatchObject({
+      items: [{ likeCount: 1, liked: true }],
+    });
+    await expect(getDetail("203.0.113.1")).resolves.toMatchObject({
+      likeCount: 1,
+      liked: true,
+    });
+    await expect(getDetail("203.0.113.2")).resolves.toMatchObject({
+      likeCount: 1,
+      liked: false,
+    });
+
     const secondVisitor = await parseSuccess<WorkLikeResult>(
       await like("203.0.113.2"),
     );
     expect(secondVisitor).toEqual({ liked: true, likeCount: 2 });
 
-    const list = await parseSuccess<WorkListPayload>(
-      await worker.fetch(new Request("https://draw.example/api/works"), env),
-    );
-    expect(list.items[0]?.likeCount).toBe(2);
+    await expect(getList("203.0.113.1")).resolves.toMatchObject({
+      items: [{ likeCount: 2, liked: true }],
+    });
+    await expect(getList("203.0.113.2")).resolves.toMatchObject({
+      items: [{ likeCount: 2, liked: true }],
+    });
   });
 
   it("requires a valid email but allows the website to be omitted", async () => {

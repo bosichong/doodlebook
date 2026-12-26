@@ -8,6 +8,7 @@ import type {
   BackupImportResult,
   PublicConfig,
   PublicWork,
+  PublicWorkView,
   Recording,
   SystemSettings,
   WorkLikeResult,
@@ -94,7 +95,7 @@ export const fetchWorks = (
   return request(`/api/works${query ? `?${query}` : ""}`);
 };
 
-export const fetchWork = (id: string): Promise<PublicWork> =>
+export const fetchWork = (id: string): Promise<PublicWorkView> =>
   request(`/api/works/${encodeURIComponent(id)}`);
 
 export const fetchRecording = (id: string): Promise<Recording> =>

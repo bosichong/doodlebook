@@ -1,4 +1,4 @@
-import type { PublicWork } from "@doodlebook/data-model";
+import type { PublicWorkView } from "@doodlebook/data-model";
 import type { ReplayEngine, ReplayUpdate } from "@doodlebook/replay-engine";
 import { copyText } from "@doodlebook/share-card";
 import { fetchRecording, fetchWork } from "./api";
@@ -51,7 +51,7 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
   const totalTime = required<HTMLOutputElement>(root, "#replay-total");
   const speedSelect = required<HTMLSelectElement>(root, "#replay-speed");
   const replayMessage = required<HTMLElement>(root, "[data-replay-message]");
-  let work: PublicWork | null = null;
+  let work: PublicWorkView | null = null;
   let replay: ReplayEngine | null = null;
   let loadingReplay = false;
   const titleBrand =
@@ -204,7 +204,7 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
     }
     created.textContent = formatDateTime(work.createdAt);
     duration.textContent = formatDuration(work.duration);
-    bindLikeButton(likeButton, likeCount, work.id, work.likeCount);
+    bindLikeButton(likeButton, likeCount, work.id, work.likeCount, work.liked);
     loading.hidden = true;
     content.hidden = false;
     void loadReplay(true);

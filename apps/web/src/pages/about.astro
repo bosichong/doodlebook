@@ -1,0 +1,78 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="About" titleKey="meta.about">
+  <section class="page-heading narrow-copy">
+    <p class="eyebrow" data-i18n="about.eyebrow">关于</p>
+    <h1 data-i18n="about.heading">关于 Doodlebook</h1>
+    <p class="lead" data-i18n="about.lead">
+      一个随手涂鸦、留下留言的小画板。画一幅画，写一句话，看看它是怎么被画出来的。
+    </p>
+  </section>
+
+  <div class="about-copy">
+    <section class="about-section">
+      <h2 data-i18n="about.projectHeading">这个项目</h2>
+      <p data-i18n="about.projectBody">
+        Doodlebook
+        是一个在线涂鸦画板加留言墙：不用注册，打开就能画，发布时会保存完整绘画过程，之后任何人都可以回放它被画出来的每一步。画板只有一套通用主题，可以嵌进任何网页，明色暗色彩色背景都能用。整个站点可以直接部署在自己的
+        Cloudflare 账号上。
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h2 data-i18n="about.authorHeading">关于作者</h2>
+      <p data-i18n="about.authorBody">
+        我是
+        J.sky，一个喜欢折腾技术和博客的独立开发者。平时写写代码、读读书，偶尔打打游戏、遛遛狗，把一些奇怪的想法和生活点滴记在碎言博客上。这个画板就是用碎言博客的角落搭起来的小玩具。
+      </p>
+      <ul class="about-links">
+        <li>
+          <a href="https://suiyan.cc/" target="_blank" rel="noopener">
+            <span data-i18n="about.linkBlog">碎言博客</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://github.com/bosichong" target="_blank" rel="noopener">
+            GitHub
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://mastodon.social/@J_sky"
+            target="_blank"
+            rel="noopener"
+          >
+            Mastodon
+          </a>
+        </li>
+        <li>
+          <a href="mailto:285911@gmail.com">285911@gmail.com</a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="about-section about-sponsor">
+      <div class="about-sponsor-copy">
+        <h2 data-i18n="about.sponsorHeading">赞赏支持</h2>
+        <p data-i18n="about.sponsorBody">
+          如果这个小站点让你觉得有趣，欢迎请我喝杯咖啡，或者给我家那位四脚吞金兽续点口粮。你的每一分打赏，都在阻止我转行去送外卖。大恩不言谢，祝你代码永无报错，摸鱼不被抓包！
+        </p>
+        <p class="about-sponsor-hint" data-i18n="about.sponsorHint">
+          扫码赞赏，金额随意
+        </p>
+      </div>
+      <figure class="about-sponsor-figure">
+        <img
+          src="/images/reward.jpg"
+          alt="赞赏码"
+          data-i18n-attr="alt:about.sponsorAlt"
+          width="510"
+          height="510"
+          loading="lazy"
+        />
+      </figure>
+    </section>
+  </div>
+</BaseLayout>

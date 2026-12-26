@@ -1,6 +1,7 @@
 import {
   type PublicConfig,
   type PublicWork,
+  type PublicWorkView,
   type Recording,
   type WorkLikeResult,
 } from "@doodlebook/data-model";
@@ -21,6 +22,7 @@ import {
   getPublishedWorkById,
   listPublishedWorks,
   workRowToPublic,
+  workRowToPublicView,
   type WorkRow,
 } from "../services/works.ts";
 import {
@@ -481,11 +483,13 @@ export const handlePublicApi = async (
       const limit = Number(
         url.searchParams.get("limit") ?? settings.galleryPageSize,
       );
+      const ipHash = await hashRequestIp(request, env);
       const payload = await listPublishedWorks(
         env,
         request,
         cursor,
         Number.isFinite(limit) ? limit : settings.galleryPageSize,
+        ipHash,
       );
       return success(payload, {
         headers: { "cache-control": "no-store" },
@@ -560,11 +564,12 @@ export const handlePublicApi = async (
     if (!isUuid(id)) {
       return failure(404, "WORK_NOT_FOUND", "Work not found.");
     }
-    const work = await getPublishedWorkById(env, id);
+    const ipHash = await hashRequestIp(request, env);
+    const work = await getPublishedWorkById(env, id, ipHash);
     if (!work) {
       return failure(404, "WORK_NOT_FOUND", "Work not found.");
     }
-    return success<PublicWork>(workRowToPublic(work, env, request), {
+    return success<PublicWorkView>(workRowToPublicView(work, env, request), {
       headers: { "cache-control": "no-store" },
     });
   }

@@ -183,6 +183,11 @@ test("publishes a work, plays its replay by default, and shows the message", asy
   await expect(detailLikeCount).toHaveText("0");
   await detailLike.click();
   await expect(detailLikeCount).toHaveText("1");
+  await expect(detailLike).toHaveClass(/is-liked/u);
+  await expect(detailLike).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(detailLike).toHaveClass(/is-liked/u);
+  await expect(detailLike).toHaveAttribute("aria-pressed", "true");
   await detailLike.click();
   await expect(detailLikeCount).toHaveText("1");
   await expect(page.locator("#work-description")).toContainText(
@@ -238,8 +243,18 @@ test("publishes a work, plays its replay by default, and shows the message", asy
     .first();
   const likeButton = card.locator(".gallery-like-button");
   await expect(likeButton.locator(".gallery-like-count")).toHaveText("1");
+  await expect(likeButton).toHaveClass(/is-liked/u);
+  await expect(likeButton).toHaveAttribute("aria-pressed", "true");
+  await likeButton.hover();
+  await expect(likeButton.locator(".like-heart path")).toHaveCSS(
+    "fill",
+    "rgb(229, 72, 77)",
+  );
   await likeButton.click();
   await expect(likeButton.locator(".gallery-like-count")).toHaveText("1");
+  await page.reload();
+  await expect(likeButton).toHaveClass(/is-liked/u);
+  await expect(likeButton).toHaveAttribute("aria-pressed", "true");
 });
 
 test("switches embed modes and exposes gallery-only layout", async ({

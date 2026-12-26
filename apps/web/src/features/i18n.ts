@@ -7,6 +7,7 @@ const messages = {
     "nav.gallery": "Gallery",
     "nav.embed": "Embed",
     "nav.docs": "Docs",
+    "nav.about": "About",
     "nav.privacy": "Privacy",
     "nav.admin": "Admin",
     "nav.primary": "Primary navigation",
@@ -14,6 +15,7 @@ const messages = {
     "meta.gallery": "Gallery",
     "meta.embed": "Embed",
     "meta.docs": "Help",
+    "meta.about": "About",
     "meta.privacy": "Privacy",
     "meta.admin": "Admin",
     "meta.adminLogin": "Admin Login",
@@ -177,6 +179,7 @@ const messages = {
     "admin.tab.settings": "Settings",
     "admin.tab.logs": "Audit logs",
     "admin.tab.embed": "Embed",
+    "admin.tab.about": "About",
     "admin.tab.backup": "Backup",
     "admin.backup.exportTitle": "Export backup",
     "admin.backup.exportHelp":
@@ -455,6 +458,22 @@ const messages = {
       "Historical emails cannot be viewed after restore",
     "docs.tipSecurityBody":
       "Emails remain encrypted in the backup. The restored environment must use the same EMAIL_ENCRYPTION_KEY as the export.",
+    "about.eyebrow": "ABOUT",
+    "about.heading": "About Doodlebook",
+    "about.lead":
+      "A little board for quick doodles and short notes. Draw something, leave a message, and watch how it was drawn.",
+    "about.projectHeading": "The project",
+    "about.projectBody":
+      "Doodlebook is an online drawing board and message wall: no sign-up needed, just start drawing. Every published work keeps its full drawing process, so anyone can replay it stroke by stroke. One universal theme works on light, dark, and colorful pages, and it can be embedded in any website. The whole site can be deployed on your own Cloudflare account.",
+    "about.authorHeading": "About the author",
+    "about.authorBody":
+      "I am J.sky, an independent developer who likes tinkering with code and blogs. I read, write, play games, walk the dog, and jot down odd thoughts and everyday moments on my Suiyan Blog. Doodlebook is a small toy built in a corner of that blog.",
+    "about.linkBlog": "Suiyan Blog",
+    "about.sponsorHeading": "Support",
+    "about.sponsorBody":
+      "If this little site made you smile, feel free to buy me a coffee — or help feed the four-legged money pit at home. Every tip keeps me from delivering takeout for a living. Thanks a lot, and may your code never throw an error.",
+    "about.sponsorHint": "Scan to tip, any amount is welcome",
+    "about.sponsorAlt": "Tip QR code",
     "privacy.eyebrow": "PRIVACY",
     "privacy.heading": "Privacy",
     "privacy.lead":
@@ -541,6 +560,7 @@ const messages = {
     "nav.gallery": "作品广场",
     "nav.embed": "嵌入",
     "nav.docs": "文档",
+    "nav.about": "关于",
     "nav.privacy": "隐私",
     "nav.admin": "管理",
     "nav.primary": "主导航",
@@ -548,6 +568,7 @@ const messages = {
     "meta.gallery": "作品广场",
     "meta.embed": "嵌入",
     "meta.docs": "帮助文档",
+    "meta.about": "关于",
     "meta.privacy": "隐私说明",
     "meta.admin": "管理后台",
     "meta.adminLogin": "管理员入口",
@@ -703,6 +724,7 @@ const messages = {
     "admin.tab.settings": "系统设置",
     "admin.tab.logs": "操作日志",
     "admin.tab.embed": "嵌入",
+    "admin.tab.about": "关于",
     "admin.tab.backup": "数据备份",
     "admin.backup.exportTitle": "导出备份",
     "admin.backup.exportHelp":
@@ -968,6 +990,22 @@ const messages = {
     "docs.tipSecurityHeading": "恢复备份后看不到历史邮箱",
     "docs.tipSecurityBody":
       "邮箱在备份中保持密文。恢复环境必须继续使用导出时同一份 EMAIL_ENCRYPTION_KEY。",
+    "about.eyebrow": "关于",
+    "about.heading": "关于 Doodlebook",
+    "about.lead":
+      "一个随手涂鸦、留下留言的小画板。画一幅画，写一句话，看看它是怎么被画出来的。",
+    "about.projectHeading": "这个项目",
+    "about.projectBody":
+      "Doodlebook 是一个在线涂鸦画板加留言墙：不用注册，打开就能画；发布时会保存完整绘画过程，之后任何人都可以回放它被画出来的每一步。画板只有一套通用主题，可以嵌进任何网页，明色暗色彩色背景都能用。整个站点可以直接部署在自己的 Cloudflare 账号上。",
+    "about.authorHeading": "关于作者",
+    "about.authorBody":
+      "我是 J.sky，一个喜欢折腾技术和博客的独立开发者。平时写写代码、读读书，偶尔打打游戏、遛遛狗，把一些奇怪的想法和生活点滴记在碎言博客上。这个画板就是用碎言博客的角落搭起来的小玩具。",
+    "about.linkBlog": "碎言博客",
+    "about.sponsorHeading": "赞赏支持",
+    "about.sponsorBody":
+      "如果这个小站点让你觉得有趣，欢迎请我喝杯咖啡，或者给我家那位四脚吞金兽续点口粮。你的每一分打赏，都在阻止我转行去送外卖。大恩不言谢，祝你代码永无报错，摸鱼不被抓包！",
+    "about.sponsorHint": "扫码赞赏，金额随意",
+    "about.sponsorAlt": "赞赏码",
     "privacy.eyebrow": "隐私",
     "privacy.heading": "隐私说明",
     "privacy.lead":
@@ -1045,6 +1083,7 @@ const messages = {
     "nav.gallery": "作品廣場",
     "nav.embed": "嵌入",
     "nav.docs": "文件",
+    "nav.about": "關於",
     "nav.privacy": "隱私",
     "nav.admin": "管理",
     "nav.primary": "主導覽",
@@ -1052,6 +1091,7 @@ const messages = {
     "meta.gallery": "作品廣場",
     "meta.embed": "嵌入",
     "meta.docs": "說明文件",
+    "meta.about": "關於",
     "meta.privacy": "隱私說明",
     "meta.admin": "管理後台",
     "meta.adminLogin": "管理員入口",
@@ -1207,6 +1247,7 @@ const messages = {
     "admin.tab.settings": "系統設定",
     "admin.tab.logs": "操作紀錄",
     "admin.tab.embed": "嵌入",
+    "admin.tab.about": "關於",
     "admin.tab.backup": "資料備份",
     "admin.backup.exportTitle": "匯出備份",
     "admin.backup.exportHelp":
@@ -1472,6 +1513,22 @@ const messages = {
     "docs.tipSecurityHeading": "還原備份後看不到歷史電子郵件",
     "docs.tipSecurityBody":
       "電子郵件在備份中保持密文。還原環境必須繼續使用匯出時同一份 EMAIL_ENCRYPTION_KEY。",
+    "about.eyebrow": "關於",
+    "about.heading": "關於 Doodlebook",
+    "about.lead":
+      "一個隨手塗鴉、留下留言的小畫板。畫一幅畫，寫一句話，看看它是怎麼被畫出來的。",
+    "about.projectHeading": "這個專案",
+    "about.projectBody":
+      "Doodlebook 是一個線上塗鴉畫板加留言牆：不用註冊，打開就能畫；發佈時會保存完整繪畫過程，之後任何人都可以回放它被畫出來的每一步。畫板只有一套通用主題，可以嵌進任何網頁，明色暗色彩色背景都能用。整個站點可以直接部署在自己的 Cloudflare 帳號上。",
+    "about.authorHeading": "關於作者",
+    "about.authorBody":
+      "我是 J.sky，一個喜歡折騰技術和部落格的獨立開發者。平時寫寫程式、讀讀書，偶爾打打遊戲、遛遛狗，把一些奇怪的想法和生活點滴記在碎言部落格上。這個畫板就是用碎言部落格的角落搭起來的小玩具。",
+    "about.linkBlog": "碎言部落格",
+    "about.sponsorHeading": "贊助支持",
+    "about.sponsorBody":
+      "如果這個小站點讓你覺得有趣，歡迎請我喝杯咖啡，或者給我家那位四腳吞金獸續點口糧。你的每一分贊助，都在阻止我轉行去送外賣。大恩不言謝，祝你程式碼永無錯誤，摸魚不被抓包！",
+    "about.sponsorHint": "掃碼贊助，金額隨意",
+    "about.sponsorAlt": "贊助碼",
     "privacy.eyebrow": "隱私",
     "privacy.heading": "隱私說明",
     "privacy.lead":

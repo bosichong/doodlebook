@@ -144,6 +144,7 @@ pnpm check           # 格式、Lint、类型、测试、构建
 | `/admin`              | 管理后台（生产由 Access 保护，本地直接可用） |
 | `/admin/login`        | 管理员用户名/密码登录                        |
 | `/privacy`            | 隐私说明                                     |
+| `/about`              | 关于项目、作者介绍与赞赏支持                 |
 
 ## API
 
@@ -214,6 +215,24 @@ pnpm check           # 格式、Lint、类型、测试、构建
 - 国际化测试覆盖三套语言、持久化偏好、API 错误文案和分享卡片参数。
 
 详见 [CODEX_TASKS.md](./docs/CODEX_TASKS.md)。
+
+## 作者
+
+**J.sky** — 独立开发者，碎言博客作者。
+
+- 博客：<https://suiyan.cc/>
+- GitHub：<https://github.com/bosichong>
+- Mastodon：<https://mastodon.social/@J_sky>
+- 邮箱：<285911@gmail.com>
+
+## 赞赏支持
+
+如果这个小站点让你觉得有趣，欢迎请我喝杯咖啡，或者给我家那位四脚吞金兽续点口粮。
+你的每一分打赏，都在阻止我转行去送外卖。大恩不言谢，祝你代码永无报错，摸鱼不被抓包！
+
+![赞赏码](./apps/web/public/images/reward.jpg)
+
+网站内的对应页面为 `/about`。
 
 ## 文档
 

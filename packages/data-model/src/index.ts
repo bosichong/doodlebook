@@ -127,6 +127,10 @@ export interface PublicWork {
   updatedAt: number;
 }
 
+export interface PublicWorkView extends PublicWork {
+  liked: boolean;
+}
+
 export interface WorkLikeResult {
   liked: true;
   likeCount: number;
@@ -143,7 +147,7 @@ export interface AdminWork extends PublicWork {
 }
 
 export interface WorkListPayload {
-  items: PublicWork[];
+  items: PublicWorkView[];
   nextCursor: string | null;
 }
 

@@ -1,8 +1,8 @@
-import type { PublicWork } from "@doodlebook/data-model";
+import type { PublicWork, PublicWorkView } from "@doodlebook/data-model";
 import { fetchWorks } from "./api";
 import { formatDate } from "./format";
 import { t } from "./i18n";
-import { bindLikeButton } from "./like-button";
+import { bindLikeButton, createLikeHeart } from "./like-button";
 
 export interface GalleryOptions {
   limit?: number;
@@ -13,7 +13,7 @@ export interface GalleryController {
   reload(): Promise<void>;
 }
 
-const createCard = (work: PublicWork): HTMLElement => {
+const createCard = (work: PublicWorkView): HTMLElement => {
   const article = document.createElement("article");
   article.className = "gallery-card";
   article.dataset.workId = work.id;
@@ -93,14 +93,12 @@ const createCard = (work: PublicWork): HTMLElement => {
   likeButton.className = "gallery-like-button";
   likeButton.type = "button";
   likeButton.setAttribute("aria-pressed", "false");
-  const heart = document.createElement("span");
-  heart.setAttribute("aria-hidden", "true");
-  heart.textContent = "♥";
+  const heart = createLikeHeart();
   const likeCount = document.createElement("span");
   likeCount.className = "gallery-like-count";
   likeButton.append(heart, likeCount);
 
-  bindLikeButton(likeButton, likeCount, work.id, work.likeCount);
+  bindLikeButton(likeButton, likeCount, work.id, work.likeCount, work.liked);
 
   footer.append(likeButton);
   article.append(link, footer);

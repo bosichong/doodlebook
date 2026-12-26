@@ -50,6 +50,7 @@
       "nickname": "Author",
       "website": "https://example.com/",
       "likeCount": 2,
+      "liked": true,
       "imageUrl": "https://draw.suiyan.cc/media/...",
       "thumbnailUrl": "https://draw.suiyan.cc/media/...",
       "canvasWidth": 640,
@@ -109,7 +110,8 @@ Worker 执行：
 
 ### `GET /api/works/:id`
 
-只返回公开作品。`hidden` 和 `deleted` 返回 404。响应不含邮箱。
+只返回公开作品。`hidden` 和 `deleted` 返回 404。响应不含邮箱；`liked`
+表示当前请求 IP 是否已对该作品点赞。
 
 ### `GET /api/works/:id/recording`
 

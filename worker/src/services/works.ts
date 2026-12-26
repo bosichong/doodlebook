@@ -3,6 +3,7 @@ import type {
   AdminWork,
   AdminWorkListPayload,
   PublicWork,
+  PublicWorkView,
   WorkListPayload,
   WorkStatus,
 } from "@doodlebook/data-model";
@@ -36,6 +37,7 @@ export interface WorkRow {
   status: WorkStatus;
   created_at: number;
   updated_at: number;
+  liked?: number;
 }
 
 export interface CreateWorkRow {
@@ -75,6 +77,15 @@ const PUBLIC_COLUMNS = `
   updated_at
 `;
 
+const VIEWER_LIKE_COLUMN = `
+  EXISTS (
+    SELECT 1
+    FROM work_likes
+    WHERE work_likes.work_id = works.id
+      AND work_likes.ip_hash = ?
+  ) AS liked
+`;
+
 export const getAppOrigin = (env: Env, request: Request): string =>
   (env.PUBLIC_APP_URL ?? new URL(request.url).origin).replace(/\/$/u, "");
 
@@ -100,6 +111,15 @@ export const workRowToPublic = (
     updatedAt: row.updated_at,
   };
 };
+
+export const workRowToPublicView = (
+  row: WorkRow,
+  env: Env,
+  request: Request,
+): PublicWorkView => ({
+  ...workRowToPublic(row, env, request),
+  liked: Boolean(row.liked),
+});
 
 export const workRowToAdmin = (
   row: WorkRow,
@@ -130,45 +150,64 @@ export const getWorkById = async (
 export const getPublishedWorkById = async (
   env: Env,
   id: string,
-): Promise<WorkRow | null> =>
-  env.DB.prepare(
+  viewerIpHash?: string,
+): Promise<WorkRow | null> => {
+  if (viewerIpHash) {
+    return env.DB.prepare(
+      `SELECT ${PUBLIC_COLUMNS}, ${VIEWER_LIKE_COLUMN}
+       FROM works
+       WHERE id = ? AND status = 'published'`,
+    )
+      .bind(viewerIpHash, id)
+      .first<WorkRow>();
+  }
+
+  return env.DB.prepare(
     `SELECT ${PUBLIC_COLUMNS}
      FROM works
      WHERE id = ? AND status = 'published'`,
   )
     .bind(id)
     .first<WorkRow>();
+};
 
 export const listPublishedWorks = async (
   env: Env,
   request: Request,
   cursor: WorkCursor | null,
   requestedLimit: number,
+  viewerIpHash: string,
 ): Promise<WorkListPayload> => {
   const limit = normalizeLimit(requestedLimit);
   const statement = cursor
     ? env.DB.prepare(
-        `SELECT ${PUBLIC_COLUMNS}
+        `SELECT ${PUBLIC_COLUMNS}, ${VIEWER_LIKE_COLUMN}
          FROM works
          WHERE status = 'published'
            AND (created_at < ? OR (created_at = ? AND id < ?))
          ORDER BY created_at DESC, id DESC
          LIMIT ?`,
-      ).bind(cursor.createdAt, cursor.createdAt, cursor.id, limit + 1)
+      ).bind(
+        viewerIpHash,
+        cursor.createdAt,
+        cursor.createdAt,
+        cursor.id,
+        limit + 1,
+      )
     : env.DB.prepare(
-        `SELECT ${PUBLIC_COLUMNS}
+        `SELECT ${PUBLIC_COLUMNS}, ${VIEWER_LIKE_COLUMN}
          FROM works
          WHERE status = 'published'
          ORDER BY created_at DESC, id DESC
          LIMIT ?`,
-      ).bind(limit + 1);
+      ).bind(viewerIpHash, limit + 1);
   const result = await statement.all<WorkRow>();
   const hasMore = result.results.length > limit;
   const rows = result.results.slice(0, limit);
   const last = rows.at(-1);
 
   return {
-    items: rows.map((row) => workRowToPublic(row, env, request)),
+    items: rows.map((row) => workRowToPublicView(row, env, request)),
     nextCursor:
       hasMore && last
         ? encodeWorkCursor({
