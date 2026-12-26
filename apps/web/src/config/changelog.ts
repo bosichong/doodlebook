@@ -9,6 +9,27 @@ export interface ChangelogEntry {
 // 新版本加在最上面；版本号与根目录 package.json 保持一致。
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.4.0",
+    date: "2026-12-26",
+    changes: {
+      "zh-CN": [
+        "后台「每页作品数」改名为「作品广场默认显示个数」，默认值从 20 调整为 9（范围仍为 4–50）；新增迁移 0008，升级时仍是旧默认 20 的站点自动改为 9",
+        "首页「最新涂鸦」预览不再写死 8 个，改为跟随「作品广场默认显示个数」设置",
+        "README 增加 English 与繁體中文版本，并在各版本顶部提供语言切换",
+      ],
+      en: [
+        '"Works per page" is now "Works shown in gallery" with the default changed from 20 to 9 (range stays 4–50); migration 0008 moves existing sites still on the old default of 20 to 9',
+        'The home "Latest doodles" preview no longer hardcodes 8 works and follows the gallery display count setting instead',
+        "README now has English and Traditional Chinese versions with a language switcher at the top of each",
+      ],
+      "zh-TW": [
+        "後台「每頁作品數」改名為「作品廣場預設顯示個數」，預設值從 20 調整為 9（範圍仍為 4–50）；新增遷移 0008，升級時仍是舊預設 20 的站點自動改為 9",
+        "首頁「最新塗鴉」預覽不再固定 8 個，改為跟隨「作品廣場預設顯示個數」設定",
+        "README 新增 English 與繁體中文版本，並在各版本頂部提供語言切換",
+      ],
+    },
+  },
+  {
     version: "0.3.0",
     date: "2026-12-26",
     changes: {

@@ -42,7 +42,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   submissionCooldownMs: 30_000,
   maxRecordingBytes: 2 * 1024 * 1024,
   maxImageBytes: 3 * 1024 * 1024,
-  galleryPageSize: 20,
+  galleryPageSize: 9,
   canvasWidth: 640,
   canvasHeight: 480,
   pageTitle: "Doodlebook",

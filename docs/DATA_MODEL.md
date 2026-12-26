@@ -44,7 +44,7 @@
 - `submission_cooldown_ms`
 - `max_recording_bytes`
 - `max_image_bytes`
-- `gallery_page_size`
+- `gallery_page_size`（作品广场每页作品数，默认 `9`，范围 `4–50`）
 - `canvas_width`（新作品画布宽度，默认 `640`）
 - `canvas_height`（新作品画布高度，默认 `480`）
 - `page_title`

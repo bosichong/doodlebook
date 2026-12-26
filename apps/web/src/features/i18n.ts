@@ -259,7 +259,7 @@ const messages = {
     "admin.settings.standaloneSiteHelp":
       "Off by default: only embed views are served; the standalone home and gallery pages return 404. Docs, about and privacy stay reachable.",
     "admin.settings.cooldown": "Submission cooldown (seconds)",
-    "admin.settings.pageSize": "Works per page",
+    "admin.settings.pageSize": "Works shown in gallery",
     "admin.settings.recordingBytes": "Recording limit (bytes)",
     "admin.settings.imageBytes": "Image file limit (bytes)",
     "admin.settings.canvasWidth": "Canvas width (px)",
@@ -498,7 +498,7 @@ const messages = {
       "Filter by status or keyword, view encrypted email, edit text fields, and hide, republish, restore, or delete works.",
     "docs.adminSettingsHeading": "System settings",
     "docs.adminSettingsBody":
-      "Adjust submissions, cooldown, page sizes, canvas size, page width, default language, allowed embed origins, colours, and site copy. Changes apply to new requests immediately.",
+      "Adjust submissions, cooldown, gallery works shown, canvas size, page width, default language, allowed embed origins, colours, and site copy. Changes apply to new requests immediately.",
     "docs.adminBackupHeading": "Full backup and restore",
     "docs.adminBackupBody":
       "A backup exports works, messages, settings, likes, original images, thumbnails, drawings, and legacy snapshots in one JSON file. Images are stored as Base64 strings in objects.",
@@ -877,7 +877,7 @@ const messages = {
     "admin.settings.standaloneSiteHelp":
       "默认关闭：只提供嵌入视图，首页和作品广场返回 404；文档、关于、隐私页照常可看。",
     "admin.settings.cooldown": "投稿冷却（秒）",
-    "admin.settings.pageSize": "每页作品数",
+    "admin.settings.pageSize": "作品广场默认显示个数",
     "admin.settings.recordingBytes": "绘画记录上限（字节）",
     "admin.settings.imageBytes": "图片文件上限（字节）",
     "admin.settings.canvasWidth": "画布宽度（像素）",
@@ -1105,7 +1105,7 @@ const messages = {
       "可按状态或关键词筛选作品，查看加密邮箱，编辑文字内容，并执行隐藏、恢复公开、恢复或删除。",
     "docs.adminSettingsHeading": "系统设置",
     "docs.adminSettingsBody":
-      "可调整投稿开关、冷却时间、每页数量、画布尺寸、页面宽度、默认语言、允许嵌入的域名、主题颜色和站点文案；保存后立即应用到新请求。",
+      "可调整投稿开关、冷却时间、作品广场默认显示个数、画布尺寸、页面宽度、默认语言、允许嵌入的域名、主题颜色和站点文案；保存后立即应用到新请求。",
     "docs.adminBackupHeading": "完整备份与恢复",
     "docs.adminBackupBody":
       "数据备份会把作品、留言、设置、点赞，以及原图、缩略图、绘画过程和旧快照一起导出一个 JSON 文件。图片以 Base64 写入 objects 字段。",
@@ -1474,7 +1474,7 @@ const messages = {
     "admin.settings.standaloneSiteHelp":
       "預設關閉：只提供嵌入檢視，首頁和作品廣場返回 404；文件、關於、隱私頁照常可看。",
     "admin.settings.cooldown": "投稿冷卻（秒）",
-    "admin.settings.pageSize": "每頁作品數",
+    "admin.settings.pageSize": "作品廣場預設顯示個數",
     "admin.settings.recordingBytes": "繪畫紀錄上限（位元組）",
     "admin.settings.imageBytes": "圖片檔案上限（位元組）",
     "admin.settings.canvasWidth": "畫布寬度（像素）",
@@ -1702,7 +1702,7 @@ const messages = {
       "可依狀態或關鍵字篩選作品，檢視加密電子郵件，編輯文字內容，並執行隱藏、恢復公開、復原或刪除。",
     "docs.adminSettingsHeading": "系統設定",
     "docs.adminSettingsBody":
-      "可調整投稿開關、冷卻時間、每頁數量、畫布尺寸、頁面寬度、預設語言、允許嵌入的網域、主題顏色和網站文案；儲存後立即套用到新請求。",
+      "可調整投稿開關、冷卻時間、作品廣場預設顯示個數、畫布尺寸、頁面寬度、預設語言、允許嵌入的網域、主題顏色和網站文案；儲存後立即套用到新請求。",
     "docs.adminBackupHeading": "完整備份與還原",
     "docs.adminBackupBody":
       "資料備份會將作品、留言、設定、按讚，以及原圖、縮圖、繪畫過程和舊快照一起匯出為一個 JSON 檔案。圖片以 Base64 寫入 objects 欄位。",

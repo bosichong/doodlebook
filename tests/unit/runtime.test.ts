@@ -135,6 +135,7 @@ describe("self-hosted runtime", () => {
       "0005_request_rate_limits.sql",
       "0006_standalone_site_setting.sql",
       "0007_default_locale_setting.sql",
+      "0008_gallery_page_size_default_9.sql",
     ]);
     await data.database
       .prepare(

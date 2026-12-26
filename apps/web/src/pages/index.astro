@@ -24,7 +24,5 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   import { mountWorkbench } from "../features/workbench";
 
   void mountWorkbench(document.querySelector<HTMLElement>("[data-workbench]"));
-  mountGallery(document.querySelector<HTMLElement>("[data-gallery]"), {
-    limit: 8,
-  });
+  mountGallery(document.querySelector<HTMLElement>("[data-gallery]"));
 </script>

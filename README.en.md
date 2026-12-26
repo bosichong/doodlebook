@@ -1,0 +1,252 @@
+# Doodlebook
+
+**Draw a little. Leave a memory.**
+
+Languages: [简体中文](./README.md) | [English](./README.en.md) | [繁體中文](./README.zh-TW.md)
+
+Doodlebook is a lightweight online drawing and replay guestbook. Visitors draw on a fixed canvas, undo and redo, then publish immediately with a message, nickname, email and optional personal website; others can like works and replay the whole drawing process at 0.5×–4× speed.
+
+The project keeps the serverless Cloudflare Workers deployment and also supports self-hosting with Docker or Node.js; local development, self-hosted production and Cloudflare production use separate data.
+
+## Features
+
+- Logical canvas defaults to 640 × 480 and is configurable in the admin panel; mouse, touch and stylus all use Pointer Events. Fingers can draw, and a stylus supports pressure (pressure changes stroke width) with basic palm rejection.
+- Pen, eraser, black/white base colours plus a 56-colour palette grid, stroke width control, undo, redo, clear confirmation and keyboard shortcuts.
+- Each stroke is one history command; drawing after undo trims the redo branch.
+- Pen, eraser, undo, redo and clear events are recorded completely, with normalized coordinates.
+- Standalone replay engine: Play, Pause, Restart, scrubbing, 0.5×/1×/2×/4×.
+- Replay renders directly from the recorded drawing events; legacy snapshots remain readable.
+- IndexedDB auto-saves the drawing, message, nickname and website; email is not stored locally.
+- Publishing generates only the PNG original and a 480 px WebP thumbnail.
+- Responsive masonry grid, cursor pagination, standalone work detail page, autoplay replay and comment area.
+- Works can be liked from the list and the detail page; each IP counts once per work.
+- Publishing has no title field — nickname and message are the work content.
+- The Worker injects per-work Open Graph / Twitter Card metadata without requiring crawlers to run JavaScript.
+- Cloudflare D1 metadata, R2 files, AES-GCM email encryption, server-side Turnstile verification.
+- Fixed-window D1 rate limits for submissions and likes; existing admin sessions are invalidated after a password change.
+- Admin panel: username/password login, hide/restore/delete works, edit messages, settings, stats, audit logs, R2 cleanup retry.
+- Admin "Default language" can follow the browser or force Simplified Chinese / Traditional Chinese / English; a visitor's own choice always wins.
+- Admin "Works shown in gallery" defaults to 9 and controls how many works load in the gallery and the home "Latest doodles" preview.
+- Official `embed.js` one-liner embedding, an in-admin embed config page with live preview of all three modes, and `full` / `canvas` / `gallery` iframe modes.
+- The embed script validates postMessage safely and auto-resizes height; the site uses a single universal theme (works on light/dark/coloured backgrounds) with configurable accent and border colours.
+- Home, gallery and footer copy can be edited in the admin panel; forms are prefilled with the currently effective built-in copy in your language.
+- Instant switching between English, Simplified Chinese and Traditional Chinese, with automatic browser language detection and a locally remembered choice.
+
+## Tech stack
+
+- Astro 7 + TypeScript
+- Native HTML Canvas 2D, Pointer Events, IndexedDB, Clipboard API
+- Cloudflare Workers + Workers Static Assets
+- Cloudflare D1 + R2 + Turnstile + Access
+- pnpm workspace
+- Vitest + Playwright
+- ESLint + Prettier
+
+## Quick start
+
+Requires Node.js 24+ and pnpm 11+.
+
+```bash
+pnpm install
+pnpm local:start
+```
+
+`pnpm local:start` (equivalent to `pnpm dev`) builds Astro first and then starts a complete local Worker:
+
+- App: `http://127.0.0.1:8787`
+- Local D1: `.wrangler/dev/doodlebook.sqlite`
+- Local R2: `.wrangler/dev/r2/`
+- Local admin: `http://127.0.0.1:8787/admin`
+
+The local database uses Node's built-in SQLite and R2 is emulated on the filesystem, so drawing, publishing, replaying and admin operations all work without a Cloudflare account.
+The default local admin account is `admin / admin`; sign in at `/admin/login` to manage works, messages and system settings.
+Local data lives entirely under `.wrangler/dev/`; it never reads or writes the online production D1/R2 and is not synced to production.
+
+To access from a container, LAN or port forward, listen on all interfaces:
+
+```bash
+LOCAL_HOST=0.0.0.0 PORT=8787 pnpm local:start
+```
+
+Local runtime options:
+
+- `LOCAL_HOST`: listen address, default `127.0.0.1`
+- `PORT`: listen port, default `8787`
+- `ADMIN_USERNAME`: admin username, default `admin`
+- `ADMIN_PASSWORD`: admin password, local default `admin`
+- `PUBLIC_APP_URL`: optional; when empty the current browser origin is used
+
+You can also verify local SQLite/R2, static assets and the full admin flow without opening a port:
+
+```bash
+pnpm local:smoke
+```
+
+For Astro HMR, run these in two terminals:
+
+```bash
+pnpm dev:worker
+pnpm dev:web
+```
+
+The Astro dev server listens on `http://127.0.0.1:4321` and proxies `/api` and `/media` to the Worker.
+
+## Production deployment
+
+The project supports several ways to run for real:
+
+- **Cloudflare Workers**: uses D1 and R2, deploy with `pnpm deploy:production`.
+- **Docker self-hosting**: for VPS, dedicated servers, NAS boxes or any Docker-capable cloud host:
+
+```bash
+cp .env.server.example .env.production
+# edit the domain, admin password and encryption key
+docker compose up -d --build
+```
+
+- **Node.js + systemd**: use `pnpm start:server` with a dedicated `DATA_DIR`.
+
+Full install, HTTPS reverse proxy, updates, volume backups and systemd setup are covered in
+[self-hosting docs](./docs/SELF_HOSTING.md).
+
+## Common commands
+
+```bash
+pnpm dev             # build and start the full local app
+pnpm local:start     # same, explicit local deployment entry
+pnpm local:reset     # delete and regenerate local SQLite and R2 mock data
+pnpm local:smoke     # no-port local asset refresh and full publish/admin flow check
+pnpm dev:web         # Astro dev server
+pnpm dev:worker      # Node/Workers fetch local adapter
+pnpm dev:wrangler    # Wrangler/Workerd local emulation
+pnpm build           # Astro static build
+pnpm start:server    # start the Node.js self-hosted production server
+pnpm deploy:production # build and deploy to Cloudflare production
+pnpm typecheck       # TypeScript check across all sources and tests
+pnpm lint            # ESLint
+pnpm format          # Prettier write
+pnpm format:check    # Prettier check
+pnpm test            # Vitest unit and integration tests
+pnpm test:e2e        # Playwright end-to-end tests
+pnpm check           # format, lint, types, tests, build
+```
+
+## Pages
+
+| Path                  | Description                                                |
+| --------------------- | ---------------------------------------------------------- |
+| `/`                   | Drawing workbench and gallery                              |
+| `/gallery`            | Full masonry gallery                                       |
+| `/docs`               | Visitor help documentation (user docs)                     |
+| `/docs/admin`         | Install, deployment, embedding and admin docs (admin docs) |
+| `/works/:id`          | Work detail, share actions and replay                      |
+| `/embed`              | Signed-in embed config and code generator page             |
+| `/embed?mode=full`    | Workbench + guestbook embed mode                           |
+| `/embed?mode=canvas`  | Canvas-only embed mode                                     |
+| `/embed?mode=gallery` | Guestbook-only embed mode                                  |
+| `/embed-test`         | In-repo iframe / postMessage integration test page         |
+| `/admin`              | Admin panel (Access-protected in production, open locally) |
+| `/admin/login`        | Admin username/password login                              |
+| `/privacy`            | Privacy notes                                              |
+| `/about`              | About the project, author and sponsorship                  |
+
+## API
+
+- `GET /api/config`
+- `GET /api/works`
+- `POST /api/works`
+- `GET /api/works/:id`
+- `GET /api/works/:id/recording`
+- `GET|PATCH /api/admin/works`
+- `PATCH|DELETE /api/admin/works/:id`
+- `GET|PATCH /api/admin/settings`
+- `GET /api/admin/logs`
+- `POST /api/admin/cleanup/retry`
+- `GET /api/admin/stats`
+
+See [API.md](./docs/API.md) for the full protocol.
+
+## Project structure
+
+```text
+.
+├── apps/web/              # Astro pages, components and browser features
+├── packages/
+│   ├── data-model/        # drawing events, replay state, API types and validation
+│   ├── drawing-engine/    # canvas rendering, history, drafts and export
+│   ├── replay-engine/     # replay control, seeking and legacy snapshot support
+│   ├── share-card/        # clipboard helpers and legacy share-card rendering
+│   └── shared/            # project constants and input text validation
+├── worker/                # Worker routes, services, security and local emulation
+├── database/              # full D1 schema SQL
+├── tests/                 # unit / integration / e2e
+├── docs/                  # full project documentation
+└── wrangler.jsonc         # single Worker deployment config
+```
+
+## Environment variables
+
+- Frontend public variable template: `.env.example`
+- Worker local secrets template: `.dev.vars.example`
+- Non-secret Worker vars: `wrangler.jsonc`
+- Production secrets: `wrangler secret put`
+
+`.dev.vars`, `.env` and local `.wrangler/` data are not committed.
+
+## Local vs production data isolation
+
+- Local deployment (`pnpm local:start`) only uses `.wrangler/dev/doodlebook.sqlite` and
+  `.wrangler/dev/r2/` through the local adapter; it never calls production D1/R2.
+- Docker/Node runs pending SQLite migrations automatically on startup.
+- Online production (`pnpm deploy:production`) explicitly uses `--env production`, connecting to
+  the remote D1/R2 bound in `wrangler.jsonc` for the production environment.
+- Local works, images and settings are never uploaded to production; production data is never downloaded locally.
+- `.wrangler/`, `*.sqlite*`, `backups/` and local env files are ignored by `.gitignore`,
+  so local deployment data is not pushed to GitHub.
+
+## Tests
+
+Current automated coverage:
+
+- Canvas coordinates, smooth rendering, pen, eraser, undo, redo, clear, draft recovery.
+- Event serialization, replay state consistency, playback controls, speeds, seeking, 50-operation snapshots.
+- Share card CJK line breaking and edge truncation.
+- AES-GCM email encryption, admin session cookies, Turnstile, optional Cloudflare Access JWT compatibility.
+- Publishing works, D1/R2 linking, email isolation, cursor pagination, hiding, restoring, deleting.
+- Partial upload failures, D1 write failures, R2 delete failures and cleanup retries.
+- Dynamic work Open Graph HTML.
+- Playwright covers drawing, drafts, publishing, replay, iframe modes and admin operations.
+- i18n tests cover all three languages, persisted preference, API error copy and share-card parameters.
+
+See [CODEX_TASKS.md](./docs/CODEX_TASKS.md) for details.
+
+## Author
+
+**J.sky** — indie developer and author of the Suiyan blog.
+
+- Blog: <https://suiyan.cc/>
+- GitHub: <https://github.com/bosichong>
+- Mastodon: <https://mastodon.social/@J_sky>
+- Email: <285911@gmail.com>
+
+## Support
+
+If this little site made you smile, feel free to buy me a coffee — or top up the food budget for the four-legged eating machine at home.
+Every tip helps keep me from moonlighting as a delivery rider. Thanks a million, and may your code never throw and your breaks never get caught!
+
+![Sponsor QR code](./apps/web/public/images/reward.jpg)
+
+The corresponding page on the site is `/about`.
+
+## Docs
+
+- [Product requirements](./docs/PRD.md)
+- [Architecture](./docs/ARCHITECTURE.md)
+- [Data model](./docs/DATA_MODEL.md)
+- [API](./docs/API.md)
+- [Deployment](./docs/DEPLOYMENT.md)
+- [Self-hosting and Docker](./docs/SELF_HOSTING.md)
+- [Security](./docs/SECURITY.md)
+- [iframe embedding](./docs/EMBEDDING.md)
+- [Backup and restore](./docs/BACKUP.md)
+- [Dev tasks and verification log](./docs/CODEX_TASKS.md)

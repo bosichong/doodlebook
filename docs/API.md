@@ -24,7 +24,7 @@
 
 ### `GET /api/config`
 
-返回投稿开关、Turnstile、冷却、大小上限、每页数量、画布规格、项目显示信息、页面宽度
+返回投稿开关、Turnstile、冷却、大小上限、作品广场默认显示个数、画布规格、项目显示信息、页面宽度
 `pageWidth`（前台写入 `--content-width`）、默认语言 `defaultLocale`（`auto` / `zh-CN` / `zh-TW` / `en`，`auto` 跟随浏览器语言；访客没手动选过语言时生效）、主题色
 `accentColor` / `borderColor`（前台写入 `--accent` / `--line-base`），以及首页和作品广场自定义文案
 `homeEyebrow` / `homeTitle` / `homeLead`、
@@ -247,6 +247,7 @@ Turnstile 但当前环境没有 Site Key/Secret 时返回 `400 TURNSTILE_UNCONFI
 `canvasWidth` 范围为 `320–1600`、`canvasHeight` 范围为 `240–1200`，默认分别为
 `640` / `480`，用于控制新作品的逻辑画布尺寸。
 `pageWidth` 范围为 `320–1920` 像素，默认 `700`，用于页头、正文和页脚的最大宽度。
+`galleryPageSize` 范围为 `4–50`，默认 `9`，控制作品广场初始加载以及每次「加载更多」拉取的作品个数。
 `defaultLocale` 为 `auto` / `zh-CN` / `zh-TW` / `en` 之一，默认 `auto`（跟随浏览器语言）；它只在访客未手动切换过语言时生效（访客自己的选择保存在浏览器里，优先于该设置）。
 `embedAllowedOrigins` 为逗号分隔的嵌入来源白名单，允许 `http://`、`https://` 和
 `https://*.example.com` 子域通配写法；`*` 允许任意网站嵌入，空字符串仅允许本站嵌入。
