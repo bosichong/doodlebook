@@ -97,20 +97,95 @@ Astro 开发服务器监听 `http://127.0.0.1:4321`，并把 `/api`、`/media` �
 
 ## 生产部署
 
-项目支持多种正式运行方式：
+三种正式运行方式，数据彼此独立：
 
-- **Cloudflare Workers**：使用 D1 与 R2，执行 `pnpm deploy:production`。
-- **Docker 自托管**：适用于 VPS、独服、NAS 或支持 Docker 的云主机：
+| 方式                | 命令 / 入口                    | 存储                     | 适用场景              |
+| ------------------- | ------------------------------ | ------------------------ | --------------------- |
+| Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2       | 免运维、自动扩展      |
+| 自有服务器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data` | VPS、独服、NAS        |
+| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录      | 不用容器的 Linux 主机 |
 
-```bash
-cp .env.server.example .env.production
-# 编辑域名、管理员密码和加密密钥
-docker compose up -d --build
-```
+### 方案一：Cloudflare Workers（推荐）
 
-- **Node.js + systemd**：使用 `pnpm start:server` 和独立的 `DATA_DIR`。
+前提：Cloudflare 账号；如果用自己的域名，域名需已托管在 Cloudflare（Custom Domain 才会自动生效）。以下命令都在项目根目录运行，`--env production` 指向生产资源，与本地数据互不影响。
 
-完整安装、HTTPS 反向代理、更新、数据卷备份和 systemd 配置见
+1. 安装依赖并登录 Cloudflare（会打开浏览器授权）：
+
+   ```bash
+   pnpm install
+   pnpm dlx wrangler@4.34.0 login
+   ```
+
+2. 创建 D1 与 R2（各执行一次），记下 `d1 create` 输出里的 `database_id`（UUID）：
+
+   ```bash
+   pnpm dlx wrangler@4.34.0 d1 create doodlebook
+   pnpm dlx wrangler@4.34.0 r2 bucket create doodlebook
+   ```
+
+3. 修改仓库根目录的 `wrangler.jsonc`：顶层和 `env.production` 两处 `database_id` 的占位值 `00000000-0000-4000-8000-000000000001` 都换成第 2 步拿到的真实 ID；`env.production.routes[0].pattern` 和 `PUBLIC_APP_URL` 改成你的域名（仓库里默认是 `draw.suiyan.cc`，不改会预检失败或域名挂不上；没有自有域名就删掉 `routes`，改用 `*.workers.dev` 地址）。
+
+4. 初始化生产数据库（先建表，再记录 migration 版本，各做一次）：
+
+   ```bash
+   pnpm dlx wrangler@4.34.0 d1 execute doodlebook --remote --env production --file=database/schema.sql
+   pnpm dlx wrangler@4.34.0 d1 migrations apply doodlebook --remote --env production
+   ```
+
+5. 生成并写入密钥（两个值分别生成、不要混用；`EMAIL_ENCRYPTION_KEY` 开始接收投稿后不要更换）：
+
+   ```bash
+   openssl rand -base64 24   # ADMIN_PASSWORD
+   openssl rand -base64 32   # EMAIL_ENCRYPTION_KEY
+   pnpm dlx wrangler@4.34.0 secret put ADMIN_PASSWORD --env production
+   pnpm dlx wrangler@4.34.0 secret put EMAIL_ENCRYPTION_KEY --env production
+   ```
+
+6. 部署（自动构建页面、预检配置并发布 Worker 与静态资源）：
+
+   ```bash
+   pnpm deploy:production
+   ```
+
+7. 部署后验证：`https://你的域名/api/health` 返回 `"status":"ok"`；打开 `/admin/login`，用户名是 `wrangler.jsonc` 中的 `ADMIN_USERNAME`（默认 `admin`），密码是第 5 步设置的，登录后发布一条带邮箱的测试作品，确认图片、回放和后台「查看邮箱」正常。
+
+8. 可选：开启 Turnstile（Cloudflare 创建 Site → Site Key 写入 `wrangler.jsonc` → `secret put TURNSTILE_SECRET` → 后台系统设置启用）。
+
+后续更新：改代码后重新执行 `pnpm deploy:production`，不会动数据库数据、图片和密钥；新版本若新增 `database/migrations/*.sql`，先备份再 `d1 migrations apply`。完整说明见
+[部署文档](./docs/DEPLOYMENT.md)。
+
+### 方案二：Docker 自托管（自有服务器 / NAS）
+
+1. 在服务器上克隆仓库并准备环境变量（要求 Docker Engine + Compose v2）：
+
+   ```bash
+   cp .env.server.example .env.production
+   chmod 600 .env.production
+   ```
+
+   编辑 `.env.production`，至少填写 `PUBLIC_APP_URL`（最终 HTTPS 地址）、`ADMIN_USERNAME`、`ADMIN_PASSWORD`、`EMAIL_ENCRYPTION_KEY`；不能保留 `replace-with-a-strong-password` 之类的示例值。两个密钥用下面的命令分别生成：
+
+   ```bash
+   openssl rand -base64 24   # ADMIN_PASSWORD
+   openssl rand -base64 32   # EMAIL_ENCRYPTION_KEY
+   ```
+
+2. 构建并启动：
+
+   ```bash
+   docker compose up -d --build
+   docker compose logs -f doodlebook
+   ```
+
+   容器只监听 `127.0.0.1:8787`，数据保存在命名卷 `doodlebook-data`（`/data/doodlebook.sqlite` 与 `/data/r2/`）。
+
+3. 用 Caddy / Nginx 提供 HTTPS 反向代理，并把 `PUBLIC_APP_URL` 设为实际对外域名。Nginx 需要传递 `Host`、`X-Forwarded-Proto`、`X-Forwarded-Host`、`X-Forwarded-For` 并设置 `client_max_body_size 64m`（否则备份导入会 413）。
+
+4. 验证：`curl -s http://127.0.0.1:8787/api/health`；再用 `https://你的域名/admin/login` 登录。
+
+5. 更新版本：`git pull` 后 `docker compose up -d --build`，SQLite migration 会在启动时自动执行。
+
+完整的环境变量、反向代理配置示例、备份、改密码和 systemd 配置见
 [自托管部署](./docs/SELF_HOSTING.md)。
 
 ## 常用命令
