@@ -112,8 +112,15 @@ export const validateProductionConfig = (config) => {
   const customDomain = production.routes?.find(
     (route) => route?.custom_domain === true,
   )?.pattern;
+  const usesWorkersDev = publicUrl
+    ? publicUrl.hostname.endsWith(".workers.dev")
+    : false;
   if (!customDomain) {
-    errors.push("env.production.routes must define a custom_domain route.");
+    if (!usesWorkersDev) {
+      errors.push(
+        "env.production.routes must define a custom_domain route, or set PUBLIC_APP_URL to an *.workers.dev address.",
+      );
+    }
   } else if (publicUrl) {
     const routeHost = String(customDomain)
       .replace(/^https?:\/\//iu, "")

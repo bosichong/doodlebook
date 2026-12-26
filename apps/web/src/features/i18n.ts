@@ -374,7 +374,7 @@ const messages = {
       "Node.js 24 or later and pnpm 11 or later are required. Check with node -v and pnpm -v; without pnpm run corepack enable (or npm i -g pnpm@11).",
     "docs.installLocalHeading": "Run locally",
     "docs.installLocalBody":
-      "Install dependencies and start the complete local application. The first run prepares local SQLite and filesystem-backed R2 automatically.",
+      "Clone the repo, install dependencies and start the complete local application. The first run prepares local SQLite and filesystem-backed R2 automatically.",
     "docs.installDataIsolation":
       "Local data stays in .wrangler/dev and is ignored by Git. Local works, images, and settings never sync automatically to production; Cloudflare production uses remote D1/R2, while Docker production uses a dedicated volume.",
     "docs.installAppUrl": "Application URL",
@@ -386,13 +386,13 @@ const messages = {
     "docs.cfStep1Heading":
       "Step 1: Install dependencies and log in to Cloudflare",
     "docs.cfStep1Body":
-      "login opens a browser to authorize your Cloudflare account. Register at dash.cloudflare.com first if needed, and make sure your domain is added to Cloudflare.",
+      "Run every command in the repo root. login opens a browser to authorize your Cloudflare account; register at dash.cloudflare.com first if needed, and make sure your domain is added to Cloudflare.",
     "docs.cfStep2Heading": "Step 2: Create the D1 database and R2 bucket",
     "docs.cfStep2Body":
       "Run each command once. The d1 create output contains a database_id (UUID) used in the next step; the R2 bucket name is fixed to doodlebook.",
     "docs.cfStep3Heading": "Step 3: Edit wrangler.jsonc",
     "docs.cfStep3Body":
-      "Open wrangler.jsonc in the project root: replace both database_id placeholders (top level and env.production) 00000000-0000-4000-8000-000000000001 with the real ID from step 2, then change env.production routes[0].pattern and PUBLIC_APP_URL to your domain. The domain must already be on Cloudflare for the Custom Domain to bind automatically.",
+      "Open wrangler.jsonc in the project root: replace both database_id placeholders (top level and env.production) 00000000-0000-4000-8000-000000000001 with the real ID from step 2, then change env.production routes[0].pattern and PUBLIC_APP_URL to your domain (the repo ships with the author's draw.suiyan.cc, which fails the preflight). The domain must already be on Cloudflare for the Custom Domain to bind automatically. Without your own domain: delete env.production.routes and set PUBLIC_APP_URL to https://doodlebook-production.<your-subdomain>.workers.dev (the address Wrangler prints on the first deploy).",
     "docs.cfStep4Heading": "Step 4: Initialize the database",
     "docs.cfStep4Body":
       "Create the tables first, then record the migration version. Both target the remote production database and only run once.",
@@ -409,7 +409,7 @@ const messages = {
     "docs.cfStep8Body":
       "After code changes, run pnpm deploy:production again: it replaces the Worker and pages without touching database data, images, or secrets. Only when a release adds files under database/migrations does the database need an update: export a JSON backup in the admin panel, run migrations list to see pending migrations, run migrations apply if any are listed, then deploy.",
     "docs.installProductionSecrets":
-      "Production must set ADMIN_PASSWORD and EMAIL_ENCRYPTION_KEY, never reuse the local default admin password. Add the Turnstile Site Key and Secret when verification is enabled.",
+      "Production must set ADMIN_PASSWORD and EMAIL_ENCRYPTION_KEY, never reuse the local default admin password. To enable Turnstile, put the Site Key into env.production.vars.TURNSTILE_SITE_KEY in wrangler.jsonc, store the Secret with pnpm dlx wrangler@4.34.0 secret put TURNSTILE_SECRET_KEY --env production, redeploy, then enable it in Admin settings.",
     "docs.deployOptionsHeading": "Production deployment options",
     "docs.deployPlatform": "Platform",
     "docs.deployMethod": "Deployment",
@@ -421,14 +421,14 @@ const messages = {
       "Runs directly on Linux with SQLite and local filesystem storage.",
     "docs.deployDockerHeading": "Self-hosted Docker",
     "docs.deployDockerDescription":
-      "Copy the server environment template, enter the HTTPS domain and secrets, and start Compose. Data stays in the dedicated doodlebook-data volume and never mixes with local or Cloudflare production data.",
+      "Only Docker Engine and Compose v2 are required (no local Node/pnpm). Clone the repo, copy the server environment template, enter the HTTPS domain and secrets, and start Compose. Data stays in the dedicated doodlebook-data volume and never mixes with local or Cloudflare production data.",
     "docs.deployDockerEnv":
       "Edit .env.production and fill at least four values: PUBLIC_APP_URL (final HTTPS address), ADMIN_USERNAME, ADMIN_PASSWORD (openssl rand -base64 24), EMAIL_ENCRYPTION_KEY (openssl rand -base64 32). Do not keep sample values like replace-with-a-strong-password; see .env.server.example for the other options.",
     "docs.deployDockerProxy":
-      "The container listens on 127.0.0.1:8787 by default. Provide HTTPS through Caddy, Nginx, or the cloud load balancer and set PUBLIC_APP_URL to the final public address.",
+      "The container listens on 127.0.0.1:8787 by default. Provide HTTPS through Caddy, Nginx, or the cloud load balancer and set PUBLIC_APP_URL to the final public address. Nginx must forward Host, X-Forwarded-Proto, X-Forwarded-Host and X-Forwarded-For and set client_max_body_size 64m (otherwise backup import returns 413). The template ships TRUST_PROXY=true for reverse proxies; set it to false if you expose port 8787 directly.",
     "docs.deployNodeHeading": "Node.js + systemd",
     "docs.deployNodeDescription":
-      "On a server with Node.js 24, run the production service with pnpm start:server. Set the domain, admin password, encryption key, and a dedicated DATA_DIR via environment variables, then run it under systemd behind an HTTPS reverse proxy.",
+      "On a server with Node.js 24, clone the repo and run the production service with pnpm start:server. Set the domain, admin password, encryption key, and a dedicated DATA_DIR via environment variables, then run it under systemd behind an HTTPS reverse proxy.",
     "docs.updateHeading": "Updating an existing deployment",
     "docs.updateSelfHostedBody":
       "For Docker or Node.js self-hosting: pull the new code, run pnpm install && pnpm build, then docker compose up -d --build (Docker) or restart the systemd service. SQLite migrations apply automatically on startup; data in the volume or DATA_DIR is untouched.",
@@ -999,7 +999,7 @@ const messages = {
       "需要 Node.js 24 或更高版本，以及 pnpm 11 或更高版本。用 node -v 和 pnpm -v 检查；没有 pnpm 时执行 corepack enable（或 npm i -g pnpm@11）。",
     "docs.installLocalHeading": "本地启动",
     "docs.installLocalBody":
-      "安装依赖并运行完整本地应用。首次启动会自动准备本地 SQLite 与文件型 R2，无需额外数据库。",
+      "克隆仓库后安装依赖并运行完整本地应用。首次启动会自动准备本地 SQLite 与文件型 R2，无需额外数据库。",
     "docs.installDataIsolation":
       "本地数据保存在 .wrangler/dev，并且不会提交到 Git。本地作品、图片和设置不会自动同步到生产；Cloudflare 生产使用远程 D1/R2，Docker 生产使用独立数据卷。",
     "docs.installAppUrl": "应用地址",
@@ -1010,13 +1010,13 @@ const messages = {
       "第一次部署按下面顺序执行，每条命令都在项目根目录运行；做完这一遍以后，日常更新只需要看第 8 步。",
     "docs.cfStep1Heading": "第 1 步：安装依赖并登录 Cloudflare",
     "docs.cfStep1Body":
-      "login 会打开浏览器授权你的 Cloudflare 账号；没有账号先在 dash.cloudflare.com 注册，并把域名接入 Cloudflare。",
+      "以下命令都在仓库根目录运行。login 会打开浏览器授权你的 Cloudflare 账号；没有账号先在 dash.cloudflare.com 注册，并把域名接入 Cloudflare。",
     "docs.cfStep2Heading": "第 2 步：创建 D1 数据库和 R2 存储",
     "docs.cfStep2Body":
       "两条命令各执行一次。d1 create 的输出里有一串 database_id（UUID），下一步要填进配置；R2 名称固定为 doodlebook。",
     "docs.cfStep3Heading": "第 3 步：修改 wrangler.jsonc",
     "docs.cfStep3Body":
-      "打开项目根目录的 wrangler.jsonc：把两处 database_id（顶层和 env.production 里）的占位值 00000000-0000-4000-8000-000000000001 换成第 2 步拿到的真实 ID；把 env.production 里的 routes[0].pattern 和 PUBLIC_APP_URL 改成你的域名。域名需要已经托管在 Cloudflare 上，Custom Domain 才会自动生效。",
+      "打开项目根目录的 wrangler.jsonc：把两处 database_id（顶层和 env.production 里）的占位值 00000000-0000-4000-8000-000000000001 换成第 2 步拿到的真实 ID；把 env.production 里的 routes[0].pattern 和 PUBLIC_APP_URL 改成你的域名（仓库默认是作者的 draw.suiyan.cc，不改会预检失败），域名需要已经托管在 Cloudflare 上，Custom Domain 才会自动生效。没有自有域名时：删掉整个 env.production.routes，并把 PUBLIC_APP_URL 改成 https://doodlebook-production.<你的子域>.workers.dev（首次部署后 Wrangler 输出的地址）。",
     "docs.cfStep4Heading": "第 4 步：初始化数据库",
     "docs.cfStep4Body":
       "先建表，再记录 migration 版本。两条都指向远程生产库，只需要做一次。",
@@ -1033,7 +1033,7 @@ const messages = {
     "docs.cfStep8Body":
       "改代码后重新执行 pnpm deploy:production 就会替换 Worker 和页面，不会动数据库数据、图片和密钥。只有新版本增加了 database/migrations 文件时才需要更新数据库：先在后台「数据备份」导出一份 JSON，再执行 migrations list 查看待执行的迁移，有输出就执行 migrations apply，最后再部署。",
     "docs.installProductionSecrets":
-      "生产环境至少要设置 ADMIN_PASSWORD 和 EMAIL_ENCRYPTION_KEY，不要使用本地默认密码 admin；启用 Turnstile 时再配置它的 Site Key 与 Secret。",
+      "生产环境至少要设置 ADMIN_PASSWORD 和 EMAIL_ENCRYPTION_KEY，不要使用本地默认密码 admin。开启 Turnstile 时：Site Key 写入 wrangler.jsonc 的 env.production.vars.TURNSTILE_SITE_KEY，Secret 用 pnpm dlx wrangler@4.34.0 secret put TURNSTILE_SECRET_KEY --env production 写入，重新部署后在后台系统设置启用。",
     "docs.deployOptionsHeading": "生产部署方案",
     "docs.deployPlatform": "平台",
     "docs.deployMethod": "部署方式",
@@ -1044,14 +1044,14 @@ const messages = {
       "直接在 Linux 主机运行，使用 SQLite 和本地文件目录。",
     "docs.deployDockerHeading": "Docker 自托管",
     "docs.deployDockerDescription":
-      "复制服务器环境变量模板，填写 HTTPS 域名和密钥，再启动 Compose。数据会保存在独立命名卷 doodlebook-data 中，与本地和 Cloudflare 生产数据互不影响。",
+      "只需要 Docker Engine 和 Compose v2（本机不必装 Node/pnpm）。克隆仓库后复制服务器环境变量模板，填写 HTTPS 域名和密钥，再启动 Compose。数据会保存在独立命名卷 doodlebook-data 中，与本地和 Cloudflare 生产数据互不影响。",
     "docs.deployDockerEnv":
       "编辑 .env.production 时至少填写这四项：PUBLIC_APP_URL（最终 HTTPS 地址）、ADMIN_USERNAME、ADMIN_PASSWORD（openssl rand -base64 24 生成）、EMAIL_ENCRYPTION_KEY（openssl rand -base64 32 生成）；不能保留 replace-with-a-strong-password 之类的示例值。其他选项见项目根目录的 .env.server.example 注释。",
     "docs.deployDockerProxy":
-      "容器默认监听 127.0.0.1:8787，请用 Caddy、Nginx 或云平台负载均衡提供 HTTPS，并把 PUBLIC_APP_URL 设置为最终外网地址。",
+      "容器默认监听 127.0.0.1:8787，请用 Caddy、Nginx 或云平台负载均衡提供 HTTPS，并把 PUBLIC_APP_URL 设置为最终外网地址。Nginx 需要传递 Host、X-Forwarded-Proto、X-Forwarded-Host、X-Forwarded-For，并把 client_max_body_size 设为 64m（否则备份导入会 413）。模板里的 TRUST_PROXY=true 适用于反代场景，直接把 8787 端口暴露到公网时改成 false。",
     "docs.deployNodeHeading": "Node.js + systemd",
     "docs.deployNodeDescription":
-      "服务器已安装 Node.js 24 时，可以使用 pnpm start:server 直接运行生产服务。通过环境变量设置域名、管理员密码、加密密钥和独立的 DATA_DIR，再用 systemd 托管并放在 HTTPS 反向代理后面。",
+      "服务器已安装 Node.js 24 时，克隆仓库后可以使用 pnpm start:server 直接运行生产服务。通过环境变量设置域名、管理员密码、加密密钥和独立的 DATA_DIR，再用 systemd 托管并放在 HTTPS 反向代理后面。",
     "docs.updateHeading": "更新已有部署",
     "docs.updateSelfHostedBody":
       "Docker 或 Node.js 自托管更新：拉取新代码后执行 pnpm install && pnpm build；Docker 再执行 docker compose up -d --build，systemd 则重启服务。SQLite migration 会在服务启动时自动执行，数据在数据卷或 DATA_DIR 里不受影响。",
@@ -1606,7 +1606,7 @@ const messages = {
       "需要 Node.js 24 或更新版本，以及 pnpm 11 或更新版本。用 node -v 和 pnpm -v 檢查；沒有 pnpm 時執行 corepack enable（或 npm i -g pnpm@11）。",
     "docs.installLocalHeading": "本機啟動",
     "docs.installLocalBody":
-      "安裝相依套件並啟動完整本機應用程式。首次啟動會自動準備本機 SQLite 與檔案型 R2，無需額外資料庫。",
+      "複製專案後安裝相依套件並啟動完整本機應用程式。首次啟動會自動準備本機 SQLite 與檔案型 R2，無需額外資料庫。",
     "docs.installDataIsolation":
       "本機資料儲存在 .wrangler/dev 且不會提交到 Git。本機作品、圖片和設定不會自動同步到正式環境；Cloudflare 正式環境使用遠端 D1/R2，Docker 正式環境使用獨立資料卷。",
     "docs.installAppUrl": "應用程式網址",
@@ -1617,13 +1617,13 @@ const messages = {
       "第一次部署依序執行下列步驟，每條命令都在專案根目錄執行；完成後，日常更新只需要看第 8 步。",
     "docs.cfStep1Heading": "第 1 步：安裝相依套件並登入 Cloudflare",
     "docs.cfStep1Body":
-      "login 會開啟瀏覽器授權你的 Cloudflare 帳號；沒有帳號先到 dash.cloudflare.com 註冊，並把網域接入 Cloudflare。",
+      "以下指令都在專案根目錄執行。login 會開啟瀏覽器授權你的 Cloudflare 帳號；沒有帳號先到 dash.cloudflare.com 註冊，並把網域接入 Cloudflare。",
     "docs.cfStep2Heading": "第 2 步：建立 D1 資料庫和 R2 儲存",
     "docs.cfStep2Body":
       "兩條命令各執行一次。d1 create 的輸出裡有一串 database_id（UUID），下一步要填進設定；R2 名稱固定為 doodlebook。",
     "docs.cfStep3Heading": "第 3 步：修改 wrangler.jsonc",
     "docs.cfStep3Body":
-      "開啟專案根目錄的 wrangler.jsonc：把兩處 database_id（頂層和 env.production 裡）的佔位值 00000000-0000-4000-8000-000000000001 換成第 2 步拿到的真實 ID；把 env.production 裡的 routes[0].pattern 和 PUBLIC_APP_URL 改成你的網域。網域需要已經託管在 Cloudflare 上，Custom Domain 才會自動生效。",
+      "開啟專案根目錄的 wrangler.jsonc：把兩處 database_id（頂層和 env.production 裡）的佔位值 00000000-0000-4000-8000-000000000001 換成第 2 步拿到的真實 ID；把 env.production 裡的 routes[0].pattern 和 PUBLIC_APP_URL 改成你的網域（專案預設是作者的 draw.suiyan.cc，不改會預檢失敗），網域需要已經託管在 Cloudflare 上，Custom Domain 才會自動生效。沒有自有網域時：刪掉整個 env.production.routes，並把 PUBLIC_APP_URL 改成 https://doodlebook-production.<你的子網域>.workers.dev（首次部署後 Wrangler 輸出的位址）。",
     "docs.cfStep4Heading": "第 4 步：初始化資料庫",
     "docs.cfStep4Body":
       "先建表，再記錄 migration 版本。兩條都指向遠端正式資料庫，只需要做一次。",
@@ -1640,7 +1640,7 @@ const messages = {
     "docs.cfStep8Body":
       "改程式碼後重新執行 pnpm deploy:production 就會替換 Worker 和頁面，不會動資料庫資料、圖片和密鑰。只有新版本增加了 database/migrations 檔案時才需要更新資料庫：先在後台「資料備份」匯出一份 JSON，再執行 migrations list 查看待執行的遷移，有輸出就執行 migrations apply，最後再部署。",
     "docs.installProductionSecrets":
-      "正式環境至少要設定 ADMIN_PASSWORD 和 EMAIL_ENCRYPTION_KEY，不要使用本機預設密碼 admin；啟用 Turnstile 時再設定它的 Site Key 與 Secret。",
+      "正式環境至少要設定 ADMIN_PASSWORD 和 EMAIL_ENCRYPTION_KEY，不要使用本機預設密碼 admin。啟用 Turnstile 時：Site Key 寫入 wrangler.jsonc 的 env.production.vars.TURNSTILE_SITE_KEY，Secret 用 pnpm dlx wrangler@4.34.0 secret put TURNSTILE_SECRET_KEY --env production 寫入，重新部署後在後台系統設定啟用。",
     "docs.deployOptionsHeading": "正式部署方案",
     "docs.deployPlatform": "平台",
     "docs.deployMethod": "部署方式",
@@ -1651,14 +1651,14 @@ const messages = {
       "直接在 Linux 主機執行，使用 SQLite 和本機檔案目錄。",
     "docs.deployDockerHeading": "Docker 自架",
     "docs.deployDockerDescription":
-      "複製伺服器環境變數範本，填寫 HTTPS 網域和密鑰，再啟動 Compose。資料會儲存在獨立命名卷 doodlebook-data 中，與本機和 Cloudflare 正式資料互不影響。",
+      "只需要 Docker Engine 和 Compose v2（本機不必裝 Node/pnpm）。複製專案後複製伺服器環境變數範本，填寫 HTTPS 網域和密鑰，再啟動 Compose。資料會儲存在獨立命名卷 doodlebook-data 中，與本機和 Cloudflare 正式資料互不影響。",
     "docs.deployDockerEnv":
       "編輯 .env.production 時至少填寫這四項：PUBLIC_APP_URL（最終 HTTPS 網址）、ADMIN_USERNAME、ADMIN_PASSWORD（openssl rand -base64 24 產生）、EMAIL_ENCRYPTION_KEY（openssl rand -base64 32 產生）；不能保留 replace-with-a-strong-password 之類的範例值。其他選項見專案根目錄的 .env.server.example 註解。",
     "docs.deployDockerProxy":
-      "容器預設監聽 127.0.0.1:8787，請以 Caddy、Nginx 或雲平台負載平衡器提供 HTTPS，並將 PUBLIC_APP_URL 設為最終對外網址。",
+      "容器預設監聽 127.0.0.1:8787，請以 Caddy、Nginx 或雲平台負載平衡器提供 HTTPS，並將 PUBLIC_APP_URL 設為最終對外網址。Nginx 需要傳遞 Host、X-Forwarded-Proto、X-Forwarded-Host、X-Forwarded-For，並將 client_max_body_size 設為 64m（否則備份匯入會 413）。範本裡的 TRUST_PROXY=true 適用於反代情境，直接把 8787 埠口暴露到公網時改成 false。",
     "docs.deployNodeHeading": "Node.js + systemd",
     "docs.deployNodeDescription":
-      "伺服器已安裝 Node.js 24 時，可使用 pnpm start:server 直接執行正式服務。透過環境變數設定網域、管理員密碼、加密密鑰和獨立的 DATA_DIR，再以 systemd 託管並放在 HTTPS 反向代理後方。",
+      "伺服器已安裝 Node.js 24 時，複製專案後可使用 pnpm start:server 直接執行正式服務。透過環境變數設定網域、管理員密碼、加密密鑰和獨立的 DATA_DIR，再以 systemd 託管並放在 HTTPS 反向代理後方。",
     "docs.updateHeading": "更新現有部署",
     "docs.updateSelfHostedBody":
       "Docker 或 Node.js 自架更新：拉取新程式碼後執行 pnpm install && pnpm build；Docker 再執行 docker compose up -d --build，systemd 則重新啟動服務。SQLite migration 會在服務啟動時自動執行，資料在資料卷或 DATA_DIR 裡不受影響。",

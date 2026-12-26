@@ -62,10 +62,13 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 
         <h3 data-i18n="docs.installLocalHeading">本地启动</h3>
         <p data-i18n="docs.installLocalBody">
-          安装依赖并运行完整本地应用。首次启动会自动准备本地 SQLite 与文件型
-          R2，无需额外数据库。
+          克隆仓库后安装依赖并运行完整本地应用。首次启动会自动准备本地 SQLite
+          与文件型 R2，无需额外数据库。
         </p>
-        <pre class="docs-code"><code>pnpm install
+        <pre
+          class="docs-code"><code>git clone https://github.com/bosichong/doodlebook.git
+cd doodlebook
+pnpm install
 pnpm local:start</code></pre>
 
         <div class="docs-facts">
@@ -131,11 +134,14 @@ pnpm local:start</code></pre>
               >第 1 步：安装依赖并登录 Cloudflare</strong
             >
             <p data-i18n="docs.cfStep1Body">
-              login 会打开浏览器授权你的 Cloudflare 账号；没有账号先在
-              dash.cloudflare.com 注册，并把域名接入 Cloudflare。
+              以下命令都在仓库根目录运行。login 会打开浏览器授权你的 Cloudflare
+              账号；没有账号先在 dash.cloudflare.com 注册，并把域名接入
+              Cloudflare。
             </p>
             <pre
-              class="docs-code"><code>pnpm install
+              class="docs-code"><code>git clone https://github.com/bosichong/doodlebook.git
+cd doodlebook
+pnpm install
 pnpm dlx wrangler@4.34.0 login</code></pre>
           </li>
           <li>
@@ -158,8 +164,12 @@ pnpm dlx wrangler@4.34.0 r2 bucket create doodlebook</code></pre>
               打开项目根目录的 wrangler.jsonc：把两处 database_id（顶层和
               env.production 里）的占位值 00000000-0000-4000-8000-000000000001
               换成第 2 步拿到的真实 ID；把 env.production 里的 routes[0].pattern
-              和 PUBLIC_APP_URL 改成你的域名。域名需要已经托管在 Cloudflare
-              上，Custom Domain 才会自动生效。
+              和 PUBLIC_APP_URL 改成你的域名（仓库默认是作者的
+              draw.suiyan.cc，不改会预检失败）。域名需要已经托管在 Cloudflare
+              上，Custom Domain 才会自动生效。没有自有域名时：删掉整个
+              env.production.routes，并把 PUBLIC_APP_URL 改成
+              https://doodlebook-production.<你的子域>.workers.dev（首次部署后
+              Wrangler 输出的地址）。
             </p>
           </li>
           <li>
@@ -226,15 +236,19 @@ pnpm deploy:production</code></pre>
         </ol>
         <p class="docs-note" data-i18n="docs.installProductionSecrets">
           生产环境至少要设置 ADMIN_PASSWORD 和
-          EMAIL_ENCRYPTION_KEY，不要沿用小写的本地默认密码 admin；启用 Turnstile
-          时再配置它的 Site Key 与 Secret。
+          EMAIL_ENCRYPTION_KEY，不要沿用小写的本地默认密码 admin。开启 Turnstile
+          时：Site Key 写入 wrangler.jsonc 的
+          env.production.vars.TURNSTILE_SITE_KEY，Secret 用 pnpm dlx
+          wrangler@4.34.0 secret put TURNSTILE_SECRET_KEY --env production
+          写入，重新部署后在后台系统设置启用。
         </p>
 
         <h3 data-i18n="docs.deployDockerHeading">Docker 自托管</h3>
         <p data-i18n="docs.deployDockerDescription">
-          复制服务器环境变量模板，填写 HTTPS 域名和密钥，再启动
-          Compose。数据会保存在独立命名卷 doodlebook-data 中，与本地和
-          Cloudflare 生产数据互不影响。
+          只需要 Docker Engine 和 Compose v2（本机不必装
+          Node/pnpm）。克隆仓库后复制服务器环境变量模板，填写 HTTPS
+          域名和密钥，再启动 Compose。数据会保存在独立命名卷 doodlebook-data
+          中，与本地和 Cloudflare 生产数据互不影响。
         </p>
         <p data-i18n="docs.deployDockerEnv">
           编辑 .env.production 时至少填写这四项：PUBLIC_APP_URL（最终 HTTPS
@@ -244,23 +258,31 @@ pnpm deploy:production</code></pre>
           .env.server.example 注释。
         </p>
         <pre
-          class="docs-code"><code>cp .env.server.example .env.production
+          class="docs-code"><code>git clone https://github.com/bosichong/doodlebook.git
+cd doodlebook
+cp .env.server.example .env.production
 chmod 600 .env.production
 docker compose up -d --build
 docker compose logs -f doodlebook</code></pre>
         <p class="docs-note" data-i18n="docs.deployDockerProxy">
           容器默认监听 127.0.0.1:8787，请用 Caddy、Nginx 或云平台负载均衡提供
-          HTTPS，并把 PUBLIC_APP_URL 设置为最终外网地址。
+          HTTPS，并把 PUBLIC_APP_URL 设置为最终外网地址。Nginx 需要传递
+          Host、X-Forwarded-Proto、X-Forwarded-Host、X-Forwarded-For，并把
+          client_max_body_size 设为 64m（否则备份导入会 413）。模板里的
+          TRUST_PROXY=true 适用于反代场景，直接把 8787 端口暴露到公网时改成
+          false。
         </p>
 
         <h3 data-i18n="docs.deployNodeHeading">Node.js + systemd</h3>
         <p data-i18n="docs.deployNodeDescription">
-          服务器已安装 Node.js 24 时，可以使用 pnpm start:server
+          服务器已安装 Node.js 24 时，克隆仓库后可以使用 pnpm start:server
           直接运行生产服务。通过环境变量设置域名、管理员密码、加密密钥和独立的
           DATA_DIR，再用 systemd 托管并放在 HTTPS 反向代理后面。
         </p>
         <pre
-          class="docs-code"><code>pnpm install
+          class="docs-code"><code>git clone https://github.com/bosichong/doodlebook.git
+cd doodlebook
+pnpm install
 pnpm build
 pnpm start:server</code></pre>
         <h3 data-i18n="docs.updateHeading">更新已有部署</h3>

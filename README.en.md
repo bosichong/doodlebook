@@ -47,9 +47,11 @@ Source code: <https://github.com/bosichong/doodlebook>
 
 ## Quick start
 
-Requires Node.js 24+ and pnpm 11+.
+Requires Node.js 24+ and pnpm 11+; without pnpm run `corepack enable` (or `npm i -g pnpm@11`). All commands below run from the repo root (`doodlebook/`):
 
 ```bash
+git clone https://github.com/bosichong/doodlebook.git
+cd doodlebook
 pnpm install
 pnpm local:start
 ```
@@ -106,7 +108,14 @@ Three ways to run for real, each with independent data:
 
 ### Option 1: Cloudflare Workers (recommended)
 
-Prerequisites: a Cloudflare account; if you use your own domain it must already be on Cloudflare (Custom Domains only work then). Run these commands in the project root — `--env production` targets production resources and never touches local data.
+Prerequisites: a Cloudflare account; with your own domain it must already be on Cloudflare (Custom Domains only work then). Prepare the code and tools first (Node.js 24+, pnpm 11+; without pnpm run `corepack enable` or `npm i -g pnpm@11`):
+
+```bash
+git clone https://github.com/bosichong/doodlebook.git
+cd doodlebook
+```
+
+Run the rest from the repo root — `--env production` targets production resources and never touches local data.
 
 1. Install dependencies and sign in to Cloudflare (opens a browser for authorization):
 
@@ -122,7 +131,7 @@ Prerequisites: a Cloudflare account; if you use your own domain it must already 
    pnpm dlx wrangler@4.34.0 r2 bucket create doodlebook
    ```
 
-3. Edit `wrangler.jsonc` in the repo root: replace the placeholder `00000000-0000-4000-8000-000000000001` in both `database_id` entries (top level and `env.production`) with the real ID from step 2, and change `env.production.routes[0].pattern` and `PUBLIC_APP_URL` to your domain (the repo defaults to `draw.suiyan.cc`; leaving it fails the preflight check or never attaches the domain — without your own domain, remove `routes` and use the `*.workers.dev` address).
+3. Edit `wrangler.jsonc` in the repo root: replace the placeholder `00000000-0000-4000-8000-000000000001` in both `database_id` entries (top level and `env.production`) with the real ID from step 2, and change `env.production.routes[0].pattern` and `PUBLIC_APP_URL` to your domain (the repo defaults to the author's `draw.suiyan.cc`; leaving it fails the preflight check). Without your own domain: delete `env.production.routes` entirely and set `PUBLIC_APP_URL` to `https://doodlebook-production.<your-subdomain>.workers.dev` (the address Wrangler prints on the first deploy).
 
 4. Initialize the production database (create tables once, then record migration versions):
 
@@ -148,16 +157,18 @@ Prerequisites: a Cloudflare account; if you use your own domain it must already 
 
 7. Verify: `https://your-domain/api/health` returns `"status":"ok"`; open `/admin/login` with the `ADMIN_USERNAME` from `wrangler.jsonc` (default `admin`) and the password from step 5, then publish a test work with an email and confirm the image, replay and the admin “view email” action all work.
 
-8. Optional: enable Turnstile (create a Site on Cloudflare → put the Site Key into `wrangler.jsonc` → `secret put TURNSTILE_SECRET` → enable it in Admin settings).
+8. Optional: enable Turnstile (create a Site on Cloudflare → put the Site Key into `env.production.vars.TURNSTILE_SITE_KEY` in `wrangler.jsonc` → `pnpm dlx wrangler@4.34.0 secret put TURNSTILE_SECRET_KEY --env production` → redeploy and enable it in Admin settings).
 
 Updating later: rerun `pnpm deploy:production` — data, images and secrets stay untouched. If a release adds `database/migrations/*.sql`, back up first and run `d1 migrations apply`. See the
 [deployment docs](./docs/DEPLOYMENT.md) for details.
 
 ### Option 2: Docker self-hosting (your own server / NAS)
 
-1. Clone the repo on the server and prepare environment variables (Docker Engine + Compose v2 required):
+1. Clone the repo on the server and prepare environment variables (only Docker Engine + Compose v2 required, no local Node/pnpm needed):
 
    ```bash
+   git clone https://github.com/bosichong/doodlebook.git
+   cd doodlebook
    cp .env.server.example .env.production
    chmod 600 .env.production
    ```
@@ -178,7 +189,7 @@ Updating later: rerun `pnpm deploy:production` — data, images and secrets stay
 
    The container listens on `127.0.0.1:8787` only; data lives in the named volume `doodlebook-data` (`/data/doodlebook.sqlite` and `/data/r2/`).
 
-3. Put Caddy or Nginx in front for HTTPS, and set `PUBLIC_APP_URL` to the public URL. Nginx must forward `Host`, `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-For`, and set `client_max_body_size 64m` (otherwise backup import returns 413).
+3. Put Caddy or Nginx in front for HTTPS, and set `PUBLIC_APP_URL` to the public URL. Nginx must forward `Host`, `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-For`, and set `client_max_body_size 64m` (otherwise backup import returns 413). The template ships `TRUST_PROXY=true` for reverse proxies; set it to `false` if you expose port 8787 directly to the internet.
 
 4. Verify: `curl -s http://127.0.0.1:8787/api/health`, then sign in at `https://your-domain/admin/login`.
 

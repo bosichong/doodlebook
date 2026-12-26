@@ -27,9 +27,11 @@ Doodlebook 支持多种正式生产方式，它们使用同一份 Worker 请求�
 
 以下命令都在项目根目录运行；`--env production` 指向生产资源，和本地数据互不影响。
 
-1. 安装依赖并登录 Cloudflare（会打开浏览器授权，没有账号先注册并把域名接入 CF）：
+1. 克隆仓库、安装依赖并登录 Cloudflare（会打开浏览器授权，没有账号先注册并把域名接入 CF）：
 
    ```bash
+   git clone https://github.com/bosichong/doodlebook.git
+   cd doodlebook
    pnpm install
    pnpm dlx wrangler@4.34.0 login
    ```
@@ -44,6 +46,8 @@ Doodlebook 支持多种正式生产方式，它们使用同一份 Worker 请求�
 3. 编辑 `wrangler.jsonc`：把顶层和 `env.production` 两处 `database_id` 的占位值
    `00000000-0000-4000-8000-000000000001` 换成真实 ID；把 `env.production.routes[0].pattern`
    和 `PUBLIC_APP_URL` 改成你的域名（域名需已托管在 Cloudflare，Custom Domain 才会自动生效）。
+   没有自有域名时删掉整个 `env.production.routes`，`PUBLIC_APP_URL` 用
+   `https://<worker 名>.<子域>.workers.dev`。
 
 4. 初始化生产 D1：先建表，再记录 migration 版本（只做一次）：
 
@@ -266,8 +270,8 @@ pnpm dlx wrangler@4.34.0 deploy --dry-run --env production
 pnpm deploy:production
 ```
 
-`pnpm check:production` 会拒绝仍使用全零占位值的 D1 ID、非 HTTPS 公网地址或与
-Custom Domain 不一致的域名。`deploy:production` 会自动执行该预检。
+`pnpm check:production` 会拒绝仍使用全零占位值的 D1 ID、非 HTTPS 公网地址，以及既没有
+Custom Domain 路由、又不在 `*.workers.dev` 下的配置。`deploy:production` 会自动执行该预检。
 
 部署内容：
 

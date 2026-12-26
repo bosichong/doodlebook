@@ -37,6 +37,14 @@ describe("production deployment preflight", () => {
     expect(validateProductionConfig(validConfig)).toEqual([]);
   });
 
+  it("accepts an *.workers.dev deployment without a custom domain route", () => {
+    const workersDev = structuredClone(validConfig);
+    delete (workersDev.env.production as { routes?: unknown }).routes;
+    workersDev.env.production.vars.PUBLIC_APP_URL =
+      "https://doodlebook-production.example.workers.dev";
+    expect(validateProductionConfig(workersDev)).toEqual([]);
+  });
+
   it("rejects placeholder D1 ids and mismatched public domains", () => {
     const invalid = structuredClone(validConfig);
     invalid.d1_databases[0]!.database_id =

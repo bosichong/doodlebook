@@ -47,9 +47,11 @@ Doodlebook 是一個輕量的線上繪畫與回放留言簿。訪客可以在固
 
 ## 快速開始
 
-需要 Node.js 24+ 和 pnpm 11+。
+需要 Node.js 24+ 和 pnpm 11+；沒有 pnpm 時執行 `corepack enable`（或 `npm i -g pnpm@11`）。以下指令都在專案根目錄（`doodlebook/`）執行：
 
 ```bash
+git clone https://github.com/bosichong/doodlebook.git
+cd doodlebook
 pnpm install
 pnpm local:start
 ```
@@ -106,7 +108,14 @@ Astro 開發伺服器監聽 `http://127.0.0.1:4321`，並將 `/api`、`/media` �
 
 ### 方案一：Cloudflare Workers（推薦）
 
-前提：Cloudflare 帳號；若使用自己的網域，網域需已託管在 Cloudflare（Custom Domain 才會自動生效）。以下指令都在專案根目錄執行，`--env production` 指向生產資源，與本機資料互不影響。
+前提：Cloudflare 帳號；使用自有網域時網域需已託管在 Cloudflare（Custom Domain 才會自動生效）。先準備程式碼與工具（Node.js 24+、pnpm 11+，沒有 pnpm 用 `corepack enable` 或 `npm i -g pnpm@11`）：
+
+```bash
+git clone https://github.com/bosichong/doodlebook.git
+cd doodlebook
+```
+
+以下指令都在專案根目錄執行，`--env production` 指向生產資源，與本機資料互不影響。
 
 1. 安裝相依套件並登入 Cloudflare（會開啟瀏覽器授權）：
 
@@ -122,7 +131,7 @@ Astro 開發伺服器監聽 `http://127.0.0.1:4321`，並將 `/api`、`/media` �
    pnpm dlx wrangler@4.34.0 r2 bucket create doodlebook
    ```
 
-3. 修改專案根目錄的 `wrangler.jsonc`：頂層與 `env.production` 兩處 `database_id` 的佔位值 `00000000-0000-4000-8000-000000000001` 都換成第 2 步取得的真實 ID；`env.production.routes[0].pattern` 與 `PUBLIC_APP_URL` 改成你的網域（專案預設是 `draw.suiyan.cc`，不改會預檢失敗或網域掛不上；沒有自有網域就刪掉 `routes`，改用 `*.workers.dev` 位址）。
+3. 修改專案根目錄的 `wrangler.jsonc`：頂層與 `env.production` 兩處 `database_id` 的佔位值 `00000000-0000-4000-8000-000000000001` 都換成第 2 步取得的真實 ID；`env.production.routes[0].pattern` 與 `PUBLIC_APP_URL` 改成你的網域（專案預設是作者的 `draw.suiyan.cc`，不改會預檢失敗）。沒有自有網域時：刪掉整個 `env.production.routes`，並把 `PUBLIC_APP_URL` 改成 `https://doodlebook-production.<你的子網域>.workers.dev`（首次部署後 Wrangler 輸出的實際位址）。
 
 4. 初始化生產資料庫（先建表，再記錄 migration 版本，各做一次）：
 
@@ -148,16 +157,18 @@ Astro 開發伺服器監聽 `http://127.0.0.1:4321`，並將 `/api`、`/media` �
 
 7. 部署後驗證：`https://你的網域/api/health` 回傳 `"status":"ok"`；開啟 `/admin/login`，使用者名稱是 `wrangler.jsonc` 中的 `ADMIN_USERNAME`（預設 `admin`），密碼是第 5 步設定的，登入後發佈一條帶信箱的測試作品，確認圖片、回放與後台「檢視信箱」正常。
 
-8. 可選：啟用 Turnstile（Cloudflare 建立 Site → Site Key 寫入 `wrangler.jsonc` → `secret put TURNSTILE_SECRET` → 後台系統設定啟用）。
+8. 可選：啟用 Turnstile（Cloudflare 建立 Site → Site Key 寫入 `wrangler.jsonc` 的 `env.production.vars.TURNSTILE_SITE_KEY` → `pnpm dlx wrangler@4.34.0 secret put TURNSTILE_SECRET_KEY --env production` → 重新部署並在後台系統設定啟用）。
 
 後續更新：改程式碼後重新執行 `pnpm deploy:production`，不會動資料庫資料、圖片與金鑰；新版本若新增 `database/migrations/*.sql`，先備份再 `d1 migrations apply`。完整說明見
 [部署文件](./docs/DEPLOYMENT.md)。
 
 ### 方案二：Docker 自架（自有伺服器 / NAS）
 
-1. 在伺服器上 clone 專案並準備環境變數（需要 Docker Engine + Compose v2）：
+1. 在伺服器上 clone 專案並準備環境變數（只需要 Docker Engine + Compose v2，本機不必裝 Node/pnpm）：
 
    ```bash
+   git clone https://github.com/bosichong/doodlebook.git
+   cd doodlebook
    cp .env.server.example .env.production
    chmod 600 .env.production
    ```
@@ -178,7 +189,7 @@ Astro 開發伺服器監聽 `http://127.0.0.1:4321`，並將 `/api`、`/media` �
 
    容器只監聽 `127.0.0.1:8787`，資料保存在命名卷 `doodlebook-data`（`/data/doodlebook.sqlite` 與 `/data/r2/`）。
 
-3. 用 Caddy / Nginx 提供 HTTPS 反向代理，並把 `PUBLIC_APP_URL` 設為實際對外網域。Nginx 需傳遞 `Host`、`X-Forwarded-Proto`、`X-Forwarded-Host`、`X-Forwarded-For` 並設定 `client_max_body_size 64m`（否則備份匯入會 413）。
+3. 用 Caddy / Nginx 提供 HTTPS 反向代理，並把 `PUBLIC_APP_URL` 設為實際對外網域。Nginx 需傳遞 `Host`、`X-Forwarded-Proto`、`X-Forwarded-Host`、`X-Forwarded-For` 並設定 `client_max_body_size 64m`（否則備份匯入會 413）。範本內 `TRUST_PROXY=true` 適用於反代情境，直接把 8787 埠口暴露到公網時改成 `false`。
 
 4. 驗證：`curl -s http://127.0.0.1:8787/api/health`；再用 `https://你的網域/admin/login` 登入。
 
