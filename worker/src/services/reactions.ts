@@ -1,4 +1,5 @@
 import type { WorkLikeResult } from "@doodlebook/data-model";
+import { getDataStore } from "../platform/index.ts";
 import type { Env } from "../types.ts";
 
 export const addWorkLike = async (
@@ -7,24 +8,13 @@ export const addWorkLike = async (
   ipHash: string,
   createdAt = Date.now(),
 ): Promise<WorkLikeResult & { added: boolean }> => {
-  const inserted = await env.DB.prepare(
-    `INSERT OR IGNORE INTO work_likes (work_id, ip_hash, created_at)
-     VALUES (?, ?, ?)`,
-  )
-    .bind(workId, ipHash, createdAt)
-    .run();
-
-  const row = await env.DB.prepare(
-    `SELECT COUNT(*) AS count
-     FROM work_likes
-     WHERE work_id = ?`,
-  )
-    .bind(workId)
-    .first<{ count: number }>();
+  const store = getDataStore(env);
+  const added = await store.addWorkLike(workId, ipHash, createdAt);
+  const likeCount = await store.countWorkLikes(workId);
 
   return {
     liked: true,
-    likeCount: row?.count ?? 0,
-    added: Number(inserted.meta.changes ?? 0) > 0,
+    likeCount,
+    added,
   };
 };

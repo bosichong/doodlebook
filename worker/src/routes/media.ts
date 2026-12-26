@@ -1,4 +1,5 @@
 import { failure, methodNotAllowed } from "../http/response.ts";
+import { getObjectStore } from "../platform/index.ts";
 import { getPublishedWorkById } from "../services/works.ts";
 import { isUuid } from "./public.ts";
 import type { Env } from "../types.ts";
@@ -41,7 +42,7 @@ export const handleMedia = async (
   if (!key) {
     return failure(404, "MEDIA_NOT_FOUND", "Media file not found.");
   }
-  const object = await env.BUCKET.get(key);
+  const object = await getObjectStore(env).get(key);
 
   if (!object) {
     return failure(404, "MEDIA_NOT_FOUND", "Media file not found.");

@@ -1,60 +1,13 @@
 import type { AuditLogEntry } from "@doodlebook/data-model";
+import { getDataStore } from "../platform/index.ts";
+import type { AuditLogFilter, AuditLogRow } from "../platform/types.ts";
 import type { Env } from "../types.ts";
 import { getClientIp, getUserAgent } from "../security/crypto.ts";
 
-interface AuditLogRow {
-  id: number;
-  operation: string;
-  work_id: string | null;
-  actor: string;
-  created_at: number;
-  result: string;
-  details: string | null;
-}
+export type { AuditLogFilter } from "../platform/types.ts";
 
 export const MAX_AUDIT_LOG_PAGE_SIZE = 100;
 export const MAX_AUDIT_EXPORT_ROWS = 10000;
-
-export interface AuditLogFilter {
-  query?: string | undefined;
-  operation?: string | undefined;
-  from?: number | null | undefined;
-  to?: number | null | undefined;
-}
-
-const escapeLike = (value: string): string => value.replace(/[\\%_]/gu, "\\$&");
-
-const auditFilterSql = (
-  filter: AuditLogFilter,
-): { where: string; values: Array<string | number> } => {
-  const clauses: string[] = [];
-  const values: Array<string | number> = [];
-  const operation = filter.operation?.trim();
-  if (operation && operation !== "all") {
-    clauses.push("operation = ?");
-    values.push(operation);
-  }
-  const query = filter.query?.trim().slice(0, 200);
-  if (query) {
-    const pattern = `%${escapeLike(query)}%`;
-    clauses.push(
-      "(operation LIKE ? ESCAPE '\\' OR actor LIKE ? ESCAPE '\\' OR IFNULL(work_id, '') LIKE ? ESCAPE '\\' OR IFNULL(details, '') LIKE ? ESCAPE '\\')",
-    );
-    values.push(pattern, pattern, pattern, pattern);
-  }
-  if (typeof filter.from === "number") {
-    clauses.push("created_at >= ?");
-    values.push(filter.from);
-  }
-  if (typeof filter.to === "number") {
-    clauses.push("created_at <= ?");
-    values.push(filter.to);
-  }
-  return {
-    where: clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "",
-    values,
-  };
-};
 
 export const normalizeAuditLogLimit = (value: number): number =>
   Number.isFinite(value)
@@ -118,26 +71,14 @@ export const writeAudit = async (
   input: AuditInput,
 ): Promise<number> => {
   const details = withRequestMeta(input.details, input.request);
-  const result = await env.DB.prepare(
-    `INSERT INTO audit_logs (
-      operation,
-      work_id,
-      actor,
-      created_at,
-      result,
-      details
-    ) VALUES (?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(
-      input.operation,
-      input.workId ?? null,
-      input.actor,
-      Date.now(),
-      input.result,
-      details ? JSON.stringify(details) : null,
-    )
-    .run();
-  return Number(result.meta.last_row_id ?? 0);
+  return getDataStore(env).insertAuditLog({
+    operation: input.operation,
+    work_id: input.workId ?? null,
+    actor: input.actor,
+    created_at: Date.now(),
+    result: input.result,
+    details: details ? JSON.stringify(details) : null,
+  });
 };
 
 export const updateAuditResult = async (
@@ -148,13 +89,11 @@ export const updateAuditResult = async (
   request?: Request,
 ): Promise<void> => {
   const merged = withRequestMeta(details, request);
-  await env.DB.prepare(
-    `UPDATE audit_logs
-     SET result = ?, details = COALESCE(?, details)
-     WHERE id = ?`,
-  )
-    .bind(result, merged ? JSON.stringify(merged) : null, id)
-    .run();
+  await getDataStore(env).updateAuditLog(
+    id,
+    result,
+    merged ? JSON.stringify(merged) : null,
+  );
 };
 
 export const listAuditLogs = async (
@@ -167,22 +106,12 @@ export const listAuditLogs = async (
     MAX_AUDIT_LOG_PAGE_SIZE + 1,
     Math.max(1, Math.floor(limit)),
   );
-  const { where, values } = auditFilterSql(filter);
-  const clauses = where ? [where.replace(/^WHERE /u, "")] : [];
-  if (beforeId) {
-    clauses.push("id < ?");
-    values.push(beforeId);
-  }
-  const fullWhere = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
-  const statement = env.DB.prepare(
-    `SELECT id, operation, work_id, actor, created_at, result, details
-     FROM audit_logs
-     ${fullWhere}
-     ORDER BY id DESC
-     LIMIT ?`,
-  ).bind(...values, safeLimit);
-  const result = await statement.all<AuditLogRow>();
-  return result.results.map(rowToAudit);
+  const rows = await getDataStore(env).listAuditLogs({
+    limit: safeLimit,
+    beforeId,
+    filter,
+  });
+  return rows.map(rowToAudit);
 };
 
 export const listAuditLogsForExport = async (
@@ -191,17 +120,11 @@ export const listAuditLogsForExport = async (
   limit = MAX_AUDIT_EXPORT_ROWS,
 ): Promise<{ items: AuditLogEntry[]; truncated: boolean }> => {
   const safeLimit = Math.max(1, Math.floor(limit));
-  const { where, values } = auditFilterSql(filter);
-  const result = await env.DB.prepare(
-    `SELECT id, operation, work_id, actor, created_at, result, details
-     FROM audit_logs
-     ${where}
-     ORDER BY id ASC
-     LIMIT ?`,
-  )
-    .bind(...values, safeLimit + 1)
-    .all<AuditLogRow>();
-  const items = result.results.map(rowToAudit);
+  const rows = await getDataStore(env).listAuditLogsAsc({
+    limit: safeLimit + 1,
+    filter,
+  });
+  const items = rows.map(rowToAudit);
   return {
     items: items.slice(0, safeLimit),
     truncated: items.length > safeLimit,
@@ -212,16 +135,10 @@ export const findPendingCleanupLogs = async (
   env: Env,
   limit = 20,
 ): Promise<AuditLogEntry[]> => {
-  const result = await env.DB.prepare(
-    `SELECT id, operation, work_id, actor, created_at, result, details
-     FROM audit_logs
-     WHERE operation = 'cleanup_pending' AND result IN ('pending', 'failed')
-     ORDER BY id ASC
-     LIMIT ?`,
-  )
-    .bind(Math.min(100, Math.max(1, limit)))
-    .all<AuditLogRow>();
-  return result.results.map(rowToAudit);
+  const rows = await getDataStore(env).findPendingCleanupLogs(
+    Math.min(100, Math.max(1, limit)),
+  );
+  return rows.map(rowToAudit);
 };
 
 export const getLatestWorkAudit = async (
@@ -229,14 +146,6 @@ export const getLatestWorkAudit = async (
   workId: string,
   operation: string,
 ): Promise<AuditLogEntry | null> => {
-  const row = await env.DB.prepare(
-    `SELECT id, operation, work_id, actor, created_at, result, details
-     FROM audit_logs
-     WHERE work_id = ? AND operation = ?
-     ORDER BY id DESC
-     LIMIT 1`,
-  )
-    .bind(workId, operation)
-    .first<AuditLogRow>();
+  const row = await getDataStore(env).getLatestWorkAudit(workId, operation);
   return row ? rowToAudit(row) : null;
 };

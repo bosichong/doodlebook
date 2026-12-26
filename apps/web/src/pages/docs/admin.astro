@@ -108,6 +108,13 @@ pnpm local:start</code></pre>
                 </td>
               </tr>
               <tr>
+                <td>Netlify</td>
+                <td data-i18n="docs.deployNetlifyBody">
+                  Netlify 托管静态页面和函数，数据存 MongoDB Atlas（文档 +
+                  GridFS 存图）。
+                </td>
+              </tr>
+              <tr>
                 <td>Docker</td>
                 <td data-i18n="docs.deployDockerBody">
                   适用于 VPS、独服、NAS 或支持持久卷的 Docker 云平台。
@@ -241,6 +248,82 @@ pnpm deploy:production</code></pre>
           env.production.vars.TURNSTILE_SITE_KEY，Secret 用 pnpm dlx
           wrangler@4.34.0 secret put TURNSTILE_SECRET_KEY --env production
           写入，重新部署后在后台系统设置启用。
+        </p>
+
+        <h3 data-i18n="docs.deployNetlifyHeading">Netlify + MongoDB Atlas</h3>
+        <p data-i18n="docs.deployNetlifyDescription">
+          不用维护服务器，也不用 Cloudflare 账号。静态页面由 Netlify
+          托管，接口由单个函数（netlify/functions/server.ts）承担，元数据存
+          MongoDB Atlas、图片存 GridFS；仓库里已经带好
+          netlify.toml，连上仓库即可。
+        </p>
+        <ol class="docs-steps">
+          <li>
+            <strong data-i18n="docs.netlifyStep1Heading"
+              >第 1 步：建 MongoDB Atlas 集群</strong
+            >
+            <p data-i18n="docs.netlifyStep1Body">
+              在 cloud.mongodb.com 注册并创建一个免费的 M0
+              集群，添加数据库用户（对 doodlebook 库有读写权限），Network Access
+              先放开 0.0.0.0/0 让 Netlify
+              函数能连上。复制连接串并把密码替换进去。
+            </p>
+          </li>
+          <li>
+            <strong data-i18n="docs.netlifyStep2Heading"
+              >第 2 步：把仓库导入 Netlify</strong
+            >
+            <p data-i18n="docs.netlifyStep2Body">
+              Netlify 控制台选 Add new site → Import an existing project →
+              GitHub → 选 doodlebook 仓库。构建命令 pnpm build、发布目录
+              apps/web/dist 和函数路由都由仓库里的 netlify.toml 决定，Netlify
+              会自动安装 pnpm。
+            </p>
+          </li>
+          <li>
+            <strong data-i18n="docs.netlifyStep3Heading"
+              >第 3 步：配置环境变量</strong
+            >
+            <p data-i18n="docs.netlifyStep3Body">
+              在站点设置 → 环境变量里添加 MONGO_URI、PUBLIC_APP_URL（例如
+              https://你的站点.netlify.app）、管理员密码和邮箱加密密钥，保存后重新部署一次，让函数读到这些变量。
+            </p>
+            <pre
+              class="docs-code"><code>MONGO_URI=mongodb+srv://user:password@cluster.mongodb.net
+MONGO_DB=doodlebook
+PUBLIC_APP_URL=https://your-site.netlify.app
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=&lt;openssl rand -base64 24&gt;
+EMAIL_ENCRYPTION_KEY=&lt;openssl rand -base64 32&gt;</code></pre>
+          </li>
+          <li>
+            <strong data-i18n="docs.netlifyStep4Heading"
+              >第 4 步：验证与更新</strong
+            >
+            <p data-i18n="docs.netlifyStep4Body">
+              访问 https://你的域名/api/health，确认
+              database、storage、configuration 都是 ok，再到 /admin/login
+              登录。以后更新只要 git push，Netlify 会自动重建并部署，Atlas 和
+              GridFS 里的数据不受影响。
+            </p>
+          </li>
+        </ol>
+        <p data-i18n="docs.deployNetlifyEnv">
+          在 Netlify 的站点设置 → 环境变量里配置：MONGO_URI（Atlas
+          连接串）、PUBLIC_APP_URL（最终 HTTPS
+          地址）、ADMIN_USERNAME、ADMIN_PASSWORD、EMAIL_ENCRYPTION_KEY（两个密钥分别用
+          openssl rand -base64 24 和 openssl rand -base64 32
+          生成）。可选：MONGO_DB（默认 doodlebook）、MONGO_GRIDFS_BUCKET（默认
+          doodlebook）、TURNSTILE_SITE_KEY、TURNSTILE_SECRET_KEY、EMBED_ALLOWED_ORIGINS、PUBLIC_API_ALLOWED_ORIGINS、STATS_UTC_OFFSET_MINUTES、PUBLIC_SUBMISSION_RATE_LIMIT、PUBLIC_LIKE_RATE_LIMIT。
+        </p>
+        <p class="docs-note" data-i18n="docs.deployNetlifyNote">
+          两个限制要知道：Netlify 函数请求/响应缓冲上限 6
+          MB，备份导出导入或特别大的投稿要控制在这个范围（Cloudflare
+          和自托管更宽松）。想不注册 Netlify 先在本地试这套：docker run -d
+          --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7，然后
+          MONGO_URI=mongodb://127.0.0.1:27077
+          PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development pnpm
+          netlify:local（监听 8788）。
         </p>
 
         <h3 data-i18n="docs.deployDockerHeading">Docker 自托管</h3>

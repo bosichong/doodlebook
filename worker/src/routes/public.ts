@@ -6,6 +6,7 @@ import {
   type WorkLikeResult,
 } from "@doodlebook/data-model";
 import { decodeWorkCursor } from "../http/cursor.ts";
+import { getDataStore, getObjectStore } from "../platform/index.ts";
 import { readRequestBodyBytes } from "../http/body.ts";
 import { failure, methodNotAllowed, success } from "../http/response.ts";
 import {
@@ -445,8 +446,8 @@ export const handlePublicApi = async (
     }
 
     const checks = await Promise.allSettled([
-      (async () => env.DB.prepare("SELECT 1 AS healthy").first())(),
-      env.BUCKET.head("doodlebook/.healthcheck"),
+      getDataStore(env).ping(),
+      getObjectStore(env).head("doodlebook/.healthcheck"),
       productionConfigurationHealthy(env),
     ]);
     const checkStatus = {

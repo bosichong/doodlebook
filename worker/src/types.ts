@@ -1,7 +1,13 @@
+import type { DataStore, ObjectStore } from "./platform/types.ts";
+
 export type Env = {
-  DB: D1Database;
-  BUCKET: R2Bucket;
+  // Cloudflare bindings. Optional so alternate platforms (Netlify + MongoDB)
+  // can inject STORE / OBJECT_STORE instead.
+  DB?: D1Database;
+  BUCKET?: R2Bucket;
   ASSETS: AssetFetcher;
+  STORE?: DataStore;
+  OBJECT_STORE?: ObjectStore;
   ENVIRONMENT: string;
   EMAIL_ENCRYPTION_KEY?: string;
   ADMIN_USERNAME?: string;

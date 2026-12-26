@@ -4,11 +4,12 @@
 
 Doodlebook 支持多种正式生产方式，它们使用同一份 Worker 请求处理代码：
 
-| 平台                | 命令 / 入口                    | 存储                     | 适用场景                             |
-| ------------------- | ------------------------------ | ------------------------ | ------------------------------------ |
-| Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2       | 免运维、自动扩展                     |
-| 自有服务器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data` | VPS、独服、NAS、支持 Docker 的云主机 |
-| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录      | 不使用容器的 Linux 主机              |
+| 平台                | 命令 / 入口                    | 存储                           | 适用场景                             |
+| ------------------- | ------------------------------ | ------------------------------ | ------------------------------------ |
+| Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2             | 免运维、自动扩展                     |
+| Netlify + MongoDB   | 连接仓库到 Netlify             | MongoDB Atlas（文档 + GridFS） | 不用 Cloudflare 账号、不想维护服务器 |
+| 自有服务器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data`       | VPS、独服、NAS、支持 Docker 的云主机 |
+| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录            | 不使用容器的 Linux 主机              |
 
 自有服务器的完整 Docker、反向代理、systemd、备份和更新步骤见
 [SELF_HOSTING.md](./SELF_HOSTING.md)。
@@ -100,10 +101,88 @@ Doodlebook 支持多种正式生产方式，它们使用同一份 Worker 请求�
 | --------------- | ------------------------------ | --------------------------------- | -------------------- | ------------ |
 | 本地部署        | `pnpm local:start`             | `.wrangler/dev/doodlebook.sqlite` | `.wrangler/dev/r2/`  | 否           |
 | Cloudflare 生产 | `pnpm deploy:production`       | Cloudflare 远程 D1                | Cloudflare 远程 R2   | 否           |
+| Netlify 生产    | `git push`（Netlify 自动构建） | MongoDB Atlas 库 `MONGO_DB`       | GridFS（同库）       | 否           |
 | Docker 生产     | `docker compose up -d --build` | 卷 `doodlebook-data`              | 卷 `doodlebook-data` | 否           |
 
 本地模式使用 Node SQLite 与文件系统适配器，不使用 Cloudflare 凭据；生产部署显式使用
 `--env production`。本地数据目录、SQLite 文件和 `backups/` 均被 Git 忽略。
+
+## Netlify + MongoDB Atlas
+
+与 Cloudflare 方案共用同一份 `worker/src/index.ts`，只把存储换成 MongoDB：
+`worker/netlify/mongo-store.ts` 实现文档存储（works / work_likes / audit_logs /
+system_settings / admin_sessions / admin_login_attempts / request_rate_limits），
+`worker/netlify/mongo-object-store.ts` 用 GridFS 存原图、缩略图、录屏和快照。
+`netlify/functions/server.ts` 是唯一的 Functions v2 入口，路由与 `wrangler.jsonc`
+的 `run_worker_first` 对齐（清单在 `worker/netlify/routes.ts`），静态页仍由 Netlify CDN
+托管，`netlify.toml` 把 `apps/web/dist` 一起打进函数用于 `/works/:id` 元数据注入和 404 页。
+
+### 首次部署
+
+1. MongoDB Atlas：在 cloud.mongodb.com 创建免费 M0 集群，Database Access 建用户
+   （对 `doodlebook` 库 readWrite），Network Access 允许 `0.0.0.0/0`（Netlify 函数出口
+   IP 不固定）。复制连接串。
+2. Netlify：Add new site → Import an existing project → GitHub → 选本仓库。构建命令
+   `pnpm build`、发布目录 `apps/web/dist`、函数目录 `netlify/functions` 和
+   `included_files` 全部由 `netlify.toml` 决定，无需在界面里改；Netlify 会自动安装 pnpm。
+3. 环境变量（Site configuration → Environment variables）：
+
+| 变量                                                      | 必填 | 说明                                                         |
+| --------------------------------------------------------- | ---- | ------------------------------------------------------------ |
+| `MONGO_URI`                                               | 是   | Atlas 连接串，`mongodb+srv://user:pass@cluster.mongodb.net`  |
+| `PUBLIC_APP_URL`                                          | 是   | 最终 https 地址，例如 `https://your-site.netlify.app`        |
+| `ADMIN_USERNAME`                                          | 否   | 后台用户名，默认 `admin`                                     |
+| `ADMIN_PASSWORD`                                          | 是   | 后台密码，`openssl rand -base64 24` 生成                     |
+| `EMAIL_ENCRYPTION_KEY`                                    | 是   | 邮箱加密密钥，`openssl rand -base64 32` 生成，收稿后不要换   |
+| `MONGO_DB`                                                | 否   | 数据库名，默认 `doodlebook`                                  |
+| `MONGO_GRIDFS_BUCKET`                                     | 否   | GridFS 桶名，默认 `doodlebook`                               |
+| `ENVIRONMENT`                                             | 否   | 默认 `production`；设为 `development` 才允许省略上面两个密钥 |
+| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`             | 否   | 启用 Turnstile 时填                                          |
+| `EMBED_ALLOWED_ORIGINS` / `PUBLIC_API_ALLOWED_ORIGINS`    | 否   | 未在后台保存白名单时的回退值                                 |
+| `STATS_UTC_OFFSET_MINUTES`                                | 否   | 默认 `480`，后台「今日新增」按该时区切日                     |
+| `PUBLIC_SUBMISSION_RATE_LIMIT` / `PUBLIC_LIKE_RATE_LIMIT` | 否   | 覆盖公开接口限流阈值                                         |
+
+4. 保存变量后重新部署一次（Deploys → Trigger deploy），让函数读到它们。
+5. 验证：`https://你的域名/api/health` 的 `database`、`storage`、`configuration` 都是
+   `ok`；`/admin/login` 能登录；发布一条带邮箱的作品并确认 `/media/:id/original.png`、
+   回放、后台「查看邮箱」正常。
+
+数据库集合与索引不用手工建：函数首次连接时 `ensureMongoIndexes` 会创建（含
+`work_likes` 的 `(work_id, ip_hash)` 唯一索引；遇到旧重复数据会先自动去重）。
+
+### 后续更新与限制
+
+- 更新：`git push` 即可，Netlify 自动重建部署，Atlas 与 GridFS 数据不动。没有
+  migration 步骤，Mongo 侧字段都是无模式的，新增列/字段不需要迁移。
+- **6 MB 限制**：Netlify 函数缓冲请求和响应各 6 MB。备份导入（`POST /api/admin/backup/import`）
+  的 JSON、备份导出的响应、以及一次特别大的投稿（PNG + 录屏 multipart）都要小于这个值；
+  超出会得到 Netlify 的 413/502，而不是应用的 JSON 错误。数据量大时先用 Cloudflare 或
+  自托管导出备份。
+- 函数超时 60 秒；备份导出导入这类批量操作在数据多时也可能触顶。
+- 如果以后需要突破返回体积限制，可以把 `netlify/functions/server.ts` 改成流式响应
+  （Netlify 流式上限 20 MB），当前用的是缓冲响应。
+
+### 本地验证 Netlify 方案（不用 Netlify 账号）
+
+```bash
+docker run -d --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7
+pnpm build
+MONGO_URI=mongodb://127.0.0.1:27077 MONGO_DB=doodlebook_smoke \
+  PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development \
+  PORT=8788 pnpm netlify:local
+```
+
+`pnpm netlify:local`（`worker/netlify/local-server.mjs`）用和 Netlify 函数同一个
+`createNetlifyEnv()`，监听 8788。自动化走查：
+
+```bash
+NETLIFY_SMOKE_BASE=http://127.0.0.1:8788 ./node_modules/.bin/vitest run tests/integration/netlify-mongo.test.ts
+```
+
+覆盖发布、列表、详情、点赞去重、GridFS 媒体与 ETag、录屏、`/works/:id` 元数据、后台登录、
+统计、邮箱解密、设置修改、隐藏恢复、日志检索与导出、备份导出→删除→导入、错误响应。
+注意：`db.dropDatabase()` 会连索引一起删掉，重置测试库后要重启服务（或重新部署）
+让 `ensureMongoIndexes` 重建。
 
 ## 版本
 

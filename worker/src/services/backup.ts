@@ -22,7 +22,8 @@ import {
   inspectPng,
   inspectWebp,
 } from "../validators/image.ts";
-import { getSettings, settingsUpdateStatement } from "./settings.ts";
+import { getDataStore, getObjectStore } from "../platform/index.ts";
+import { getSettings } from "./settings.ts";
 import { putObject } from "./storage.ts";
 import { parseSnapshotKeys, type WorkRow } from "./works.ts";
 
@@ -94,38 +95,9 @@ const objectKeysForRow = (row: WorkRow): string[] =>
 
 export const exportBackup = async (env: Env): Promise<BackupExportResult> => {
   const settings = await getSettings(env);
-  const rows =
-    (
-      await env.DB.prepare(
-        `SELECT
-          id,
-          title,
-          description,
-          nickname,
-          website,
-          email_encrypted,
-          image_key,
-          thumbnail_key,
-          share_key,
-          recording_key,
-          snapshot_key,
-          canvas_width,
-          canvas_height,
-          duration,
-          status,
-          created_at,
-          updated_at
-        FROM works
-        ORDER BY created_at ASC, id ASC`,
-      ).all<WorkRow>()
-    ).results ?? [];
-
-  const likeRows =
-    (
-      await env.DB.prepare(
-        "SELECT work_id, ip_hash FROM work_likes ORDER BY work_id ASC",
-      ).all<{ work_id: string; ip_hash: string }>()
-    ).results ?? [];
+  const store = getDataStore(env);
+  const rows = await store.listAllWorks();
+  const likeRows = await store.listAllLikes();
   const likesByWork = new Map<string, string[]>();
   for (const row of likeRows) {
     const list = likesByWork.get(row.work_id) ?? [];
@@ -149,8 +121,9 @@ export const exportBackup = async (env: Env): Promise<BackupExportResult> => {
   const objects: Record<string, string> = {};
   const missingObjects: string[] = [];
   let totalBytes = 0;
+  const objectStore = getObjectStore(env);
   for (const key of keys) {
-    const object = await env.BUCKET.get(key);
+    const object = await objectStore.get(key);
     if (!object) {
       if (requiredKeys.has(key)) {
         missingObjects.push(key);
@@ -748,79 +721,11 @@ export const importBackup = async (
     writtenObjects += 1;
   }
 
-  const existingRows =
-    (await env.DB.prepare("SELECT id FROM works").all<{ id: string }>())
-      .results ?? [];
-  const existingIds = new Set(existingRows.map((row) => row.id));
-
-  const upsertSql = `INSERT INTO works (
-      id, title, description, nickname, website, email_encrypted,
-      image_key, thumbnail_key, share_key, recording_key, snapshot_key,
-      canvas_width, canvas_height, duration, status, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      title = excluded.title,
-      description = excluded.description,
-      nickname = excluded.nickname,
-      website = excluded.website,
-      email_encrypted = excluded.email_encrypted,
-      image_key = excluded.image_key,
-      thumbnail_key = excluded.thumbnail_key,
-      share_key = excluded.share_key,
-      recording_key = excluded.recording_key,
-      snapshot_key = excluded.snapshot_key,
-      canvas_width = excluded.canvas_width,
-      canvas_height = excluded.canvas_height,
-      duration = excluded.duration,
-      status = excluded.status,
-      created_at = excluded.created_at,
-      updated_at = excluded.updated_at`;
-
-  let created = 0;
-  let updated = 0;
-  const statements: D1PreparedStatement[] = [];
-  for (const work of works) {
-    const existed = existingIds.has(work.id);
-    statements.push(
-      env.DB.prepare(upsertSql).bind(
-        work.id,
-        work.title,
-        work.description,
-        work.nickname,
-        work.website,
-        work.emailEncrypted,
-        work.imageKey,
-        work.thumbnailKey,
-        work.shareKey,
-        work.recordingKey,
-        work.snapshotKey,
-        work.canvasWidth,
-        work.canvasHeight,
-        work.duration,
-        work.status,
-        work.createdAt,
-        work.updatedAt,
-      ),
-    );
-    statements.push(
-      env.DB.prepare("DELETE FROM work_likes WHERE work_id = ?").bind(work.id),
-    );
-    for (const hash of work.likeIpHashes) {
-      statements.push(
-        env.DB.prepare(
-          "INSERT OR IGNORE INTO work_likes (work_id, ip_hash, created_at) VALUES (?, ?, ?)",
-        ).bind(work.id, hash, work.createdAt),
-      );
-    }
-    if (existed) {
-      updated += 1;
-    } else {
-      created += 1;
-    }
-  }
-
-  statements.push(settingsUpdateStatement(env, settings));
-  await env.DB.batch(statements);
+  const { created, updated } = await getDataStore(env).applyBackupImport({
+    works,
+    settings,
+    updatedAt: Date.now(),
+  });
 
   return {
     works: works.length,

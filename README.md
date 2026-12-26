@@ -6,8 +6,8 @@
 
 Doodlebook 是一个轻量级在线绘画与回放留言簿。访客可以在固定画布上绘画、撤销和重做，填写留言、昵称、邮箱与可选个人网址后立即公开；其他人可以点赞，并按 0.5×–4× 速度回放创作过程。
 
-项目保留 Cloudflare Workers 的无服务器部署方式，也支持通过 Docker 或 Node.js 部署到自己
-的服务器；本地开发、自托管生产和 Cloudflare 生产使用相互独立的数据。
+项目保留 Cloudflare Workers 的无服务器部署方式，也支持 Netlify + MongoDB Atlas、Docker 或
+Node.js 部署；本地开发、各自托管平台的生产环境使用相互独立的数据。
 
 项目源码：<https://github.com/bosichong/doodlebook>
 
@@ -42,6 +42,7 @@ Doodlebook 是一个轻量级在线绘画与回放留言簿。访客可以在固
 - 原生 HTML Canvas 2D、Pointer Events、IndexedDB、Clipboard API
 - Cloudflare Workers + Workers Static Assets
 - Cloudflare D1 + R2 + Turnstile + Access
+- 可选部署后端：Netlify Functions + MongoDB Atlas（文档 + GridFS）
 - pnpm workspace
 - Vitest + Playwright
 - ESLint + Prettier
@@ -99,13 +100,14 @@ Astro 开发服务器监听 `http://127.0.0.1:4321`，并把 `/api`、`/media` �
 
 ## 生产部署
 
-三种正式运行方式，数据彼此独立：
+四种正式运行方式，数据彼此独立：
 
-| 方式                | 命令 / 入口                    | 存储                     | 适用场景              |
-| ------------------- | ------------------------------ | ------------------------ | --------------------- |
-| Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2       | 免运维、自动扩展      |
-| 自有服务器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data` | VPS、独服、NAS        |
-| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录      | 不用容器的 Linux 主机 |
+| 方式                | 命令 / 入口                    | 存储                         | 适用场景              |
+| ------------------- | ------------------------------ | ---------------------------- | --------------------- |
+| Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2           | 免运维、自动扩展      |
+| Netlify + MongoDB   | 连接仓库到 Netlify             | MongoDB Atlas（文档+GridFS） | 不用 Cloudflare 账号  |
+| 自有服务器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data`     | VPS、独服、NAS        |
+| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录          | 不用容器的 Linux 主机 |
 
 ### 方案一：Cloudflare Workers（推荐）
 
@@ -163,7 +165,33 @@ cd doodlebook
 后续更新：改代码后重新执行 `pnpm deploy:production`，不会动数据库数据、图片和密钥；新版本若新增 `database/migrations/*.sql`，先备份再 `d1 migrations apply`。完整说明见
 [部署文档](./docs/DEPLOYMENT.md)。
 
-### 方案二：Docker 自托管（自有服务器 / NAS）
+### 方案二：Netlify + MongoDB Atlas
+
+适合没有 Cloudflare 账号／R2 开不通，又不想自己维护服务器的情况：静态页面托管在 Netlify，接口跑一个函数（`netlify/functions/server.ts`），数据放 MongoDB Atlas，图片走 GridFS。仓库里已带 `netlify.toml`，连仓库即可。
+
+1. 在 [cloud.mongodb.com](https://cloud.mongodb.com) 注册，创建一个免费的 M0 集群；添加数据库用户（对 `doodlebook` 库有读写权限）；Network Access 先放开 `0.0.0.0/0`（Netlify 函数出口 IP 不固定）。复制连接串。
+
+2. 在 Netlify 控制台 Add new site → Import an existing project → GitHub → 选 Doodlebook 仓库。构建命令 `pnpm build`、发布目录 `apps/web/dist`、函数目录和 `included_files` 都由 `netlify.toml` 决定，Netlify 会自动安装 pnpm。
+
+3. 站点设置 → Environment variables 里配置：
+
+   | 变量                   | 说明                                                          |
+   | ---------------------- | ------------------------------------------------------------- |
+   | `MONGO_URI`            | Atlas 连接串（`mongodb+srv://user:pass@cluster.mongodb.net`） |
+   | `PUBLIC_APP_URL`       | 最终 https 地址，例如 `https://你的站点.netlify.app`          |
+   | `ADMIN_USERNAME`       | 管理后台用户名（默认 `admin`）                                |
+   | `ADMIN_PASSWORD`       | 后台密码（`openssl rand -base64 24` 生成）                    |
+   | `EMAIL_ENCRYPTION_KEY` | 邮箱加密密钥（`openssl rand -base64 32` 生成，收稿后不要换）  |
+
+   可选：`MONGO_DB`（默认 `doodlebook`）、`MONGO_GRIDFS_BUCKET`（默认 `doodlebook`）、`TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`、`EMBED_ALLOWED_ORIGINS`、`PUBLIC_API_ALLOWED_ORIGINS`、`STATS_UTC_OFFSET_MINUTES`、`PUBLIC_SUBMISSION_RATE_LIMIT`、`PUBLIC_LIKE_RATE_LIMIT`。
+
+4. 保存后重新部署一次；访问 `https://你的域名/api/health` 确认 `database`、`storage`、`configuration` 都是 `ok`，再到 `/admin/login` 登录。
+
+5. 更新：`git push` 即可，Netlify 自动重建并部署，Atlas 和 GridFS 里的数据不动。
+
+限制：Netlify 函数请求/响应缓冲上限 6 MB，备份导出/导入和超大投稿要控制在这个范围内（Cloudflare 和自托管更宽松）。想不注册 Netlify 先在本地验证这套：`docker run -d --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7`，然后 `MONGO_URI=mongodb://127.0.0.1:27077 PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development pnpm netlify:local`（监听 8788）。
+
+### 方案三：Docker 自托管（自有服务器 / NAS）
 
 1. 在服务器上克隆仓库并准备环境变量（只要求 Docker Engine + Compose v2，不需要本机装 Node/pnpm）：
 
@@ -206,6 +234,7 @@ pnpm dev             # 构建并启动完整本地应用
 pnpm local:start     # 同上，明确的本地部署入口
 pnpm local:reset     # 删除并重新生成本地 SQLite 与 R2 模拟数据
 pnpm local:smoke     # 无端口刷新本地资源并验证发布和完整管理流程
+pnpm netlify:local   # 本地跑 Netlify 风格服务（MongoDB 后端，默认 8788）
 pnpm dev:web         # Astro 开发服务器
 pnpm dev:worker      # Node/Workers fetch 本地适配器
 pnpm dev:wrangler    # Wrangler/Workerd 本地模拟
@@ -290,6 +319,8 @@ pnpm check           # 格式、Lint、类型、测试、构建
 - Docker/Node 启动时会自动执行尚未应用的 SQLite migrations。
 - 在线生产部署（`pnpm deploy:production`）明确使用 `--env production`，连接
   `wrangler.jsonc` 中 production 环境绑定的远程 D1/R2。
+- Netlify 生产把数据写到 MongoDB Atlas（`MONGO_DB` 指那个库），与 D1/R2、本地数据互不相通。
+- `pnpm netlify:local` 用本地 MongoDB 上的独立数据库，验证完可整个删库。
 - 本地的作品、图片和设置不会自动上传到生产；生产数据也不会下载到本地。
 - `.wrangler/`、`*.sqlite*`、`backups/` 和本地环境变量均被 `.gitignore` 忽略，
   因此本地部署数据不会被推送到 GitHub。

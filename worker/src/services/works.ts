@@ -8,84 +8,17 @@ import type {
   WorkStatus,
 } from "@doodlebook/data-model";
 import { encodeWorkCursor, type WorkCursor } from "../http/cursor.ts";
+import { getDataStore } from "../platform/index.ts";
+import type { CreateWorkRow, WorkRow } from "../platform/types.ts";
 import { resolveAvatarHash } from "../security/avatar.ts";
 import type { Env } from "../types.ts";
+
+export type { CreateWorkRow, WorkRow } from "../platform/types.ts";
 
 const normalizeLimit = (value: number, fallback = 20): number =>
   Number.isFinite(value)
     ? Math.min(50, Math.max(1, Math.floor(value)))
     : fallback;
-
-const escapeLikePattern = (value: string): string =>
-  value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
-
-export interface WorkRow {
-  id: string;
-  title: string;
-  description: string;
-  nickname: string;
-  website: string;
-  email_encrypted: string | null;
-  image_key: string;
-  thumbnail_key: string;
-  share_key: string;
-  recording_key: string;
-  snapshot_key: string | null;
-  like_count: number;
-  canvas_width: number;
-  canvas_height: number;
-  duration: number;
-  status: WorkStatus;
-  created_at: number;
-  updated_at: number;
-  liked?: number;
-}
-
-export interface CreateWorkRow {
-  id: string;
-  title: string;
-  description: string;
-  nickname: string;
-  website: string;
-  emailEncrypted: string | null;
-  imageKey: string;
-  thumbnailKey: string;
-  recordingKey: string;
-  canvasWidth: number;
-  canvasHeight: number;
-  duration: number;
-  createdAt: number;
-}
-
-const PUBLIC_COLUMNS = `
-  id,
-  title,
-  description,
-  nickname,
-  website,
-  email_encrypted,
-  image_key,
-  thumbnail_key,
-  share_key,
-  recording_key,
-  snapshot_key,
-  (SELECT COUNT(*) FROM work_likes WHERE work_likes.work_id = works.id) AS like_count,
-  canvas_width,
-  canvas_height,
-  duration,
-  status,
-  created_at,
-  updated_at
-`;
-
-const VIEWER_LIKE_COLUMN = `
-  EXISTS (
-    SELECT 1
-    FROM work_likes
-    WHERE work_likes.work_id = works.id
-      AND work_likes.ip_hash = ?
-  ) AS liked
-`;
 
 export const getAppOrigin = (env: Env, request: Request): string =>
   (env.PUBLIC_APP_URL ?? new URL(request.url).origin).replace(/\/$/u, "");
@@ -141,38 +74,14 @@ export const workRowToAdmin = async (
 export const getWorkById = async (
   env: Env,
   id: string,
-): Promise<WorkRow | null> =>
-  env.DB.prepare(
-    `SELECT ${PUBLIC_COLUMNS}
-     FROM works
-     WHERE id = ?`,
-  )
-    .bind(id)
-    .first<WorkRow>();
+): Promise<WorkRow | null> => getDataStore(env).getWork(id);
 
 export const getPublishedWorkById = async (
   env: Env,
   id: string,
   viewerIpHash?: string,
-): Promise<WorkRow | null> => {
-  if (viewerIpHash) {
-    return env.DB.prepare(
-      `SELECT ${PUBLIC_COLUMNS}, ${VIEWER_LIKE_COLUMN}
-       FROM works
-       WHERE id = ? AND status = 'published'`,
-    )
-      .bind(viewerIpHash, id)
-      .first<WorkRow>();
-  }
-
-  return env.DB.prepare(
-    `SELECT ${PUBLIC_COLUMNS}
-     FROM works
-     WHERE id = ? AND status = 'published'`,
-  )
-    .bind(id)
-    .first<WorkRow>();
-};
+): Promise<WorkRow | null> =>
+  getDataStore(env).getPublishedWork(id, viewerIpHash);
 
 export const listPublishedWorks = async (
   env: Env,
@@ -182,36 +91,18 @@ export const listPublishedWorks = async (
   viewerIpHash: string,
 ): Promise<WorkListPayload> => {
   const limit = normalizeLimit(requestedLimit);
-  const statement = cursor
-    ? env.DB.prepare(
-        `SELECT ${PUBLIC_COLUMNS}, ${VIEWER_LIKE_COLUMN}
-         FROM works
-         WHERE status = 'published'
-           AND (created_at < ? OR (created_at = ? AND id < ?))
-         ORDER BY created_at DESC, id DESC
-         LIMIT ?`,
-      ).bind(
-        viewerIpHash,
-        cursor.createdAt,
-        cursor.createdAt,
-        cursor.id,
-        limit + 1,
-      )
-    : env.DB.prepare(
-        `SELECT ${PUBLIC_COLUMNS}, ${VIEWER_LIKE_COLUMN}
-         FROM works
-         WHERE status = 'published'
-         ORDER BY created_at DESC, id DESC
-         LIMIT ?`,
-      ).bind(viewerIpHash, limit + 1);
-  const result = await statement.all<WorkRow>();
-  const hasMore = result.results.length > limit;
-  const rows = result.results.slice(0, limit);
-  const last = rows.at(-1);
+  const rows = await getDataStore(env).listPublishedWorks({
+    limit,
+    cursor,
+    viewerIpHash,
+  });
+  const hasMore = rows.length > limit;
+  const visibleRows = rows.slice(0, limit);
+  const last = visibleRows.at(-1);
 
   return {
     items: await Promise.all(
-      rows.map((row) => workRowToPublicView(row, env, request)),
+      visibleRows.map((row) => workRowToPublicView(row, env, request)),
     ),
     nextCursor:
       hasMore && last
@@ -234,49 +125,19 @@ export const listAdminWorks = async (
   },
 ): Promise<AdminWorkListPayload> => {
   const limit = normalizeLimit(options.limit);
-  const clauses: string[] = [];
-  const bindings: Array<string | number> = [];
-
-  if (options.status && options.status !== "all") {
-    clauses.push("status = ?");
-    bindings.push(options.status);
-  }
-
-  if (options.query?.trim()) {
-    clauses.push(
-      `(title LIKE ? ESCAPE '\\' OR nickname LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')`,
-    );
-    const pattern = `%${escapeLikePattern(options.query.trim())}%`;
-    bindings.push(pattern, pattern, pattern);
-  }
-
-  if (options.cursor) {
-    clauses.push("(created_at < ? OR (created_at = ? AND id < ?))");
-    bindings.push(
-      options.cursor.createdAt,
-      options.cursor.createdAt,
-      options.cursor.id,
-    );
-  }
-
-  const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
-  bindings.push(limit + 1);
-  const result = await env.DB.prepare(
-    `SELECT ${PUBLIC_COLUMNS}
-     FROM works
-     ${where}
-     ORDER BY created_at DESC, id DESC
-     LIMIT ?`,
-  )
-    .bind(...bindings)
-    .all<WorkRow>();
-  const hasMore = result.results.length > limit;
-  const rows = result.results.slice(0, limit);
-  const last = rows.at(-1);
+  const rows = await getDataStore(env).listAdminWorks({
+    limit,
+    cursor: options.cursor,
+    status: options.status,
+    query: options.query,
+  });
+  const hasMore = rows.length > limit;
+  const visibleRows = rows.slice(0, limit);
+  const last = visibleRows.at(-1);
 
   return {
     items: await Promise.all(
-      rows.map((row) => workRowToAdmin(row, env, request)),
+      visibleRows.map((row) => workRowToAdmin(row, env, request)),
     ),
     nextCursor:
       hasMore && last
@@ -292,44 +153,7 @@ export const createWork = async (
   env: Env,
   work: CreateWorkRow,
 ): Promise<void> => {
-  await env.DB.prepare(
-    `INSERT INTO works (
-      id,
-      title,
-      description,
-      nickname,
-      website,
-      email_encrypted,
-      image_key,
-      thumbnail_key,
-      share_key,
-      recording_key,
-      snapshot_key,
-      canvas_width,
-      canvas_height,
-      duration,
-      status,
-      created_at,
-      updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, NULL, ?, ?, ?, 'published', ?, ?)`,
-  )
-    .bind(
-      work.id,
-      work.title,
-      work.description,
-      work.nickname,
-      work.website,
-      work.emailEncrypted,
-      work.imageKey,
-      work.thumbnailKey,
-      work.recordingKey,
-      work.canvasWidth,
-      work.canvasHeight,
-      work.duration,
-      work.createdAt,
-      work.createdAt,
-    )
-    .run();
+  await getDataStore(env).insertWork(work);
 };
 
 export const updateWorkStatus = async (
@@ -337,13 +161,7 @@ export const updateWorkStatus = async (
   id: string,
   status: WorkStatus,
 ): Promise<void> => {
-  await env.DB.prepare(
-    `UPDATE works
-     SET status = ?, updated_at = ?
-     WHERE id = ?`,
-  )
-    .bind(status, Date.now(), id)
-    .run();
+  await getDataStore(env).updateWorkStatus(id, status, Date.now());
 };
 
 export const updateWorkContent = async (
@@ -356,24 +174,7 @@ export const updateWorkContent = async (
     website: string;
   },
 ): Promise<void> => {
-  await env.DB.prepare(
-    `UPDATE works
-     SET title = ?,
-         description = ?,
-         nickname = ?,
-         website = ?,
-         updated_at = ?
-     WHERE id = ?`,
-  )
-    .bind(
-      input.title,
-      input.description,
-      input.nickname,
-      input.website,
-      Date.now(),
-      id,
-    )
-    .run();
+  await getDataStore(env).updateWorkContent(id, input, Date.now());
 };
 
 export const getStartOfDayTimestamp = (
@@ -393,31 +194,7 @@ export const getAdminStats = async (env: Env): Promise<AdminStats> => {
     Date.now(),
     Number.isFinite(parsedOffset) ? parsedOffset : 0,
   );
-  const row = await env.DB.prepare(
-    `SELECT
-      COUNT(*) AS total,
-      SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) AS published,
-      SUM(CASE WHEN status = 'hidden' THEN 1 ELSE 0 END) AS hidden,
-      SUM(CASE WHEN status = 'deleted' THEN 1 ELSE 0 END) AS deleted,
-      SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS today
-     FROM works`,
-  )
-    .bind(startOfDay)
-    .first<{
-      total: number;
-      published: number | null;
-      hidden: number | null;
-      deleted: number | null;
-      today: number | null;
-    }>();
-
-  return {
-    total: row?.total ?? 0,
-    published: row?.published ?? 0,
-    hidden: row?.hidden ?? 0,
-    deleted: row?.deleted ?? 0,
-    today: row?.today ?? 0,
-  };
+  return getDataStore(env).getWorkStats(startOfDay);
 };
 
 export const parseSnapshotKeys = (value: string | null): string[] => {

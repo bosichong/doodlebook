@@ -368,7 +368,7 @@ const messages = {
     "docs.tocTips": "Troubleshooting",
     "docs.installHeading": "Install and deploy",
     "docs.installLead":
-      "Doodlebook uses a pnpm workspace. Local mode does not require Cloudflare; production can run on Cloudflare Workers, your own server, or a Docker platform.",
+      "Doodlebook uses a pnpm workspace. Local mode does not require Cloudflare; production can run on Cloudflare Workers, Netlify + MongoDB Atlas, your own server, or a Docker platform.",
     "docs.installRequirementLabel": "Requirements",
     "docs.installRequirementBody":
       "Node.js 24 or later and pnpm 11 or later are required. Check with node -v and pnpm -v; without pnpm run corepack enable (or npm i -g pnpm@11).",
@@ -376,7 +376,7 @@ const messages = {
     "docs.installLocalBody":
       "Clone the repo, install dependencies and start the complete local application. The first run prepares local SQLite and filesystem-backed R2 automatically.",
     "docs.installDataIsolation":
-      "Local data stays in .wrangler/dev and is ignored by Git. Local works, images, and settings never sync automatically to production; Cloudflare production uses remote D1/R2, while Docker production uses a dedicated volume.",
+      "Local data stays in .wrangler/dev and is ignored by Git. Local works, images, and settings never sync automatically to production; Cloudflare production uses remote D1/R2, Netlify production uses MongoDB Atlas, while Docker production uses a dedicated volume.",
     "docs.installAppUrl": "Application URL",
     "docs.installAdminUrl": "Admin URL",
     "docs.installAdminDefault": "Local default login",
@@ -415,6 +415,27 @@ const messages = {
     "docs.deployMethod": "Deployment",
     "docs.deployCloudflareBody":
       "Runs on Workers, D1, and R2 with no server to maintain.",
+    "docs.deployNetlifyBody":
+      "Static pages and one function on Netlify, with MongoDB Atlas documents and GridFS for images.",
+    "docs.deployNetlifyHeading": "Netlify + MongoDB Atlas",
+    "docs.deployNetlifyDescription":
+      "No server to maintain and no Cloudflare account needed. Netlify serves the built site and runs one function (netlify/functions/server.ts) that keeps metadata in MongoDB Atlas and images in GridFS; netlify.toml already ships in the repo, so connecting the repository is enough.",
+    "docs.deployNetlifyEnv":
+      "Set these environment variables in Netlify (Site configuration → Environment variables): MONGO_URI (Atlas connection string), PUBLIC_APP_URL (final HTTPS address), ADMIN_USERNAME, ADMIN_PASSWORD, EMAIL_ENCRYPTION_KEY (generate the two secrets with openssl rand -base64 24 and openssl rand -base64 32). Optional: MONGO_DB (default doodlebook), MONGO_GRIDFS_BUCKET (default doodlebook), TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY, EMBED_ALLOWED_ORIGINS, PUBLIC_API_ALLOWED_ORIGINS, STATS_UTC_OFFSET_MINUTES, PUBLIC_SUBMISSION_RATE_LIMIT, PUBLIC_LIKE_RATE_LIMIT.",
+    "docs.netlifyStep1Heading": "Step 1: Create a MongoDB Atlas cluster",
+    "docs.netlifyStep1Body":
+      "Sign up at cloud.mongodb.com, create a free M0 cluster, add a database user with readWrite on the doodlebook database, and allow access from anywhere (0.0.0.0/0) so Netlify functions can connect. Copy the connection string and substitute your password.",
+    "docs.netlifyStep2Heading": "Step 2: Import the repository into Netlify",
+    "docs.netlifyStep2Body":
+      "In the Netlify dashboard choose Add new site → Import an existing project → GitHub → the doodlebook repository. The build command pnpm build, the publish directory apps/web/dist and the function routes all come from netlify.toml in the repo, and Netlify installs pnpm automatically.",
+    "docs.netlifyStep3Heading": "Step 3: Add environment variables",
+    "docs.netlifyStep3Body":
+      "Under Site configuration → Environment variables add MONGO_URI, PUBLIC_APP_URL (for example https://your-site.netlify.app), the admin password and the email encryption key, then redeploy once so the function picks them up.",
+    "docs.netlifyStep4Heading": "Step 4: Verify and update",
+    "docs.netlifyStep4Body":
+      "Open https://your-domain/api/health and confirm database, storage and configuration are ok, then log in at /admin/login. Later updates are just git push: Netlify rebuilds and redeploys automatically, and data in Atlas and GridFS is untouched.",
+    "docs.deployNetlifyNote":
+      "Two things to know: Netlify functions buffer requests and responses up to 6 MB, so backup export/import and very large submissions must stay under that (Cloudflare and self-hosted are roomier). To try this path locally without a Netlify account: docker run -d --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7, then MONGO_URI=mongodb://127.0.0.1:27077 PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development pnpm netlify:local (listens on 8788).",
     "docs.deployDockerBody":
       "Works on VPS hosts, dedicated servers, NAS, and Docker cloud platforms with a persistent volume.",
     "docs.deployNodeBody":
@@ -993,7 +1014,7 @@ const messages = {
     "docs.tocTips": "常见问题",
     "docs.installHeading": "安装与部署",
     "docs.installLead":
-      "Doodlebook 使用 pnpm workspace。本地模式不依赖 Cloudflare；生产环境既可以部署到 Cloudflare Workers，也可以运行在自己的服务器或 Docker 平台。",
+      "Doodlebook 使用 pnpm workspace。本地模式不依赖 Cloudflare；生产环境既可以部署到 Cloudflare Workers，也可以走 Netlify + MongoDB Atlas，或者运行在自己的服务器、Docker 平台。",
     "docs.installRequirementLabel": "运行要求",
     "docs.installRequirementBody":
       "需要 Node.js 24 或更高版本，以及 pnpm 11 或更高版本。用 node -v 和 pnpm -v 检查；没有 pnpm 时执行 corepack enable（或 npm i -g pnpm@11）。",
@@ -1001,7 +1022,7 @@ const messages = {
     "docs.installLocalBody":
       "克隆仓库后安装依赖并运行完整本地应用。首次启动会自动准备本地 SQLite 与文件型 R2，无需额外数据库。",
     "docs.installDataIsolation":
-      "本地数据保存在 .wrangler/dev，并且不会提交到 Git。本地作品、图片和设置不会自动同步到生产；Cloudflare 生产使用远程 D1/R2，Docker 生产使用独立数据卷。",
+      "本地数据保存在 .wrangler/dev，并且不会提交到 Git。本地作品、图片和设置不会自动同步到生产；Cloudflare 生产使用远程 D1/R2，Netlify 生产使用 MongoDB Atlas，Docker 生产使用独立数据卷。",
     "docs.installAppUrl": "应用地址",
     "docs.installAdminUrl": "管理后台",
     "docs.installAdminDefault": "本地默认账号",
@@ -1038,6 +1059,27 @@ const messages = {
     "docs.deployPlatform": "平台",
     "docs.deployMethod": "部署方式",
     "docs.deployCloudflareBody": "使用 Workers、D1 和 R2，无需维护服务器。",
+    "docs.deployNetlifyBody":
+      "Netlify 托管静态页面和函数，数据存 MongoDB Atlas（文档 + GridFS 存图）。",
+    "docs.deployNetlifyHeading": "Netlify + MongoDB Atlas",
+    "docs.deployNetlifyDescription":
+      "不用维护服务器，也不用 Cloudflare 账号。静态页面由 Netlify 托管，接口由单个函数（netlify/functions/server.ts）承担，元数据存 MongoDB Atlas、图片存 GridFS；仓库里已经带好 netlify.toml，连上仓库即可。",
+    "docs.deployNetlifyEnv":
+      "在 Netlify 的站点设置 → 环境变量里配置：MONGO_URI（Atlas 连接串）、PUBLIC_APP_URL（最终 HTTPS 地址）、ADMIN_USERNAME、ADMIN_PASSWORD、EMAIL_ENCRYPTION_KEY（两个密钥分别用 openssl rand -base64 24 和 openssl rand -base64 32 生成）。可选：MONGO_DB（默认 doodlebook）、MONGO_GRIDFS_BUCKET（默认 doodlebook）、TURNSTILE_SITE_KEY、TURNSTILE_SECRET_KEY、EMBED_ALLOWED_ORIGINS、PUBLIC_API_ALLOWED_ORIGINS、STATS_UTC_OFFSET_MINUTES、PUBLIC_SUBMISSION_RATE_LIMIT、PUBLIC_LIKE_RATE_LIMIT。",
+    "docs.netlifyStep1Heading": "第 1 步：建 MongoDB Atlas 集群",
+    "docs.netlifyStep1Body":
+      "在 cloud.mongodb.com 注册并创建一个免费的 M0 集群，添加数据库用户（对 doodlebook 库有读写权限），Network Access 先放开 0.0.0.0/0 让 Netlify 函数能连上。复制连接串并把密码替换进去。",
+    "docs.netlifyStep2Heading": "第 2 步：把仓库导入 Netlify",
+    "docs.netlifyStep2Body":
+      "Netlify 控制台选 Add new site → Import an existing project → GitHub → 选 doodlebook 仓库。构建命令 pnpm build、发布目录 apps/web/dist 和函数路由都由仓库里的 netlify.toml 决定，Netlify 会自动安装 pnpm。",
+    "docs.netlifyStep3Heading": "第 3 步：配置环境变量",
+    "docs.netlifyStep3Body":
+      "在站点设置 → 环境变量里添加 MONGO_URI、PUBLIC_APP_URL（例如 https://你的站点.netlify.app）、管理员密码和邮箱加密密钥，保存后重新部署一次，让函数读到这些变量。",
+    "docs.netlifyStep4Heading": "第 4 步：验证与更新",
+    "docs.netlifyStep4Body":
+      "访问 https://你的域名/api/health，确认 database、storage、configuration 都是 ok，再到 /admin/login 登录。以后更新只要 git push，Netlify 会自动重建并部署，Atlas 和 GridFS 里的数据不受影响。",
+    "docs.deployNetlifyNote":
+      "两个限制要知道：Netlify 函数请求/响应缓冲上限 6 MB，备份导出导入或特别大的投稿要控制在这个范围（Cloudflare 和自托管更宽松）。想不注册 Netlify 先在本地试这套：docker run -d --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7，然后 MONGO_URI=mongodb://127.0.0.1:27077 PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development pnpm netlify:local（监听 8788）。",
     "docs.deployDockerBody":
       "适用于 VPS、独立服务器、NAS 或支持持久卷的 Docker 云平台。",
     "docs.deployNodeBody":
@@ -1600,7 +1642,7 @@ const messages = {
     "docs.tocTips": "常見問題",
     "docs.installHeading": "安裝與部署",
     "docs.installLead":
-      "Doodlebook 使用 pnpm workspace。本機模式不依賴 Cloudflare；正式環境既可部署到 Cloudflare Workers，也可執行在自己的伺服器或 Docker 平台。",
+      "Doodlebook 使用 pnpm workspace。本機模式不依賴 Cloudflare；正式環境既可部署到 Cloudflare Workers，也可走 Netlify + MongoDB Atlas，或執行在自己的伺服器、Docker 平台。",
     "docs.installRequirementLabel": "執行需求",
     "docs.installRequirementBody":
       "需要 Node.js 24 或更新版本，以及 pnpm 11 或更新版本。用 node -v 和 pnpm -v 檢查；沒有 pnpm 時執行 corepack enable（或 npm i -g pnpm@11）。",
@@ -1608,7 +1650,7 @@ const messages = {
     "docs.installLocalBody":
       "複製專案後安裝相依套件並啟動完整本機應用程式。首次啟動會自動準備本機 SQLite 與檔案型 R2，無需額外資料庫。",
     "docs.installDataIsolation":
-      "本機資料儲存在 .wrangler/dev 且不會提交到 Git。本機作品、圖片和設定不會自動同步到正式環境；Cloudflare 正式環境使用遠端 D1/R2，Docker 正式環境使用獨立資料卷。",
+      "本機資料儲存在 .wrangler/dev 且不會提交到 Git。本機作品、圖片和設定不會自動同步到正式環境；Cloudflare 正式環境使用遠端 D1/R2，Netlify 正式環境使用 MongoDB Atlas，Docker 正式環境使用獨立資料卷。",
     "docs.installAppUrl": "應用程式網址",
     "docs.installAdminUrl": "管理後台",
     "docs.installAdminDefault": "本機預設帳號",
@@ -1645,6 +1687,27 @@ const messages = {
     "docs.deployPlatform": "平台",
     "docs.deployMethod": "部署方式",
     "docs.deployCloudflareBody": "使用 Workers、D1 和 R2，無需維護伺服器。",
+    "docs.deployNetlifyBody":
+      "Netlify 託管靜態頁面和函式，資料存在 MongoDB Atlas（文件 + GridFS 存圖）。",
+    "docs.deployNetlifyHeading": "Netlify + MongoDB Atlas",
+    "docs.deployNetlifyDescription":
+      "不用維護伺服器，也不用 Cloudflare 帳號。靜態頁面由 Netlify 託管，介面由單一函式（netlify/functions/server.ts）承擔，中繼資料存 MongoDB Atlas、圖片存 GridFS；專案裡已備好 netlify.toml，連上專案即可。",
+    "docs.deployNetlifyEnv":
+      "在 Netlify 的站點設定 → 環境變數裡設定：MONGO_URI（Atlas 連線字串）、PUBLIC_APP_URL（最終 HTTPS 網址）、ADMIN_USERNAME、ADMIN_PASSWORD、EMAIL_ENCRYPTION_KEY（兩個密鑰分別用 openssl rand -base64 24 和 openssl rand -base64 32 產生）。選填：MONGO_DB（預設 doodlebook）、MONGO_GRIDFS_BUCKET（預設 doodlebook）、TURNSTILE_SITE_KEY、TURNSTILE_SECRET_KEY、EMBED_ALLOWED_ORIGINS、PUBLIC_API_ALLOWED_ORIGINS、STATS_UTC_OFFSET_MINUTES、PUBLIC_SUBMISSION_RATE_LIMIT、PUBLIC_LIKE_RATE_LIMIT。",
+    "docs.netlifyStep1Heading": "第 1 步：建立 MongoDB Atlas 叢集",
+    "docs.netlifyStep1Body":
+      "在 cloud.mongodb.com 註冊並建立免費的 M0 叢集，新增資料庫使用者（對 doodlebook 庫有讀寫權限），Network Access 先放開 0.0.0.0/0 讓 Netlify 函式能連上。複製連線字串並把密碼替換進去。",
+    "docs.netlifyStep2Heading": "第 2 步：把專案匯入 Netlify",
+    "docs.netlifyStep2Body":
+      "Netlify 控制台選 Add new site → Import an existing project → GitHub → 選 doodlebook 專案。建置指令 pnpm build、發佈目錄 apps/web/dist 和函式路由都由專案裡的 netlify.toml 決定，Netlify 會自動安裝 pnpm。",
+    "docs.netlifyStep3Heading": "第 3 步：設定環境變數",
+    "docs.netlifyStep3Body":
+      "在站點設定 → 環境變數裡加入 MONGO_URI、PUBLIC_APP_URL（例如 https://你的站點.netlify.app）、管理員密碼和電子郵件加密密鑰，儲存後重新部署一次，讓函式讀到這些變數。",
+    "docs.netlifyStep4Heading": "第 4 步：驗證與更新",
+    "docs.netlifyStep4Body":
+      "開啟 https://你的網域/api/health，確認 database、storage、configuration 都是 ok，再到 /admin/login 登入。之後更新只要 git push，Netlify 會自動重建並部署，Atlas 和 GridFS 裡的資料不受影響。",
+    "docs.deployNetlifyNote":
+      "兩個限制要知道：Netlify 函式請求/回應緩衝上限 6 MB，備份匯出匯入或特別大的投稿要控制在這個範圍（Cloudflare 和自架更寬鬆）。想不註冊 Netlify 先在本地試這套：docker run -d --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7，然後 MONGO_URI=mongodb://127.0.0.1:27077 PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development pnpm netlify:local（監聽 8788）。",
     "docs.deployDockerBody":
       "適用於 VPS、獨立伺服器、NAS 或支援持久卷的 Docker 雲平台。",
     "docs.deployNodeBody":

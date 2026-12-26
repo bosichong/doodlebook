@@ -11,6 +11,8 @@ apps/web/dist/
 
 # Cloudflare local state
 .wrangler/
+# Netlify local state
+.netlify/
 .local-data/
 .data/
 backups/

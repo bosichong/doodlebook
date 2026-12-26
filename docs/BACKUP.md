@@ -12,6 +12,10 @@
 公开或隐藏作品缺少原图、缩略图或 recording 时，导出会明确失败，避免生成无法完整恢复
 的备份。
 
+平台差异：Netlify Functions 缓冲请求/响应各只有 6 MB，走 Netlify + MongoDB 部署时备份导出
+和导入的 JSON 都要小于 6 MB（超出会得到 Netlify 的 413/502，而不是应用的 JSON 错误）；
+数据量大时先在 Cloudflare 或自托管环境导出。自托管 Node/Docker 默认请求体上限 64 MB。
+
 ## 备份频率
 
 建议：

@@ -4,36 +4,11 @@ import {
   type SystemSettings,
 } from "@doodlebook/data-model";
 import { PAGE_COPY_FIELDS } from "@doodlebook/shared";
+import { getDataStore } from "../platform/index.ts";
+import type { SettingsRow } from "../platform/types.ts";
 import type { Env } from "../types.ts";
 
-interface SettingsRow {
-  submission_enabled: number;
-  turnstile_enabled: number;
-  standalone_site_enabled: number;
-  default_locale: string;
-  submission_cooldown_ms: number;
-  max_recording_bytes: number;
-  max_image_bytes: number;
-  max_description_length: number;
-  gallery_page_size: number;
-  canvas_width: number;
-  canvas_height: number;
-  page_title: string;
-  page_width: number;
-  embed_allowed_origins: string | null;
-  accent_color: string;
-  border_color: string;
-  home_eyebrow: string;
-  home_title: string;
-  home_lead: string;
-  page_copy: string;
-  gallery_eyebrow: string;
-  gallery_heading: string;
-  gallery_lead: string;
-  gallery_title: string;
-  gallery_description: string;
-  updated_at: number;
-}
+export type { SettingsRow } from "../platform/types.ts";
 
 export const DEFAULT_SETTINGS: SystemSettings = {
   submissionEnabled: true,
@@ -117,37 +92,7 @@ const rowToSettings = (row: SettingsRow, env: Env): SystemSettings => ({
 });
 
 export const getSettings = async (env: Env): Promise<SystemSettings> => {
-  const row = await env.DB.prepare(
-    `SELECT
-      submission_enabled,
-      turnstile_enabled,
-      standalone_site_enabled,
-      default_locale,
-      submission_cooldown_ms,
-      max_recording_bytes,
-      max_image_bytes,
-      max_description_length,
-      gallery_page_size,
-      canvas_width,
-      canvas_height,
-      page_title,
-      page_width,
-      embed_allowed_origins,
-      accent_color,
-      border_color,
-      home_eyebrow,
-      home_title,
-      home_lead,
-      page_copy,
-      gallery_eyebrow,
-      gallery_heading,
-      gallery_lead,
-      gallery_title,
-      gallery_description,
-      updated_at
-    FROM system_settings
-    WHERE id = 'global'`,
-  ).first<SettingsRow>();
+  const row = await getDataStore(env).getSettingsRow();
 
   return row
     ? rowToSettings(row, env)
@@ -158,102 +103,10 @@ export const getSettings = async (env: Env): Promise<SystemSettings> => {
       };
 };
 
-export const settingsUpdateStatement = (
-  env: Env,
-  next: SystemSettings,
-): D1PreparedStatement => {
-  const updatedAt = Date.now();
-  return env.DB.prepare(
-    `INSERT INTO system_settings (
-      id,
-      submission_enabled,
-      turnstile_enabled,
-      standalone_site_enabled,
-      default_locale,
-      submission_cooldown_ms,
-      max_recording_bytes,
-      max_image_bytes,
-      max_description_length,
-      gallery_page_size,
-      canvas_width,
-      canvas_height,
-      page_title,
-      page_width,
-      embed_allowed_origins,
-      accent_color,
-      border_color,
-      home_eyebrow,
-      home_title,
-      home_lead,
-      page_copy,
-      gallery_eyebrow,
-      gallery_heading,
-      gallery_lead,
-      gallery_title,
-      gallery_description,
-      updated_at
-    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      submission_enabled = excluded.submission_enabled,
-      turnstile_enabled = excluded.turnstile_enabled,
-      standalone_site_enabled = excluded.standalone_site_enabled,
-      default_locale = excluded.default_locale,
-      submission_cooldown_ms = excluded.submission_cooldown_ms,
-      max_recording_bytes = excluded.max_recording_bytes,
-      max_image_bytes = excluded.max_image_bytes,
-      max_description_length = excluded.max_description_length,
-      gallery_page_size = excluded.gallery_page_size,
-      canvas_width = excluded.canvas_width,
-      canvas_height = excluded.canvas_height,
-      page_title = excluded.page_title,
-      page_width = excluded.page_width,
-      embed_allowed_origins = excluded.embed_allowed_origins,
-      accent_color = excluded.accent_color,
-      border_color = excluded.border_color,
-      home_eyebrow = excluded.home_eyebrow,
-      home_title = excluded.home_title,
-      home_lead = excluded.home_lead,
-      page_copy = excluded.page_copy,
-      gallery_eyebrow = excluded.gallery_eyebrow,
-      gallery_heading = excluded.gallery_heading,
-      gallery_lead = excluded.gallery_lead,
-      gallery_title = excluded.gallery_title,
-      gallery_description = excluded.gallery_description,
-      updated_at = excluded.updated_at`,
-  ).bind(
-    next.submissionEnabled ? 1 : 0,
-    next.turnstileEnabled ? 1 : 0,
-    next.standaloneSiteEnabled ? 1 : 0,
-    next.defaultLocale,
-    next.submissionCooldownMs,
-    next.maxRecordingBytes,
-    next.maxImageBytes,
-    next.maxDescriptionLength,
-    next.galleryPageSize,
-    next.canvasWidth,
-    next.canvasHeight,
-    next.pageTitle,
-    next.pageWidth,
-    next.embedAllowedOrigins,
-    next.accentColor,
-    next.borderColor,
-    next.homeEyebrow,
-    next.homeTitle,
-    next.homeLead,
-    JSON.stringify(next.pageCopy),
-    next.galleryEyebrow,
-    next.galleryHeading,
-    next.galleryLead,
-    next.galleryTitle,
-    next.galleryDescription,
-    updatedAt,
-  );
-};
-
 export const updateSettings = async (
   env: Env,
   next: SystemSettings,
 ): Promise<SystemSettings> => {
-  await settingsUpdateStatement(env, next).run();
+  await getDataStore(env).saveSettings(next, Date.now());
   return next;
 };

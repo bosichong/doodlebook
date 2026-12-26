@@ -1,3 +1,4 @@
+import { getDataStore } from "../platform/index.ts";
 import type { Env } from "../types.ts";
 
 export const PUBLIC_SUBMISSION_RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -5,11 +6,6 @@ export const DEFAULT_PUBLIC_SUBMISSION_LIMIT = 20;
 export const PUBLIC_LIKE_RATE_WINDOW_MS = 10 * 60 * 1000;
 export const DEFAULT_PUBLIC_LIKE_LIMIT = 120;
 const MAX_CONFIGURED_LIMIT = 100_000;
-
-interface RateLimitRow {
-  hits: number;
-  expires_at: number;
-}
 
 export type RateLimitDecision =
   | { allowed: true; remaining: number; limit: number }
@@ -45,24 +41,12 @@ export const consumeFixedWindowRateLimit = async (
   const windowStartedAt = Math.floor(now / safeWindowMs) * safeWindowMs;
   const expiresAt = windowStartedAt + safeWindowMs;
   const key = `${scope}:${identifier}:${windowStartedAt}`;
+  const store = getDataStore(env);
 
-  const row = await env.DB.prepare(
-    `INSERT INTO request_rate_limits (key, hits, expires_at)
-     VALUES (?, 1, ?)
-     ON CONFLICT(key) DO UPDATE SET hits = request_rate_limits.hits + 1
-     RETURNING hits, expires_at`,
-  )
-    .bind(key, expiresAt)
-    .first<RateLimitRow>();
+  const row = await store.incrementRateLimit(key, expiresAt);
+  await store.purgeRateLimits(now);
 
-  await env.DB.prepare(
-    `DELETE FROM request_rate_limits
-     WHERE expires_at <= ?`,
-  )
-    .bind(now)
-    .run();
-
-  const hits = row?.hits ?? 1;
+  const hits = row.hits ?? 1;
   if (hits <= safeLimit) {
     return {
       allowed: true,
@@ -75,6 +59,6 @@ export const consumeFixedWindowRateLimit = async (
     allowed: false,
     remaining: 0,
     limit: safeLimit,
-    retryAfterMs: Math.max(1, (row?.expires_at ?? expiresAt) - now),
+    retryAfterMs: Math.max(1, (row.expires_at ?? expiresAt) - now),
   };
 };

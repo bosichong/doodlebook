@@ -6,7 +6,7 @@ Languages: [简体中文](./README.md) | [English](./README.en.md) | [繁體中�
 
 Doodlebook is a lightweight online drawing and replay guestbook. Visitors draw on a fixed canvas, undo and redo, then publish immediately with a message, nickname, email and optional personal website; others can like works and replay the whole drawing process at 0.5×–4× speed.
 
-The project keeps the serverless Cloudflare Workers deployment and also supports self-hosting with Docker or Node.js; local development, self-hosted production and Cloudflare production use separate data.
+The project keeps the serverless Cloudflare Workers deployment and also supports Netlify + MongoDB Atlas, Docker or Node.js; local development and each hosted production environment use separate data.
 
 Source code: <https://github.com/bosichong/doodlebook>
 
@@ -41,6 +41,7 @@ Source code: <https://github.com/bosichong/doodlebook>
 - Native HTML Canvas 2D, Pointer Events, IndexedDB, Clipboard API
 - Cloudflare Workers + Workers Static Assets
 - Cloudflare D1 + R2 + Turnstile + Access
+- Alternative backend: Netlify Functions + MongoDB Atlas (documents + GridFS)
 - pnpm workspace
 - Vitest + Playwright
 - ESLint + Prettier
@@ -98,11 +99,12 @@ The Astro dev server listens on `http://127.0.0.1:4321` and proxies `/api` and `
 
 ## Production deployment
 
-Three ways to run for real, each with independent data:
+Four ways to run for real, each with independent data:
 
 | Method                  | Command / entry                | Storage                  | Best for                       |
 | ----------------------- | ------------------------------ | ------------------------ | ------------------------------ |
 | Cloudflare Workers      | `pnpm deploy:production`       | Cloudflare D1 + R2       | Zero ops, auto scaling         |
+| Netlify + MongoDB       | connect the repo to Netlify    | MongoDB Atlas + GridFS   | No Cloudflare account needed   |
 | Self-hosted with Docker | `docker compose up -d --build` | Volume `doodlebook-data` | VPS, dedicated servers, NAS    |
 | Node.js + systemd       | `pnpm start:server`            | Local `DATA_DIR`         | Linux hosts without containers |
 
@@ -162,7 +164,33 @@ Run the rest from the repo root — `--env production` targets production resour
 Updating later: rerun `pnpm deploy:production` — data, images and secrets stay untouched. If a release adds `database/migrations/*.sql`, back up first and run `d1 migrations apply`. See the
 [deployment docs](./docs/DEPLOYMENT.md) for details.
 
-### Option 2: Docker self-hosting (your own server / NAS)
+### Option 2: Netlify + MongoDB Atlas
+
+For when you have no Cloudflare account (or R2 activation fails) and do not want to run a server: static pages are hosted by Netlify, the API runs as one function (`netlify/functions/server.ts`), metadata lives in MongoDB Atlas and images in GridFS. `netlify.toml` ships in the repo, so connecting the repository is enough.
+
+1. Sign up at [cloud.mongodb.com](https://cloud.mongodb.com), create a free M0 cluster, add a database user with readWrite on the `doodlebook` database, and allow network access from `0.0.0.0/0` (Netlify function egress IPs vary). Copy the connection string.
+
+2. In Netlify choose Add new site → Import an existing project → GitHub → the Doodlebook repository. The build command `pnpm build`, publish directory `apps/web/dist`, functions directory and `included_files` all come from `netlify.toml`; Netlify installs pnpm automatically.
+
+3. Under Site configuration → Environment variables set:
+
+   | Variable               | Notes                                                                                    |
+   | ---------------------- | ---------------------------------------------------------------------------------------- |
+   | `MONGO_URI`            | Atlas connection string (`mongodb+srv://user:pass@cluster.mongodb.net`)                  |
+   | `PUBLIC_APP_URL`       | Final https address, e.g. `https://your-site.netlify.app`                                |
+   | `ADMIN_USERNAME`       | Admin username (default `admin`)                                                         |
+   | `ADMIN_PASSWORD`       | Admin password (`openssl rand -base64 24`)                                               |
+   | `EMAIL_ENCRYPTION_KEY` | Email encryption key (`openssl rand -base64 32`; keep it stable once submissions arrive) |
+
+   Optional: `MONGO_DB` (default `doodlebook`), `MONGO_GRIDFS_BUCKET` (default `doodlebook`), `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`, `EMBED_ALLOWED_ORIGINS`, `PUBLIC_API_ALLOWED_ORIGINS`, `STATS_UTC_OFFSET_MINUTES`, `PUBLIC_SUBMISSION_RATE_LIMIT`, `PUBLIC_LIKE_RATE_LIMIT`.
+
+4. Redeploy once after saving the variables, then check `https://your-domain/api/health` reports `database`, `storage` and `configuration` as `ok`, and log in at `/admin/login`.
+
+5. Updates are just `git push`: Netlify rebuilds and redeploys, data in Atlas and GridFS stays untouched.
+
+Limits: Netlify functions buffer requests and responses up to 6 MB, so backup export/import and very large submissions must stay under that (Cloudflare and self-hosting are roomier). To try this path locally without a Netlify account: `docker run -d --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7`, then `MONGO_URI=mongodb://127.0.0.1:27077 PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development pnpm netlify:local` (listens on 8788).
+
+### Option 3: Docker self-hosting (your own server / NAS)
 
 1. Clone the repo on the server and prepare environment variables (only Docker Engine + Compose v2 required, no local Node/pnpm needed):
 
@@ -205,6 +233,7 @@ pnpm dev             # build and start the full local app
 pnpm local:start     # same, explicit local deployment entry
 pnpm local:reset     # delete and regenerate local SQLite and R2 mock data
 pnpm local:smoke     # no-port local asset refresh and full publish/admin flow check
+pnpm netlify:local   # run the Netlify-style server locally (MongoDB backend, port 8788)
 pnpm dev:web         # Astro dev server
 pnpm dev:worker      # Node/Workers fetch local adapter
 pnpm dev:wrangler    # Wrangler/Workerd local emulation
@@ -289,6 +318,8 @@ See [API.md](./docs/API.md) for the full protocol.
 - Docker/Node runs pending SQLite migrations automatically on startup.
 - Online production (`pnpm deploy:production`) explicitly uses `--env production`, connecting to
   the remote D1/R2 bound in `wrangler.jsonc` for the production environment.
+- Netlify production writes to MongoDB Atlas (the `MONGO_DB` database), separate from D1/R2 and local data.
+- `pnpm netlify:local` uses its own database on the local MongoDB; drop it once you are done testing.
 - Local works, images and settings are never uploaded to production; production data is never downloaded locally.
 - `.wrangler/`, `*.sqlite*`, `backups/` and local env files are ignored by `.gitignore`,
   so local deployment data is not pushed to GitHub.

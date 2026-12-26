@@ -1,0 +1,15 @@
+# Netlify deployment: static Astro build + one Functions v2 handler using
+# MongoDB Atlas (documents) and GridFS (objects) instead of D1 + R2.
+[build]
+  command = "pnpm build"
+  publish = "apps/web/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  # The function serves /works/:id shells and the 404 page from the built site,
+  # so the Astro output has to travel with it.
+  included_files = ["apps/web/dist/**"]

@@ -1,4 +1,5 @@
 import type { Recording } from "@doodlebook/data-model";
+import { getObjectStore } from "../platform/index.ts";
 import { bytesToBase64 } from "../security/crypto.ts";
 import type { Env } from "../types.ts";
 import { parseSnapshotKeys, type WorkRow } from "./works.ts";
@@ -34,11 +35,9 @@ export const putObject = async (
   contentType: string,
   cacheControl: string,
 ): Promise<void> => {
-  await env.BUCKET.put(key, body, {
-    httpMetadata: {
-      contentType,
-      cacheControl,
-    },
+  await getObjectStore(env).put(key, body, {
+    contentType,
+    cacheControl,
   });
 };
 
@@ -49,12 +48,13 @@ export const deleteObjectKeys = async (
   deleted: string[];
   failed: Array<{ key: string; message: string }>;
 }> => {
+  const store = getObjectStore(env);
   const deleted: string[] = [];
   const failed: Array<{ key: string; message: string }> = [];
 
   for (const key of keys) {
     try {
-      await env.BUCKET.delete(key);
+      await store.delete(key);
       deleted.push(key);
     } catch (error) {
       failed.push({
@@ -72,11 +72,12 @@ export const findMissingObjectKeys = async (
   env: Env,
   keys: string[],
 ): Promise<string[]> => {
+  const store = getObjectStore(env);
   const uniqueKeys = Array.from(new Set(keys));
   const results = await Promise.all(
     uniqueKeys.map(async (key) => ({
       key,
-      exists: Boolean(await env.BUCKET.head(key)),
+      exists: Boolean(await store.head(key)),
     })),
   );
   return results.filter((result) => !result.exists).map((result) => result.key);
@@ -102,7 +103,8 @@ export const readRecordingWithSnapshots = async (
   env: Env,
   work: WorkRow,
 ): Promise<Recording | null> => {
-  const recordingObject = await env.BUCKET.get(work.recording_key);
+  const store = getObjectStore(env);
+  const recordingObject = await store.get(work.recording_key);
 
   if (!recordingObject) {
     return null;
@@ -129,7 +131,7 @@ export const readRecordingWithSnapshots = async (
       continue;
     }
 
-    const object = await env.BUCKET.head(key);
+    const object = await store.head(key);
     if (!object || selectedBytes + object.size > MAX_EMBEDDED_SNAPSHOT_BYTES) {
       continue;
     }
@@ -144,7 +146,7 @@ export const readRecordingWithSnapshots = async (
         return snapshot;
       }
 
-      const object = await env.BUCKET.get(key);
+      const object = await store.get(key);
       if (!object) {
         return snapshot;
       }

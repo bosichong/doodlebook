@@ -1,3 +1,4 @@
+import { getDataStore } from "../platform/index.ts";
 import type { AdminIdentity, Env } from "../types.ts";
 import { readCookie } from "./crypto.ts";
 
@@ -24,12 +25,6 @@ const decoder = new TextDecoder();
 const jwksCache = new Map<string, { expiresAt: number; value: JwksResponse }>();
 export const ADMIN_SESSION_COOKIE = "doodlebook_admin_session";
 export const ADMIN_SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
-
-interface AdminSessionRow {
-  email: string;
-  credential_version: string;
-  expires_at: number;
-}
 
 const fromBase64Url = (value: string): Uint8Array => {
   const normalized = value.replaceAll("-", "+").replaceAll("_", "/");
@@ -129,20 +124,15 @@ export const createAdminSession = async (
   const createdAt = Date.now();
   const expiresAt = createdAt + ADMIN_SESSION_TTL_SECONDS * 1000;
 
-  await env.DB.prepare(`DELETE FROM admin_sessions WHERE expires_at <= ?`)
-    .bind(createdAt)
-    .run();
-  await env.DB.prepare(
-    `INSERT INTO admin_sessions (
-       id,
-       email,
-       credential_version,
-       created_at,
-       expires_at
-     ) VALUES (?, ?, ?, ?, ?)`,
-  )
-    .bind(id, username, await adminCredentialVersion(env), createdAt, expiresAt)
-    .run();
+  const store = getDataStore(env);
+  await store.purgeExpiredAdminSessions(createdAt);
+  await store.insertAdminSession({
+    id,
+    email: username,
+    credential_version: await adminCredentialVersion(env),
+    created_at: createdAt,
+    expires_at: expiresAt,
+  });
   return { token, expiresAt };
 };
 
@@ -158,13 +148,9 @@ export const authenticateAdminSession = async (
   if (!adminPasswordConfigured(env)) {
     return null;
   }
-  const row = await env.DB.prepare(
-    `SELECT email, credential_version, expires_at
-     FROM admin_sessions
-     WHERE id = ?`,
-  )
-    .bind(await hashSessionToken(token))
-    .first<AdminSessionRow>();
+  const row = await getDataStore(env).getAdminSession(
+    await hashSessionToken(token),
+  );
   if (!row || row.expires_at <= Date.now()) {
     return null;
   }
@@ -184,9 +170,7 @@ export const deleteAdminSession = async (
     return;
   }
 
-  await env.DB.prepare(`DELETE FROM admin_sessions WHERE id = ?`)
-    .bind(await hashSessionToken(token))
-    .run();
+  await getDataStore(env).deleteAdminSession(await hashSessionToken(token));
 };
 
 const verifyAccessJwt = async (

@@ -3,8 +3,8 @@ interface AssetFetcher {
 }
 
 interface Env {
-  DB: D1Database;
-  BUCKET: R2Bucket;
+  DB?: D1Database;
+  BUCKET?: R2Bucket;
   ASSETS: AssetFetcher;
   ENVIRONMENT: string;
   EMAIL_ENCRYPTION_KEY?: string;

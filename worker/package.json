@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@doodlebook/data-model": "workspace:*",
-    "@doodlebook/shared": "workspace:*"
+    "@doodlebook/shared": "workspace:*",
+    "mongodb": "^6.20.0"
   }
 }
