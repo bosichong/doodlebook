@@ -9,6 +9,7 @@ export type WorkStatus = "published" | "hidden" | "deleted";
 export type PlaybackSpeed = 0.5 | 1 | 2 | 4;
 export type SiteLocale = "en" | "zh-CN" | "zh-TW";
 export type DefaultLocale = SiteLocale | "auto";
+export type EmbedTheme = "light" | "dark";
 export const DEFAULT_LOCALES: readonly DefaultLocale[] = [
   "auto",
   "zh-CN",
@@ -181,6 +182,7 @@ export interface PublicConfig {
   canvasHeight: number;
   accentColor: string;
   borderColor: string;
+  embedTheme: EmbedTheme;
   homeEyebrow: string;
   homeTitle: string;
   homeLead: string;
@@ -209,6 +211,7 @@ export interface SystemSettings {
   embedAllowedOrigins: string;
   accentColor: string;
   borderColor: string;
+  embedTheme: EmbedTheme;
   homeEyebrow: string;
   homeTitle: string;
   homeLead: string;

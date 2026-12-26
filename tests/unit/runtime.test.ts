@@ -137,6 +137,7 @@ describe("self-hosted runtime", () => {
       "0007_default_locale_setting.sql",
       "0008_gallery_page_size_default_9.sql",
       "0009_max_description_length.sql",
+      "0010_embed_theme_setting.sql",
     ]);
     await data.database
       .prepare(

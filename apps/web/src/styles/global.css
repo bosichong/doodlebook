@@ -897,6 +897,10 @@ html[data-locale="zh-TW"] [data-locale-only="zh-TW"] {
   border-radius: var(--radius-medium);
   background: var(--canvas-paper);
   box-shadow: 0 18px 50px var(--shadow);
+  /* iPad 在画布边缘拖笔时别触发文字选择/长按菜单 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 #drawing-canvas {
@@ -2332,6 +2336,59 @@ body:has(.admin-app) main {
 .embed-body {
   background: var(--paper);
   min-height: 0;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.embed-body input,
+.embed-body textarea,
+.embed-body select {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* 嵌入页（含从嵌入页点进的作品详情）不铺底色，只留边线；
+   深浅跟宿主页面走（embed.js 探测后传 theme=dark|light） */
+html[data-embed-host-theme] {
+  --paper: transparent;
+  --surface: transparent;
+  --field: transparent;
+  overscroll-behavior: contain;
+}
+
+/* 嵌入页里打开的作品详情：隐藏站点外壳，只留内容和返回按钮 */
+html[data-embed-detail] .site-header,
+html[data-embed-detail] .site-footer,
+html[data-embed-detail] .version-notice {
+  display: none;
+}
+
+.detail-embed-back {
+  margin: 0 0 1rem;
+}
+
+html[data-embed-host-theme="dark"] {
+  color-scheme: dark;
+  --ink: #d6dbe1;
+  --muted: #98a1aa;
+  --line-base: #98a1aa;
+  --accent-strong: color-mix(in srgb, var(--accent) 58%, #ffffff);
+  --accent-soft: color-mix(in srgb, var(--accent) 24%, transparent);
+  --surface-strong: rgb(26 28 31 / 94%);
+  --shadow: rgb(0 0 0 / 38%);
+  --shadow-strong: rgb(0 0 0 / 55%);
+  --success: #74c0a2;
+  --warning: #dcae62;
+  --danger: #e08079;
+  --danger-strong: #cc6a63;
+}
+
+/* 深色宿主上直接用 --accent 当文字色对比太弱，提亮成 --accent-strong */
+html[data-embed-host-theme="dark"] .eyebrow,
+html[data-embed-host-theme="dark"] .text-button:hover,
+html[data-embed-host-theme="dark"] .field strong {
+  color: var(--accent-strong);
 }
 
 .embed-main {

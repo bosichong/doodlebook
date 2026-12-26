@@ -10,6 +10,8 @@ import {
   getWorkIdFromPath,
 } from "./format";
 import { t } from "./i18n";
+import { normalizeEmbedTheme, systemHostTheme } from "./embed-theme";
+import { getSiteConfig } from "./site-config";
 import { bindLikeButton } from "./like-button";
 import { buildWorkShareText } from "./share-text";
 
@@ -24,6 +26,27 @@ const required = <T extends Element>(root: ParentNode, selector: string): T => {
 export const mountWorkDetail = (root: HTMLElement | null): void => {
   if (!root) {
     return;
+  }
+
+  // 在宿主 iframe 里打开（从嵌入页留言墙点进来）：沿用后台的嵌入配色，露出返回按钮。
+  if (window.self !== window.top) {
+    document.documentElement.dataset.embedDetail = "true";
+    document.documentElement.dataset.embedHostTheme = systemHostTheme();
+    const back = root.querySelector<HTMLElement>("[data-embed-back]");
+    if (back) {
+      back.hidden = false;
+      back
+        .querySelector<HTMLButtonElement>("[data-embed-back-button]")
+        ?.addEventListener("click", () => window.history.back());
+    }
+    void getSiteConfig()
+      .then((config) => {
+        const configured = normalizeEmbedTheme(config.embedTheme);
+        if (configured) {
+          document.documentElement.dataset.embedHostTheme = configured;
+        }
+      })
+      .catch(() => undefined);
   }
 
   const loading = required<HTMLElement>(root, "[data-work-loading]");

@@ -147,6 +147,7 @@ const getPublicConfig = async (env: Env): Promise<PublicConfig> => {
     canvasHeight: settings.canvasHeight,
     accentColor: settings.accentColor,
     borderColor: settings.borderColor,
+    embedTheme: settings.embedTheme,
     homeEyebrow: settings.homeEyebrow,
     homeTitle: settings.homeTitle,
     homeLead: settings.homeLead,

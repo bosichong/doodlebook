@@ -26,7 +26,8 @@
 
 返回投稿开关、Turnstile、冷却、大小上限、作品广场默认显示个数、画布规格、项目显示信息、页面宽度
 `pageWidth`（前台写入 `--content-width`）、默认语言 `defaultLocale`（`auto` / `zh-CN` / `zh-TW` / `en`，`auto` 跟随浏览器语言；访客没手动选过语言时生效）、主题色
-`accentColor` / `borderColor`（前台写入 `--accent` / `--line-base`），以及首页和作品广场自定义文案
+`accentColor` / `borderColor`（前台写入 `--accent` / `--line-base`）、嵌入颜色适配
+`embedTheme`（`light` / `dark`，默认 `light`，决定透明底嵌入页和嵌入里的作品详情的文字/边线深浅），以及首页和作品广场自定义文案
 `homeEyebrow` / `homeTitle` / `homeLead`、
 `galleryEyebrow` / `galleryHeading` / `galleryLead` / `galleryTitle` / `galleryDescription`
 （空字符串表示使用前台内置多语言文案），并通过 `pageCopy` 对象下发页脚等通用自定义文案。
@@ -256,6 +257,7 @@ Turnstile 但当前环境没有 Site Key/Secret 时返回 `400 TURNSTILE_UNCONFI
 `https://*.example.com` 子域通配写法；`*` 允许任意网站嵌入，空字符串仅允许本站嵌入。
 它直接控制 `/embed` 响应的 CSP `frame-ancestors`。
 `accentColor` / `borderColor` 为 6 位十六进制色值（如 `#557694`），用于单一通用主题的主色与边线色。
+`embedTheme` 为 `light` / `dark`（默认 `light`）：嵌入页背景透明，只切换文字和边线的深浅，管理员按宿主页面背景选择；设置读不到时前台退回系统深浅。
 `standaloneSiteEnabled` 默认 `false`：关闭时独立应用页面（`/`、`/gallery`）返回 404，
 项目只通过 `/embed?mode=…` 嵌入视图、`/works/:id`、`/admin`、API 与媒体访问；`/docs`、`/about`、`/privacy` 照常可看。开启后恢复完整站点。
 首页和作品广场文案字段支持自定义覆盖；后台表单会预填当前生效的默认文案，更新时文案字段不能为空。

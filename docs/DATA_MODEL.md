@@ -15,7 +15,7 @@
 | `website`         | TEXT      | 可选公开网址，只允许 http/https             |
 | `email_encrypted` | TEXT NULL | AES-GCM 密文，不公开                        |
 | `image_key`       | TEXT      | PNG 原图 key                                |
-| `thumbnail_key`   | TEXT      | WebP key                                    |
+| `thumbnail_key`   | TEXT      | 缩略图 key（WebP，兼容 PNG 回落）           |
 | `share_key`       | TEXT      | 旧版分享卡片 key，新作品为空                |
 | `recording_key`   | TEXT      | 事件 JSON key                               |
 | `snapshot_key`    | TEXT NULL | 旧版回放快照 key 列表                       |
@@ -53,6 +53,8 @@
 - `page_width`（默认 `700`，页面最大宽度，像素）
 - `accent_color`（默认 `#557694`，主色）
 - `border_color`（默认 `#546474`，边线色）
+- `embed_allowed_origins`（嵌入域名白名单；为空时回退环境变量 `EMBED_ALLOWED_ORIGINS`）
+- `embed_theme`（默认 `light`；嵌入页和嵌入态作品详情的透明底配色：`light` / `dark`）
 - `home_eyebrow`（首页顶部标签；未设置时使用内置多语言文案）
 - `home_title`（首页主标题；未设置时使用内置多语言文案）
 - `home_lead`（首页页面介绍；未设置时使用内置多语言文案）

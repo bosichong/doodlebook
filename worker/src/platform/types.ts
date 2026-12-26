@@ -61,6 +61,7 @@ export interface SettingsRow {
   embed_allowed_origins: string | null;
   accent_color: string;
   border_color: string;
+  embed_theme: string | null;
   home_eyebrow: string;
   home_title: string;
   home_lead: string;

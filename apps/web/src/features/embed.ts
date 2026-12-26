@@ -1,5 +1,7 @@
 import { mountEmbedBuilder } from "./embed-builder";
+import { normalizeEmbedTheme, systemHostTheme } from "./embed-theme";
 import { mountGallery } from "./gallery";
+import { getSiteConfig } from "./site-config";
 import { mountWorkbench } from "./workbench";
 
 const normalizeOrigin = (value: string | null): string | null => {
@@ -25,7 +27,7 @@ const sendHeight = (hostOrigin: string | null): void => {
   );
 };
 
-export const mountEmbed = (): void => {
+export const mountEmbed = async (): Promise<void> => {
   const params = new URLSearchParams(location.search);
   const requestedMode = params.get("mode");
   const mode =
@@ -43,6 +45,22 @@ export const mountEmbed = (): void => {
   );
 
   document.documentElement.dataset.embedMode = mode;
+
+  if (mode !== "builder") {
+    // 嵌入页透明底，只切文字/边线深浅：后台「嵌入颜色适配」说了算（默认亮色）；
+    // 设置读不到时退回访问者系统的深浅。
+    document.documentElement.dataset.embedHostTheme = systemHostTheme();
+    try {
+      const configured = normalizeEmbedTheme(
+        (await getSiteConfig()).embedTheme,
+      );
+      if (configured) {
+        document.documentElement.dataset.embedHostTheme = configured;
+      }
+    } catch {
+      // 设置读取失败：保留系统深浅兜底。
+    }
+  }
 
   if (builderSection) {
     builderSection.hidden = mode !== "builder";

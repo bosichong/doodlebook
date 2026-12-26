@@ -58,6 +58,14 @@ export class CanvasPointerController {
     this.canvas.addEventListener("pointercancel", this.handlePointerEnd);
     this.canvas.addEventListener("lostpointercapture", this.handleLostCapture);
     this.canvas.addEventListener("contextmenu", this.handleContextMenu);
+    // iOS Safari 对 touch-action: none 不可靠，长按/拖动会被系统手势抢走并弹菜单，
+    // 必须在原生 touch 事件上 preventDefault（pointer 事件前就拦住），所以监听要 passive: false。
+    this.canvas.addEventListener("touchstart", this.handleTouchStart, {
+      passive: false,
+    });
+    this.canvas.addEventListener("touchmove", this.handleTouchMove, {
+      passive: false,
+    });
   }
 
   private pointFor = (event: PointerEvent): StrokeInputPoint =>
@@ -172,6 +180,14 @@ export class CanvasPointerController {
     event.preventDefault();
   };
 
+  private handleTouchStart = (event: TouchEvent): void => {
+    event.preventDefault();
+  };
+
+  private handleTouchMove = (event: TouchEvent): void => {
+    event.preventDefault();
+  };
+
   destroy(): void {
     this.canvas.removeEventListener("pointerdown", this.handlePointerDown);
     this.canvas.removeEventListener("pointermove", this.handlePointerMove);
@@ -182,5 +198,7 @@ export class CanvasPointerController {
       this.handleLostCapture,
     );
     this.canvas.removeEventListener("contextmenu", this.handleContextMenu);
+    this.canvas.removeEventListener("touchstart", this.handleTouchStart);
+    this.canvas.removeEventListener("touchmove", this.handleTouchMove);
   }
 }

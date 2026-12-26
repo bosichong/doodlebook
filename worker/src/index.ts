@@ -1,5 +1,9 @@
 import { failure } from "./http/response.ts";
-import { applySecurityHeaders, isTrustedAdminOrigin } from "./http/security.ts";
+import {
+  allowsEmbedFraming,
+  applySecurityHeaders,
+  isTrustedAdminOrigin,
+} from "./http/security.ts";
 import { handleAdminAuth } from "./routes/admin-auth.ts";
 import { handleAdminApi } from "./routes/admin.ts";
 import { handleMedia } from "./routes/media.ts";
@@ -9,8 +13,7 @@ import { authenticateAdmin } from "./security/access.ts";
 import { getSettings } from "./services/settings.ts";
 import type { Env } from "./types.ts";
 
-const isEmbedPagePath = (path: string): boolean =>
-  path === "/embed" || path === "/embed/" || path.startsWith("/embed/");
+const isEmbedPagePath = (path: string): boolean => allowsEmbedFraming(path);
 
 // Standalone app pages hidden when `standaloneSiteEnabled` is off (the default):
 // the drawing board is then served only through the embed views; /docs, /about and

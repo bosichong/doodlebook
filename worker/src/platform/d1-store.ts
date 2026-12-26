@@ -102,6 +102,7 @@ export const settingsUpsertSql = `INSERT INTO system_settings (
       embed_allowed_origins,
       accent_color,
       border_color,
+      embed_theme,
       home_eyebrow,
       home_title,
       home_lead,
@@ -112,7 +113,7 @@ export const settingsUpsertSql = `INSERT INTO system_settings (
       gallery_title,
       gallery_description,
       updated_at
-    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       submission_enabled = excluded.submission_enabled,
       turnstile_enabled = excluded.turnstile_enabled,
@@ -130,6 +131,7 @@ export const settingsUpsertSql = `INSERT INTO system_settings (
       embed_allowed_origins = excluded.embed_allowed_origins,
       accent_color = excluded.accent_color,
       border_color = excluded.border_color,
+      embed_theme = excluded.embed_theme,
       home_eyebrow = excluded.home_eyebrow,
       home_title = excluded.home_title,
       home_lead = excluded.home_lead,
@@ -161,6 +163,7 @@ const settingsValues = (
   next.embedAllowedOrigins,
   next.accentColor,
   next.borderColor,
+  next.embedTheme,
   next.homeEyebrow,
   next.homeTitle,
   next.homeLead,
@@ -454,6 +457,7 @@ export const createD1DataStore = (db: D1Database): DataStore => ({
       embed_allowed_origins,
       accent_color,
       border_color,
+      embed_theme,
       home_eyebrow,
       home_title,
       home_lead,

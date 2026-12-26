@@ -105,6 +105,21 @@ describe("Worker API integration", () => {
     expect(Array.from(bytes.slice(0, 4))).toEqual([137, 80, 78, 71]);
   });
 
+  it("allows embedded hosts to frame work detail pages", async () => {
+    const { env } = createTestWorkerContext();
+    const { work } = await parseSuccess<{ work: PublicWork }>(
+      await worker.fetch(createWorkRequest(), env),
+    );
+    const page = await worker.fetch(
+      new Request(`https://draw.example/works/${work.id}`),
+      env,
+    );
+    expect(page.status).toBe(200);
+    expect(page.headers.get("content-security-policy")).toContain(
+      "frame-ancestors https://draw.example https://blog.example",
+    );
+  });
+
   it("reports dependency failures from the health endpoint", async () => {
     const healthyContext = createTestWorkerContext();
     const healthy = await worker.fetch(
@@ -876,6 +891,44 @@ describe("Worker API integration", () => {
       env,
     );
     expect(empty.status).toBe(400);
+  });
+
+  it("stores the embed colour theme and exposes it in public config", async () => {
+    const { env } = createTestWorkerContext();
+    const adminHeaders = { "x-dev-admin-email": "admin@example.com" };
+
+    const initialConfig = await parseSuccess<PublicConfig>(
+      await worker.fetch(new Request("https://draw.example/api/config"), env),
+    );
+    expect(initialConfig.embedTheme).toBe("light");
+
+    const patchResponse = await worker.fetch(
+      new Request("https://draw.example/api/admin/settings", {
+        method: "PATCH",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify({ embedTheme: "dark" }),
+      }),
+      env,
+    );
+    expect(patchResponse.status).toBe(200);
+    expect(await parseSuccess<SystemSettings>(patchResponse)).toMatchObject({
+      embedTheme: "dark",
+    });
+
+    const publicConfig = await parseSuccess<PublicConfig>(
+      await worker.fetch(new Request("https://draw.example/api/config"), env),
+    );
+    expect(publicConfig.embedTheme).toBe("dark");
+
+    const invalid = await worker.fetch(
+      new Request("https://draw.example/api/admin/settings", {
+        method: "PATCH",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify({ embedTheme: "auto" }),
+      }),
+      env,
+    );
+    expect(invalid.status).toBe(400);
   });
 
   it("updates the page width and exposes it in public config", async () => {

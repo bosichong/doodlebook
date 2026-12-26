@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS system_settings (
   embed_allowed_origins TEXT,
   accent_color TEXT NOT NULL DEFAULT '#557694',
   border_color TEXT NOT NULL DEFAULT '#546474',
+  embed_theme TEXT NOT NULL DEFAULT 'light',
   home_eyebrow TEXT NOT NULL DEFAULT '',
   home_title TEXT NOT NULL DEFAULT '',
   home_lead TEXT NOT NULL DEFAULT '',

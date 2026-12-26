@@ -50,9 +50,22 @@ const applyConfiguredCopy = (config: PublicConfig): void => {
   }
 };
 
+let siteConfigPromise: Promise<PublicConfig> | null = null;
+
+/** 同一页面内多处需要公开配置（如嵌入页和外观设置）时复用同一次请求。 */
+export const getSiteConfig = (): Promise<PublicConfig> => {
+  if (!siteConfigPromise) {
+    siteConfigPromise = fetchPublicConfig().catch((error: unknown) => {
+      siteConfigPromise = null;
+      throw error;
+    });
+  }
+  return siteConfigPromise;
+};
+
 export const applySiteConfig = async (): Promise<void> => {
   try {
-    const config = await fetchPublicConfig();
+    const config = await getSiteConfig();
     applyThemeColors(config.accentColor, config.borderColor);
     applyPageWidth(config.pageWidth);
     applyConfiguredCopy(config);

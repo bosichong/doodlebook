@@ -258,6 +258,13 @@ const parseSettingsUpdate = (
     next.embedAllowedOrigins = normalized;
   }
 
+  if ("embedTheme" in input) {
+    if (input.embedTheme !== "light" && input.embedTheme !== "dark") {
+      return "embedTheme must be light or dark.";
+    }
+    next.embedTheme = input.embedTheme;
+  }
+
   const galleryCopyFields: Array<{
     key:
       | "galleryEyebrow"

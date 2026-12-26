@@ -73,8 +73,8 @@
 
 - 公共 API CORS 仅允许当前 origin 与显式配置来源。
 - 管理 API 只允许同源 CORS。
-- 嵌入来源白名单可在管理后台“系统设置”中维护并写入 D1；Worker 每次返回 `/embed`
-  时读取该设置生成 CSP `frame-ancestors`。`*` 允许任意网站，留空仅允许本站。
+- 嵌入来源白名单可在管理后台“系统设置”中维护并写入数据库；Worker 每次返回 `/embed`
+  或 `/works/:id` 时读取该设置生成 CSP `frame-ancestors`。`*` 允许任意网站，留空仅允许本站。
 - `EMBED_ALLOWED_ORIGINS` 是数据库尚未保存该项时的环境变量回退值。
 - 管理页面 `frame-ancestors 'none'`。
 - 只有 `/embed.js` 使用 `Cross-Origin-Resource-Policy: cross-origin`，其余静态资源

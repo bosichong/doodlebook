@@ -465,6 +465,15 @@ const validateSettings = (
   }
   str("accentColor", 7, false);
   str("borderColor", 7, false);
+  if ("embedTheme" in value) {
+    if (value.embedTheme !== "light" && value.embedTheme !== "dark") {
+      throw new BackupValidationError(
+        "INVALID_BACKUP",
+        "settings.embedTheme must be light or dark.",
+      );
+    }
+    next.embedTheme = value.embedTheme;
+  }
   str("homeEyebrow", 60);
   str("homeTitle", 60);
   str("homeLead", 200);

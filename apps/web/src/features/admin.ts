@@ -414,6 +414,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     setValue("pageWidth", settings.pageWidth);
     setValue("defaultLocale", settings.defaultLocale);
     setValue("embedAllowedOrigins", settings.embedAllowedOrigins);
+    setValue("embedTheme", settings.embedTheme);
     setValue("accentColor", settings.accentColor);
     setValue("borderColor", settings.borderColor);
     setValue("homeEyebrow", settings.homeEyebrow || t("home.eyebrow"));
@@ -678,6 +679,9 @@ export const mountAdmin = (root: HTMLElement | null): void => {
           data.get("defaultLocale") ?? "auto",
         ) as SystemSettings["defaultLocale"],
         embedAllowedOrigins: String(data.get("embedAllowedOrigins") ?? ""),
+        embedTheme: String(
+          data.get("embedTheme") ?? "light",
+        ) as SystemSettings["embedTheme"],
         accentColor: String(data.get("accentColor") ?? ""),
         borderColor: String(data.get("borderColor") ?? ""),
         homeEyebrow: String(data.get("homeEyebrow") ?? ""),

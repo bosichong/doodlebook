@@ -4,6 +4,16 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 
 <BaseLayout title="Work">
   <div id="work-detail" class="work-detail" data-work-detail>
+    <p class="detail-embed-back" data-embed-back hidden>
+      <button
+        class="text-button"
+        type="button"
+        data-embed-back-button
+        data-i18n="detail.backToGallery"
+      >
+        ← 返回留言墙
+      </button>
+    </p>
     <p class="detail-loading" data-work-loading data-i18n="detail.loading">
       正在加载作品…
     </p>

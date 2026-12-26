@@ -371,6 +371,29 @@ const pageCopyGroups: Array<{
                   允许任意网站，留空仅允许本站嵌入。
                 </small>
               </label>
+              <label class="field">
+                <span data-i18n="admin.settings.embedTheme">嵌入颜色适配</span>
+                <select name="embedTheme">
+                  <option
+                    value="light"
+                    data-i18n="admin.settings.embedThemeLight"
+                  >
+                    亮色（浅色页面）
+                  </option>
+                  <option
+                    value="dark"
+                    data-i18n="admin.settings.embedThemeDark"
+                  >
+                    暗色（深色页面）
+                  </option>
+                </select>
+                <small
+                  class="field-help"
+                  data-i18n="admin.settings.embedThemeHelp"
+                >
+                  嵌入页背景透明，只切文字和边线的深浅：放到浅色页面选亮色，放到深色页面选暗色。
+                </small>
+              </label>
             </div>
           </div>
           <div class="settings-copy">

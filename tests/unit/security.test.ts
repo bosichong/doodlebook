@@ -92,6 +92,21 @@ describe("Worker security primitives", () => {
     expect(response.headers.get("content-security-policy")).toContain(
       "frame-ancestors https://draw.example https://app.example https://*.docs.example",
     );
+
+    // 嵌入页里点进作品详情 /works/:id 也要允许被宿主 iframe 承载，否则会报 refused to connect。
+    const workResponse = applySecurityHeaders(
+      new Response("<!doctype html>", {
+        headers: { "content-type": "text/html; charset=utf-8" },
+      }),
+      env,
+      new Request("https://draw.example/works/abc"),
+      {
+        embedAllowedOrigins: "https://app.example,https://*.docs.example",
+      },
+    );
+    expect(workResponse.headers.get("content-security-policy")).toContain(
+      "frame-ancestors https://draw.example https://app.example https://*.docs.example",
+    );
   });
 
   it("adds HSTS on HTTPS responses and checks admin request origins", () => {

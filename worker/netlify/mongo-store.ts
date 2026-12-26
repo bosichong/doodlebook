@@ -88,6 +88,7 @@ const settingsToDoc = (
   embed_allowed_origins: settings.embedAllowedOrigins,
   accent_color: settings.accentColor,
   border_color: settings.borderColor,
+  embed_theme: settings.embedTheme,
   home_eyebrow: settings.homeEyebrow,
   home_title: settings.homeTitle,
   home_lead: settings.homeLead,

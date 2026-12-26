@@ -59,6 +59,15 @@ export const getAllowedEmbedOrigins = (
   return Array.from(new Set([requestOrigin, ...configured]));
 };
 
+// 可能出现在宿主 iframe 里的页面：嵌入页 /embed 和作品详情页 /works/*。
+export const allowsEmbedFraming = (path: string): boolean =>
+  path === "/embed" ||
+  path === "/embed/" ||
+  path.startsWith("/embed/") ||
+  path === "/works" ||
+  path === "/works/" ||
+  path.startsWith("/works/");
+
 export const getPublicApiOrigin = (
   env: Env,
   request: Request,
@@ -148,7 +157,7 @@ const cspForPath = (
     return null;
   }
 
-  const frameAncestors = path.startsWith("/embed")
+  const frameAncestors = allowsEmbedFraming(path)
     ? getAllowedEmbedOrigins(env, request, embedAllowedOrigins).join(" ")
     : path.startsWith("/admin")
       ? "'none'"

@@ -149,7 +149,7 @@ worker/src/
 - 公共 API、管理 API、媒体和页面分别设置 CORS / CSP。
 - 管理 API 在 Worker 内验证管理员会话，而不是只保护前端路由；可选兼容 Cloudflare Access JWT。
 - JWKS 在 Worker isolate 中缓存 5 分钟。
-- `/embed` 的 `frame-ancestors` 只包含当前 origin 与 `EMBED_ALLOWED_ORIGINS`。
+- `/embed` 与 `/works/:id` 的 `frame-ancestors` 只包含当前 origin 与 `EMBED_ALLOWED_ORIGINS`。
 - Turnstile token 由 Worker 调用 Siteverify。
 - 邮箱使用 AES-GCM 与 Worker Secret 加密。
 - 冷却 Cookie 使用 HMAC-SHA256 绑定访客摘要，不公开 IP。
