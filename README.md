@@ -171,7 +171,7 @@ cd doodlebook
 
 1. 在 [cloud.mongodb.com](https://cloud.mongodb.com) 注册，创建一个免费的 M0 集群；添加数据库用户（对 `doodlebook` 库有读写权限）；Network Access 先放开 `0.0.0.0/0`（Netlify 函数出口 IP 不固定）。复制连接串。
 
-2. 在 Netlify 控制台 Add new site → Import an existing project → GitHub → 选 Doodlebook 仓库。构建命令 `pnpm build`、发布目录 `apps/web/dist`、函数目录和 `included_files` 都由 `netlify.toml` 决定，Netlify 会自动安装 pnpm。
+2. 在 Netlify 控制台 Add new site → Import an existing project → GitHub → 选 Doodlebook 仓库。构建命令（含函数预打包，踩坑说明见 [部署文档](./docs/DEPLOYMENT.md)）、发布目录 `apps/web/dist`、函数目录 `.netlify-functions` 和 `included_files` 都由 `netlify.toml` 决定，Netlify 会自动安装 pnpm。
 
 3. 站点设置 → Environment variables 里配置：
 
@@ -185,7 +185,7 @@ cd doodlebook
 
    可选：`MONGO_DB`（默认 `doodlebook`）、`MONGO_GRIDFS_BUCKET`（默认 `doodlebook`）、`TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`、`EMBED_ALLOWED_ORIGINS`、`PUBLIC_API_ALLOWED_ORIGINS`、`STATS_UTC_OFFSET_MINUTES`、`PUBLIC_SUBMISSION_RATE_LIMIT`、`PUBLIC_LIKE_RATE_LIMIT`。
 
-4. 保存后重新部署一次；访问 `https://你的域名/api/health` 确认 `database`、`storage`、`configuration` 都是 `ok`，再到 `/admin/login` 登录。
+4. 保存后重新部署一次；访问 `https://你的域名/api/health` 确认 `database`、`storage`、`configuration` 都是 `ok`，再到 `/admin/login` 登录。默认「独立站点页面」关闭——`/` 和 `/gallery` 会返回 404，登录后台在「设置 → 独立站点页面」打开即可访问；嵌入用 `/embed?mode=canvas|gallery|full`。
 
 5. 更新：`git push` 即可，Netlify 自动重建并部署，Atlas 和 GridFS 里的数据不动。
 
