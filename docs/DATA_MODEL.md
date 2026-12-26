@@ -40,6 +40,7 @@
 - `submission_enabled`
 - `turnstile_enabled`
 - `standalone_site_enabled`（默认 `0`；关闭时首页与作品广场返回 404，只保留嵌入视图、文档、关于、隐私、后台、API 与媒体）
+- `default_locale`（默认 `auto`，可选 `auto` / `zh-CN` / `zh-TW` / `en`；访客没手动选过语言时的默认界面语言，`auto` 跟随浏览器）
 - `submission_cooldown_ms`
 - `max_recording_bytes`
 - `max_image_bytes`

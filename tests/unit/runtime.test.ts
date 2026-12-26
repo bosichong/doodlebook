@@ -134,6 +134,7 @@ describe("self-hosted runtime", () => {
       "0004_admin_session_credentials.sql",
       "0005_request_rate_limits.sql",
       "0006_standalone_site_setting.sql",
+      "0007_default_locale_setting.sql",
     ]);
     await data.database
       .prepare(

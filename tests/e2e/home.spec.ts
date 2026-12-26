@@ -348,12 +348,24 @@ test("serves the in-project help documentation", async ({ page }) => {
   await page.goto("/docs");
   await expect(
     page.getByRole("heading", {
-      name: "安装、集成与使用",
+      name: "使用帮助",
       level: 1,
     }),
   ).toBeVisible();
   await expect(page.locator(".site-header a[href='/docs']")).toBeVisible();
-  await expect(page.locator(".docs-section")).toHaveCount(5);
+  await expect(page.locator(".docs-section")).toHaveCount(2);
+  await expect(
+    page.locator(".docs-hero-actions a[href='/docs/admin']"),
+  ).toBeVisible();
+
+  await page.goto("/docs/admin");
+  await expect(
+    page.getByRole("heading", {
+      name: "管理员文档",
+      level: 1,
+    }),
+  ).toBeVisible();
+  await expect(page.locator(".docs-section")).toHaveCount(4);
   await expect(page.locator("[data-docs-embed-code]")).toContainText(
     `${new URL("/embed.js", page.url()).href}`,
   );

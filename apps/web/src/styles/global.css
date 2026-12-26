@@ -1799,6 +1799,11 @@ kbd {
   margin-top: 1rem;
 }
 
+.admin-app .button,
+.admin-app .small-button {
+  border-radius: var(--radius-small);
+}
+
 .admin-login-form {
   display: grid;
   gap: 1rem;
@@ -1848,7 +1853,7 @@ kbd {
 .admin-tabs a {
   padding: 0.55rem 0.9rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: transparent;
   color: var(--muted);
   font-size: 0.82rem;
@@ -2086,6 +2091,19 @@ kbd {
   margin: 0;
   color: var(--muted);
   font-size: 0.82rem;
+}
+
+.admin-backup-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+}
+
+.admin-backup-import input[type="file"] {
+  max-width: 100%;
+  font-size: 0.78rem;
 }
 
 .admin-logs-list {
@@ -2530,6 +2548,70 @@ kbd {
 
   .admin-work-actions {
     justify-content: flex-start;
+  }
+
+  .admin-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .admin-tabs button,
+  .admin-tabs a {
+    justify-content: center;
+    padding: 0.55rem 0.35rem;
+    font-size: 0.78rem;
+    text-align: center;
+  }
+
+  .admin-filters {
+    gap: 0.6rem;
+  }
+
+  .admin-filters .field,
+  .admin-search-field {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .admin-filters .button {
+    flex: 1 1 140px;
+  }
+
+  .admin-app .load-more-row .button {
+    width: 100%;
+  }
+
+  .admin-work-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    width: 100%;
+  }
+
+  .admin-work-actions .small-button {
+    width: 100%;
+  }
+
+  .admin-work-actions a {
+    justify-content: center;
+    min-height: 32px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-small);
+    background: var(--field);
+  }
+
+  .admin-cleanup-row .button,
+  .admin-cleanup-row a.button {
+    width: 100%;
+  }
+
+  .admin-backup-import {
+    width: 100%;
+  }
+
+  .admin-backup-import .button {
+    flex: 1 1 100%;
   }
 
   .site-footer {

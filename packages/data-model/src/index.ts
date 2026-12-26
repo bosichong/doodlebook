@@ -7,6 +7,14 @@ export const CANVAS_HEIGHT = 480;
 export type DrawingTool = "pen" | "eraser";
 export type WorkStatus = "published" | "hidden" | "deleted";
 export type PlaybackSpeed = 0.5 | 1 | 2 | 4;
+export type SiteLocale = "en" | "zh-CN" | "zh-TW";
+export type DefaultLocale = SiteLocale | "auto";
+export const DEFAULT_LOCALES: readonly DefaultLocale[] = [
+  "auto",
+  "zh-CN",
+  "zh-TW",
+  "en",
+];
 
 export interface RecordedPoint {
   x: number;
@@ -159,6 +167,7 @@ export interface AdminWorkListPayload {
 export interface PublicConfig {
   pageTitle: string;
   pageWidth: number;
+  defaultLocale: DefaultLocale;
   submissionEnabled: boolean;
   turnstileEnabled: boolean;
   turnstileSiteKey: string;
@@ -185,6 +194,7 @@ export interface SystemSettings {
   submissionEnabled: boolean;
   turnstileEnabled: boolean;
   standaloneSiteEnabled: boolean;
+  defaultLocale: DefaultLocale;
   submissionCooldownMs: number;
   maxRecordingBytes: number;
   maxImageBytes: number;

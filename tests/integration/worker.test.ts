@@ -659,6 +659,48 @@ describe("Worker API integration", () => {
     expect(publicConfig).toMatchObject(expectedCopy);
   });
 
+  it("updates the default locale setting and exposes it publicly", async () => {
+    const { env } = createTestWorkerContext();
+    const initialConfig = await parseSuccess<PublicConfig>(
+      await worker.fetch(new Request("https://draw.example/api/config"), env),
+    );
+    expect(initialConfig.defaultLocale).toBe("auto");
+
+    const patchResponse = await worker.fetch(
+      new Request("https://draw.example/api/admin/settings", {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          "x-dev-admin-email": "admin@example.com",
+        },
+        body: JSON.stringify({ defaultLocale: "en" }),
+      }),
+      env,
+    );
+    expect(patchResponse.status).toBe(200);
+    expect(await parseSuccess<SystemSettings>(patchResponse)).toMatchObject({
+      defaultLocale: "en",
+    });
+
+    const publicConfig = await parseSuccess<PublicConfig>(
+      await worker.fetch(new Request("https://draw.example/api/config"), env),
+    );
+    expect(publicConfig.defaultLocale).toBe("en");
+
+    const invalidResponse = await worker.fetch(
+      new Request("https://draw.example/api/admin/settings", {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          "x-dev-admin-email": "admin@example.com",
+        },
+        body: JSON.stringify({ defaultLocale: "fr" }),
+      }),
+      env,
+    );
+    expect(invalidResponse.status).toBe(400);
+  });
+
   it("updates configurable home copy and exposes it publicly", async () => {
     const { env } = createTestWorkerContext();
     const expectedCopy = {

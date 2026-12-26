@@ -1,8 +1,10 @@
 import {
   validateRecording,
+  DEFAULT_LOCALES,
   type BackupFile,
   type BackupImportResult,
   type BackupWork,
+  type DefaultLocale,
   type Recording,
   type SystemSettings,
   type WorkStatus,
@@ -448,6 +450,18 @@ const validateSettings = (
   bool("submissionEnabled");
   bool("turnstileEnabled");
   bool("standaloneSiteEnabled");
+  if ("defaultLocale" in value) {
+    if (
+      typeof value.defaultLocale !== "string" ||
+      !DEFAULT_LOCALES.includes(value.defaultLocale as DefaultLocale)
+    ) {
+      throw new BackupValidationError(
+        "INVALID_BACKUP",
+        "settings.defaultLocale is invalid.",
+      );
+    }
+    next.defaultLocale = value.defaultLocale as DefaultLocale;
+  }
   num("submissionCooldownMs", 0, 3_600_000);
   num("maxRecordingBytes", 10_000, 4 * 1024 * 1024);
   num("maxImageBytes", 100_000, 5 * 1024 * 1024);

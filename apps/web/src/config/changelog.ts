@@ -9,6 +9,33 @@ export interface ChangelogEntry {
 // 新版本加在最上面；版本号与根目录 package.json 保持一致。
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.3.0",
+    date: "2026-12-26",
+    changes: {
+      "zh-CN": [
+        "新增「默认语言」设置（后台 → 系统设置）：可设为跟随浏览器，或固定为简体中文 / 繁體中文 / English；访客自己选过的语言始终优先",
+        "帮助文档拆分为两份：前台 /docs 只讲访客使用，后台 /docs/admin 讲安装部署、嵌入与后台维护，两页可互相切换；后台标签栏新增「帮助」入口",
+        "操作日志的时间筛选改为「时间范围」下拉（全部 / 最近 24 小时 / 3 天 / 7 天 / 30 天），不再手填日期时间，手机上更好操作",
+        "后台按钮统一改为小圆角，重新排版手机端标签栏、筛选栏和作品操作按钮",
+        "新增数据库迁移 0007（system_settings.default_locale，默认 auto）",
+      ],
+      en: [
+        'New "Default language" setting (Admin → Settings): follow the browser, or force Simplified Chinese / Traditional Chinese / English; a visitor\'s own language choice always wins',
+        "Help docs split into two pages: /docs covers visitor usage, /docs/admin covers install, deployment, embedding and admin maintenance; the admin tab bar gets a Help entry",
+        "Audit log time filter is now a single range dropdown (all time / last 24 hours / 3 days / 7 days / 30 days) instead of manual date-time inputs",
+        "Admin buttons now use small corner radii, with a reworked mobile layout for tabs, filters and work actions",
+        "New database migration 0007 (system_settings.default_locale, defaults to auto)",
+      ],
+      "zh-TW": [
+        "新增「預設語言」設定（後台 → 系統設定）：可設為跟隨瀏覽器，或固定為簡體中文 / 繁體中文 / English；訪客自己選過的語言始終優先",
+        "說明文件拆分為兩份：前台 /docs 只講訪客使用，後台 /docs/admin 講安裝部署、嵌入與後台維護，兩頁可互相切換；後台標籤列新增「說明」入口",
+        "操作日誌的時間篩選改為「時間範圍」下拉（全部 / 最近 24 小時 / 3 天 / 7 天 / 30 天），不再手填日期時間，手機上更好操作",
+        "後台按鈕統一改為小圓角，重新排版行動端標籤列、篩選列和作品操作按鈕",
+        "新增資料庫遷移 0007（system_settings.default_locale，預設 auto）",
+      ],
+    },
+  },
+  {
     version: "0.2.0",
     date: "2026-12-26",
     changes: {

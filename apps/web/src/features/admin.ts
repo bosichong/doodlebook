@@ -125,8 +125,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     '[name="operation"]',
   );
   const logQuery = required<HTMLInputElement>(logFilters, '[name="q"]');
-  const logFrom = required<HTMLInputElement>(logFilters, '[name="from"]');
-  const logTo = required<HTMLInputElement>(logFilters, '[name="to"]');
+  const logRange = required<HTMLSelectElement>(logFilters, '[name="range"]');
   const logsMessage = required<HTMLElement>(root, "[data-admin-logs-message]");
   const logsExport = required<HTMLButtonElement>(
     root,
@@ -408,6 +407,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     setValue("canvasHeight", settings.canvasHeight);
     setValue("pageTitle", settings.pageTitle);
     setValue("pageWidth", settings.pageWidth);
+    setValue("defaultLocale", settings.defaultLocale);
     setValue("embedAllowedOrigins", settings.embedAllowedOrigins);
     setValue("accentColor", settings.accentColor);
     setValue("borderColor", settings.borderColor);
@@ -517,15 +517,20 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     return row;
   };
 
+  const logRangeMs: Record<string, number> = {
+    "24h": 24 * 60 * 60 * 1000,
+    "3d": 3 * 24 * 60 * 60 * 1000,
+    "7d": 7 * 24 * 60 * 60 * 1000,
+    "30d": 30 * 24 * 60 * 60 * 1000,
+  };
+
   const readLogFilter = (): AdminLogFilter => {
-    const fromValue = logFrom.value ? new Date(logFrom.value).getTime() : null;
-    const toValue = logTo.value ? new Date(logTo.value).getTime() : null;
+    const rangeMs = logRangeMs[logRange.value];
     return {
       operation: logOperation.value || "all",
       query: logQuery.value.trim() || undefined,
-      from: fromValue !== null && Number.isFinite(fromValue) ? fromValue : null,
-      to:
-        toValue !== null && Number.isFinite(toValue) ? toValue + 59_999 : null,
+      from: rangeMs ? Date.now() - rangeMs : null,
+      to: null,
     };
   };
 
@@ -663,6 +668,9 @@ export const mountAdmin = (root: HTMLElement | null): void => {
         canvasHeight: Number(data.get("canvasHeight")),
         pageTitle: String(data.get("pageTitle") ?? ""),
         pageWidth: Number(data.get("pageWidth")),
+        defaultLocale: String(
+          data.get("defaultLocale") ?? "auto",
+        ) as SystemSettings["defaultLocale"],
         embedAllowedOrigins: String(data.get("embedAllowedOrigins") ?? ""),
         accentColor: String(data.get("accentColor") ?? ""),
         borderColor: String(data.get("borderColor") ?? ""),

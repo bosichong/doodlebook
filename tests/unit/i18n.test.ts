@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  applyDefaultLocale,
   getLocale,
   setLocale,
   t,
@@ -59,5 +60,35 @@ describe("client i18n", () => {
     expect(translateApiError("SUBMISSIONS_DISABLED", "fallback")).toBe(
       "Submissions are temporarily closed.",
     );
+  });
+
+  it("applies the configured default locale only when the visitor has not chosen one", () => {
+    installBrowserStubs("en-US");
+    const withoutChoice = vi.fn(() => []);
+    const freshDocument = {
+      cookie: "",
+      documentElement: { dataset: {} as Record<string, string>, lang: "" },
+      querySelectorAll: withoutChoice,
+      querySelector: () => null,
+    };
+    vi.stubGlobal("document", freshDocument);
+
+    applyDefaultLocale("zh-TW");
+    expect(freshDocument.documentElement.dataset.locale).toBe("zh-TW");
+    expect(getLocale()).toBe("zh-TW");
+
+    const storage = installBrowserStubs("en-US");
+    storage.set("doodlebook.locale", "en");
+    const chosenDocument = {
+      cookie: "",
+      documentElement: { dataset: {} as Record<string, string>, lang: "" },
+      querySelectorAll: withoutChoice,
+      querySelector: () => null,
+    };
+    vi.stubGlobal("document", chosenDocument);
+
+    applyDefaultLocale("zh-CN");
+    expect(chosenDocument.documentElement.dataset.locale).toBeUndefined();
+    expect(getLocale()).toBe("en");
   });
 });

@@ -133,6 +133,7 @@ const getPublicConfig = async (env: Env): Promise<PublicConfig> => {
   return {
     pageTitle: settings.pageTitle,
     pageWidth: settings.pageWidth,
+    defaultLocale: settings.defaultLocale,
     submissionEnabled: settings.submissionEnabled,
     turnstileEnabled: settings.turnstileEnabled,
     turnstileSiteKey: env.TURNSTILE_SITE_KEY ?? "",

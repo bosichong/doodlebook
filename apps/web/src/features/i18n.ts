@@ -180,6 +180,7 @@ const messages = {
     "admin.tab.logs": "Audit logs",
     "admin.tab.embed": "Embed",
     "admin.tab.about": "About",
+    "admin.tab.docs": "Help",
     "admin.tab.backup": "Backup",
     "admin.backup.exportTitle": "Export backup",
     "admin.backup.exportHelp":
@@ -202,8 +203,12 @@ const messages = {
     "admin.filter.logOperation": "Action",
     "admin.filter.logQuery": "Keyword (IP / browser / actor)",
     "admin.filter.logQueryPlaceholder": "e.g. IP, browser or actor",
-    "admin.filter.logFrom": "From",
-    "admin.filter.logTo": "To",
+    "admin.filter.logRange": "Time range",
+    "admin.filter.rangeAll": "All time",
+    "admin.filter.range24h": "Last 24 hours",
+    "admin.filter.range3d": "Last 3 days",
+    "admin.filter.range7d": "Last 7 days",
+    "admin.filter.range30d": "Last 30 days",
     "admin.log.export": "Export CSV",
     "admin.log.exporting": "Exporting…",
     "admin.log.exported": "Exported {count} log entries.",
@@ -263,6 +268,10 @@ const messages = {
     "admin.settings.pageWidth": "Page width (px)",
     "admin.settings.pageWidthHelp":
       "Sets the maximum width of the header, content, and footer. Available range: 320–1920.",
+    "admin.settings.defaultLocale": "Default language",
+    "admin.settings.defaultLocaleAuto": "Follow browser",
+    "admin.settings.defaultLocaleHelp":
+      'Language for visitors who have not picked one themselves. "Follow browser" keeps the browser language; a visitor\'s own choice always wins.',
     "admin.settings.embedAllowedOrigins": "Allowed embed origins",
     "admin.settings.embedAllowedOriginsHelp":
       "Separate origins with commas and include https://. Use * to allow any site, or leave empty to allow only this site to embed.",
@@ -337,6 +346,14 @@ const messages = {
     "docs.heading": "Install, embed, and use",
     "docs.lead":
       "A help guide deployed with the project, covering local setup, embedding in another site, everyday publishing and replay, and admin maintenance.",
+    "docs.navUser": "User guide",
+    "docs.navAdmin": "Admin guide",
+    "docs.userHeading": "Using Doodlebook",
+    "docs.userLead":
+      "Everything visitors need: how to draw, publish, replay, like and share, plus answers to common questions.",
+    "docs.adminDocHeading": "Managing Doodlebook",
+    "docs.adminDocLead":
+      "Install and deployment, website embedding, admin settings, backups, and troubleshooting.",
     "docs.quickInstall": "Quick install",
     "docs.openBuilder": "Open embed builder",
     "docs.tocLabel": "Contents",
@@ -481,7 +498,7 @@ const messages = {
       "Filter by status or keyword, view encrypted email, edit text fields, and hide, republish, restore, or delete works.",
     "docs.adminSettingsHeading": "System settings",
     "docs.adminSettingsBody":
-      "Adjust submissions, cooldown, page sizes, canvas size, page width, allowed embed origins, colours, and site copy. Changes apply to new requests immediately.",
+      "Adjust submissions, cooldown, page sizes, canvas size, page width, default language, allowed embed origins, colours, and site copy. Changes apply to new requests immediately.",
     "docs.adminBackupHeading": "Full backup and restore",
     "docs.adminBackupBody":
       "A backup exports works, messages, settings, likes, original images, thumbnails, drawings, and legacy snapshots in one JSON file. Images are stored as Base64 strings in objects.",
@@ -784,6 +801,7 @@ const messages = {
     "admin.tab.logs": "操作日志",
     "admin.tab.embed": "嵌入",
     "admin.tab.about": "关于",
+    "admin.tab.docs": "帮助",
     "admin.tab.backup": "数据备份",
     "admin.backup.exportTitle": "导出备份",
     "admin.backup.exportHelp":
@@ -806,8 +824,12 @@ const messages = {
     "admin.filter.logOperation": "动作",
     "admin.filter.logQuery": "关键词（IP / 浏览器 / 操作者）",
     "admin.filter.logQueryPlaceholder": "例如 IP、浏览器或操作者",
-    "admin.filter.logFrom": "开始时间",
-    "admin.filter.logTo": "结束时间",
+    "admin.filter.logRange": "时间范围",
+    "admin.filter.rangeAll": "全部时间",
+    "admin.filter.range24h": "最近 24 小时",
+    "admin.filter.range3d": "最近 3 天",
+    "admin.filter.range7d": "最近一周",
+    "admin.filter.range30d": "最近一个月",
     "admin.log.export": "导出 CSV",
     "admin.log.exporting": "正在导出…",
     "admin.log.exported": "已导出 {count} 条日志。",
@@ -864,6 +886,10 @@ const messages = {
     "admin.settings.pageWidth": "页面宽度（像素）",
     "admin.settings.pageWidthHelp":
       "控制页头、正文和页脚的最大宽度，可设置为 320–1920。",
+    "admin.settings.defaultLocale": "默认语言",
+    "admin.settings.defaultLocaleAuto": "跟随浏览器",
+    "admin.settings.defaultLocaleHelp":
+      "访客没有手动切换过语言时的界面语言：「跟随浏览器」按浏览器语言自动选择；访客自己选过语言后始终以访客的选择为准。",
     "admin.settings.embedAllowedOrigins": "允许嵌入的域名",
     "admin.settings.embedAllowedOriginsHelp":
       "多个来源用逗号分隔并包含 https://；* 允许任意网站，留空仅允许本站嵌入。",
@@ -934,6 +960,14 @@ const messages = {
     "docs.heading": "安装、集成与使用",
     "docs.lead":
       "一份随项目一起部署的帮助文档，覆盖本地安装、嵌入已有网站、访客使用和后台日常维护。",
+    "docs.navUser": "用户文档",
+    "docs.navAdmin": "管理员文档",
+    "docs.userHeading": "使用帮助",
+    "docs.userLead":
+      "访客需要知道的一切：怎么画、怎么发布、怎么回放、点赞和分享，以及常见问题。",
+    "docs.adminDocHeading": "管理员文档",
+    "docs.adminDocLead":
+      "安装部署、网站嵌入、后台设置、数据备份和常见问题排查。",
     "docs.quickInstall": "快速安装",
     "docs.openBuilder": "打开嵌入配置",
     "docs.tocLabel": "目录",
@@ -1071,7 +1105,7 @@ const messages = {
       "可按状态或关键词筛选作品，查看加密邮箱，编辑文字内容，并执行隐藏、恢复公开、恢复或删除。",
     "docs.adminSettingsHeading": "系统设置",
     "docs.adminSettingsBody":
-      "可调整投稿开关、冷却时间、每页数量、画布尺寸、页面宽度、允许嵌入的域名、主题颜色和站点文案；保存后立即应用到新请求。",
+      "可调整投稿开关、冷却时间、每页数量、画布尺寸、页面宽度、默认语言、允许嵌入的域名、主题颜色和站点文案；保存后立即应用到新请求。",
     "docs.adminBackupHeading": "完整备份与恢复",
     "docs.adminBackupBody":
       "数据备份会把作品、留言、设置、点赞，以及原图、缩略图、绘画过程和旧快照一起导出一个 JSON 文件。图片以 Base64 写入 objects 字段。",
@@ -1364,6 +1398,7 @@ const messages = {
     "admin.tab.logs": "操作紀錄",
     "admin.tab.embed": "嵌入",
     "admin.tab.about": "關於",
+    "admin.tab.docs": "說明",
     "admin.tab.backup": "資料備份",
     "admin.backup.exportTitle": "匯出備份",
     "admin.backup.exportHelp":
@@ -1386,8 +1421,12 @@ const messages = {
     "admin.filter.logOperation": "動作",
     "admin.filter.logQuery": "關鍵字（IP / 瀏覽器 / 操作者）",
     "admin.filter.logQueryPlaceholder": "例如 IP、瀏覽器或操作者",
-    "admin.filter.logFrom": "開始時間",
-    "admin.filter.logTo": "結束時間",
+    "admin.filter.logRange": "時間範圍",
+    "admin.filter.rangeAll": "全部時間",
+    "admin.filter.range24h": "最近 24 小時",
+    "admin.filter.range3d": "最近 3 天",
+    "admin.filter.range7d": "最近一週",
+    "admin.filter.range30d": "最近一個月",
     "admin.log.export": "匯出 CSV",
     "admin.log.exporting": "正在匯出…",
     "admin.log.exported": "已匯出 {count} 筆日誌。",
@@ -1444,6 +1483,10 @@ const messages = {
     "admin.settings.pageWidth": "頁面寬度（像素）",
     "admin.settings.pageWidthHelp":
       "控制頁首、正文和頁尾的最大寬度，可設定為 320–1920。",
+    "admin.settings.defaultLocale": "預設語言",
+    "admin.settings.defaultLocaleAuto": "跟隨瀏覽器",
+    "admin.settings.defaultLocaleHelp":
+      "訪客沒有手動切換過語言時的介面語言：「跟隨瀏覽器」依瀏覽器語言自動選擇；訪客自己選過語言後始終以訪客的選擇為準。",
     "admin.settings.embedAllowedOrigins": "允許嵌入的網域",
     "admin.settings.embedAllowedOriginsHelp":
       "多個來源以逗號分隔並包含 https://；* 允許任意網站，留空僅允許本站嵌入。",
@@ -1514,6 +1557,14 @@ const messages = {
     "docs.heading": "安裝、整合與使用",
     "docs.lead":
       "一份隨專案一起部署的說明文件，涵蓋本機安裝、嵌入既有網站、訪客使用和後台日常維護。",
+    "docs.navUser": "使用者文件",
+    "docs.navAdmin": "管理員文件",
+    "docs.userHeading": "使用說明",
+    "docs.userLead":
+      "訪客需要知道的一切：怎麼畫、怎麼發佈、怎麼回放、按讚和分享，以及常見問題。",
+    "docs.adminDocHeading": "管理員文件",
+    "docs.adminDocLead":
+      "安裝部署、網站嵌入、後台設定、資料備份與常見問題排解。",
     "docs.quickInstall": "快速安裝",
     "docs.openBuilder": "開啟嵌入設定",
     "docs.tocLabel": "目錄",
@@ -1651,7 +1702,7 @@ const messages = {
       "可依狀態或關鍵字篩選作品，檢視加密電子郵件，編輯文字內容，並執行隱藏、恢復公開、復原或刪除。",
     "docs.adminSettingsHeading": "系統設定",
     "docs.adminSettingsBody":
-      "可調整投稿開關、冷卻時間、每頁數量、畫布尺寸、頁面寬度、允許嵌入的網域、主題顏色和網站文案；儲存後立即套用到新請求。",
+      "可調整投稿開關、冷卻時間、每頁數量、畫布尺寸、頁面寬度、預設語言、允許嵌入的網域、主題顏色和網站文案；儲存後立即套用到新請求。",
     "docs.adminBackupHeading": "完整備份與還原",
     "docs.adminBackupBody":
       "資料備份會將作品、留言、設定、按讚，以及原圖、縮圖、繪畫過程和舊快照一起匯出為一個 JSON 檔案。圖片以 Base64 寫入 objects 欄位。",
@@ -1872,6 +1923,57 @@ export const setLocale = (locale: Locale, reload = true): void => {
       Array.from(beforeReloadTasks, (task) => Promise.resolve().then(task)),
     ).finally(() => location.reload());
   }
+};
+
+const hasStoredLocalePreference = (): boolean => {
+  try {
+    if (
+      typeof localStorage !== "undefined" &&
+      normalizeLocale(localStorage.getItem(LOCALE_STORAGE_KEY))
+    ) {
+      return true;
+    }
+  } catch {
+    // Storage may be unavailable.
+  }
+  if (typeof document !== "undefined" && typeof document.cookie === "string") {
+    for (const part of document.cookie.split(";")) {
+      const [name, ...value] = part.trim().split("=");
+      if (
+        name === "doodlebook_locale" &&
+        normalizeLocale(decodeURIComponent(value.join("=")))
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
+const syncLocaleSelects = (locale: Locale): void => {
+  for (const node of Array.from(
+    document.querySelectorAll("[data-locale-select]"),
+  )) {
+    (node as unknown as HTMLSelectElement).value = locale;
+  }
+};
+
+/** 后台「默认语言」：访客没手动切换过语言时用它，不写入访客的本地偏好。 */
+export const applyDefaultLocale = (value: string | null | undefined): void => {
+  if (typeof document === "undefined") {
+    return;
+  }
+  const locale = normalizeLocale(value);
+  if (!locale || hasStoredLocalePreference()) {
+    return;
+  }
+  if (document.documentElement.dataset.locale === locale) {
+    return;
+  }
+  document.documentElement.dataset.locale = locale;
+  document.documentElement.lang = locale;
+  applyTranslations();
+  syncLocaleSelects(locale);
 };
 
 const interpolate = (
