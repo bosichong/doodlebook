@@ -3,6 +3,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import worker from "./src/index.ts";
 import {
+  MAX_BACKUP_REQUEST_BYTES,
+  MAX_STANDARD_REQUEST_BYTES,
   createLocalRequest,
   createLocalWorkerEnv,
   readRequestBody,
@@ -27,7 +29,31 @@ const responseHeaders = (headers) => {
 
 const server = createServer(async (incomingRequest, outgoingResponse) => {
   try {
-    const body = await readRequestBody(incomingRequest);
+    const requestPath = new URL(incomingRequest.url ?? "/", "http://localhost")
+      .pathname;
+    const body = await readRequestBody(
+      incomingRequest,
+      requestPath === "/api/admin/backup/import"
+        ? MAX_BACKUP_REQUEST_BYTES
+        : MAX_STANDARD_REQUEST_BYTES,
+    );
+    if (typeof body === "string") {
+      outgoingResponse.writeHead(413, {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      });
+      outgoingResponse.end(
+        JSON.stringify({
+          ok: false,
+          error: {
+            code: "PAYLOAD_TOO_LARGE",
+            message: "The request body is too large.",
+          },
+        }),
+      );
+      return;
+    }
     const { request } = createLocalRequest(incomingRequest, body, port);
     const response = await worker.fetch(request, runtime.env);
 
@@ -74,9 +100,16 @@ server.listen(port, host, () => {
   );
 });
 
+let shuttingDown = false;
 const shutdown = () => {
-  runtime.localData.database.close();
-  server.close(() => process.exit(0));
+  if (shuttingDown) {
+    return;
+  }
+  shuttingDown = true;
+  server.close(() => {
+    runtime.localData.database.close();
+    process.exit(0);
+  });
 };
 
 process.on("SIGINT", shutdown);

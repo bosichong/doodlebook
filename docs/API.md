@@ -88,6 +88,7 @@ Worker 执行：
 - 图片/WebP/PNG 文件签名与大小校验
 - Recording 结构、坐标、时间和历史序列校验
 - 冷却 Cookie
+- D1 固定窗口限流：默认每个访客每 10 分钟最多 20 次投稿请求
 - Turnstile Siteverify
 - 邮箱 AES-GCM
 - UUID 与 R2 key 生成
@@ -119,6 +120,10 @@ Worker 执行：
 
 按 `(work_id, IP 哈希)` 唯一计数。首次点赞使 `likeCount + 1`，同一 IP 重复请求返回当前
 总数，不会继续增加。
+
+公开点赞默认每个访客 IP 每 10 分钟最多 120 次请求。可通过
+`PUBLIC_SUBMISSION_RATE_LIMIT` 与 `PUBLIC_LIKE_RATE_LIMIT` 调整，超限返回
+`429 RATE_LIMITED` 和 `Retry-After`。
 
 ```json
 {
@@ -206,12 +211,43 @@ JSON：
 
 若删除失败，保留可重试记录。
 
+### `GET /api/admin/works/:id/email`
+
+按需解密并返回该作品的投稿邮箱：`{ email: string | null }`。没有邮箱或工作已无记录时
+`email` 为 `null`；`EMAIL_ENCRYPTION_KEY` 未配置或密文损坏时返回 `EMAIL_ENCRYPTION_UNCONFIGURED` / `EMAIL_DECRYPT_FAILED`。
+每次读取都会写入一条 `view_email` 审计日志（不含邮箱明文）。响应 `cache-control: no-store`。
+
+### `GET /api/admin/backup/export`
+
+导出完整数据备份（`Content-Disposition: attachment; filename="doodlebook-backup-<UTC时间>.json"`），
+JSON 结构为 `BackupFile`：`format`（`doodlebook-backup`）、`version`（1）、`exportedAt`、
+`settings`（全部系统设置）、`works`（含状态、时间、昵称/留言/网站、邮箱密文、点赞的 `ip_hash` 列表）
+与 `objects`（所有 R2 对象按 key → base64，包含原图、缩略图、分享卡、录屏事件 JSON、快照）。
+写入 `backup_export` 审计日志；媒体对象原始总量超过 32 MB 或最终 JSON 超过
+64 MB 时返回 `413 BACKUP_TOO_LARGE`。公开或隐藏作品缺少原图、缩略图或 recording
+时返回 `409 BACKUP_MISSING_OBJECTS`。
+
+### `POST /api/admin/backup/import`
+
+请求体为 `application/json` 的备份文件内容（上限 64 MB）。导入前会完整校验：
+格式/版本、与投稿一致的昵称/留言/网址规则、对象 key 必须以 `doodlebook/` 开头、
+非删除作品的原图与缩略图结构/尺寸，以及 recording。校验失败返回
+`400 INVALID_BACKUP` / `UNSUPPORTED_BACKUP_VERSION`，不会写入任何数据。备份启用
+Turnstile 但当前环境没有 Site Key/Secret 时返回 `400 TURNSTILE_UNCONFIGURED`。
+校验通过后先写 R2 对象再按 ID upsert 作品与点赞（同 ID 覆盖，其余现有作品保留），并用备份里的
+`settings` 覆盖系统设置；作品、点赞和设置的数据库写入在同一个 D1 batch 中完成。
+返回 `{ works, created, updated, objects, skippedObjects }`，
+写入 `backup_import` 审计日志。邮箱保持密文，恢复后在密钥相同的情况下仍可在后台查看。
+
 ### `GET|PATCH /api/admin/settings`
 
 读取或更新系统设置。启用 Turnstile 时要求站点 key 与 secret 已配置。
 `canvasWidth` 范围为 `320–1600`、`canvasHeight` 范围为 `240–1200`，默认分别为
 `640` / `480`，用于控制新作品的逻辑画布尺寸。
-`pageWidth` 范围为 `320–1920` 像素，默认 `680`，用于页头、正文和页脚的最大宽度。
+`pageWidth` 范围为 `320–1920` 像素，默认 `700`，用于页头、正文和页脚的最大宽度。
+`embedAllowedOrigins` 为逗号分隔的嵌入来源白名单，允许 `http://`、`https://` 和
+`https://*.example.com` 子域通配写法；`*` 允许任意网站嵌入，空字符串仅允许本站嵌入。
+它直接控制 `/embed` 响应的 CSP `frame-ancestors`。
 `accentColor` / `borderColor` 为 6 位十六进制色值（如 `#557694`），用于单一通用主题的主色与边线色。
 首页和作品广场文案字段支持自定义覆盖；后台表单会预填当前生效的默认文案，更新时文案字段不能为空。
 `pageCopy` 使用注册文 key 到字符串的映射；未知 key 和空字符串都会被拒绝。
@@ -234,5 +270,6 @@ JSON：
 
 ## 健康检查
 
-`GET /api/health` 会实际查询 D1 并访问 R2 binding；任一依赖失败时返回
-`503 SERVICE_UNAVAILABLE`。成功响应包含 `checks.database` 与 `checks.storage`。
+`GET /api/health` 会实际查询 D1、访问 R2 binding，并在生产环境检查 HTTPS 公网地址、
+管理员密码、邮箱密钥及已启用 Turnstile 的密钥。任一依赖或配置不可用时返回
+`503 SERVICE_UNAVAILABLE`，错误详情的 `checks` 不包含任何 Secret 值。

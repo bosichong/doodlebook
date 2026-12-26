@@ -16,6 +16,7 @@ import {
   applySecurityHeaders,
   getAllowedEmbedOrigins,
   isTrustedAdminOrigin,
+  normalizeEmbedAllowedOrigins,
 } from "../../worker/src/http/security";
 import { verifyTurnstile } from "../../worker/src/security/turnstile";
 import { getStartOfDayTimestamp } from "../../worker/src/services/works";
@@ -50,6 +51,41 @@ describe("Worker security primitives", () => {
     expect(getAllowedEmbedOrigins(env, request)).toEqual(["*"]);
     expect(response.headers.get("cross-origin-resource-policy")).toBe(
       "cross-origin",
+    );
+  });
+
+  it("normalizes and validates embed origin allowlists", () => {
+    expect(normalizeEmbedAllowedOrigins("")).toBe("");
+    expect(normalizeEmbedAllowedOrigins("*")).toBe("*");
+    expect(
+      normalizeEmbedAllowedOrigins(
+        "https://app.example/path, https://app.example, https://*.docs.example",
+      ),
+    ).toBe("https://app.example,https://*.docs.example");
+    expect(normalizeEmbedAllowedOrigins("ftp://app.example")).toBeNull();
+    expect(
+      normalizeEmbedAllowedOrigins("https://user:pass@app.example"),
+    ).toBeNull();
+    expect(normalizeEmbedAllowedOrigins("* , https://app.example")).toBeNull();
+  });
+
+  it("uses the configured embed allowlist for frame-ancestors", () => {
+    const { env } = createTestWorkerContext({
+      EMBED_ALLOWED_ORIGINS: "*",
+    });
+    const response = applySecurityHeaders(
+      new Response("<!doctype html>", {
+        headers: { "content-type": "text/html; charset=utf-8" },
+      }),
+      env,
+      new Request("https://draw.example/embed?mode=full"),
+      {
+        embedAllowedOrigins: "https://app.example,https://*.docs.example",
+      },
+    );
+
+    expect(response.headers.get("content-security-policy")).toContain(
+      "frame-ancestors https://draw.example https://app.example https://*.docs.example",
     );
   });
 

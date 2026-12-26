@@ -8,6 +8,10 @@
   不写入备份仓库。
 - `wrangler.jsonc`：绑定和域名配置。
 
+管理后台的 JSON 备份导出限制媒体原始总量为 32 MB，最终 JSON 不超过 64 MB。
+公开或隐藏作品缺少原图、缩略图或 recording 时，导出会明确失败，避免生成无法完整恢复
+的备份。
+
 ## 备份频率
 
 建议：
@@ -20,7 +24,7 @@
 
 ```bash
 mkdir -p backups
-pnpm exec wrangler d1 export doodlebook \
+pnpm dlx wrangler@4.34.0 d1 export doodlebook \
   --remote \
   --env production \
   --output "backups/doodlebook-$(date +%Y%m%d-%H%M%S).sql"

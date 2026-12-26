@@ -4,7 +4,8 @@
 
 Doodlebook 是一个轻量级在线绘画与回放留言簿。访客可以在固定画布上绘画、撤销和重做，填写留言、昵称、邮箱与可选个人网址后立即公开；其他人可以点赞，并按 0.5×–4× 速度回放创作过程。
 
-项目以 Cloudflare 为首选部署平台：一个 Worker、一个 D1、一个 R2，不需要常驻服务器或额外数据库。
+项目保留 Cloudflare Workers 的无服务器部署方式，也支持通过 Docker 或 Node.js 部署到自己
+的服务器；本地开发、自托管生产和 Cloudflare 生产使用相互独立的数据。
 
 ## 功能
 
@@ -21,6 +22,7 @@ Doodlebook 是一个轻量级在线绘画与回放留言簿。访客可以在固
 - 发布流程不包含标题，以昵称和留言作为作品内容。
 - Worker 注入作品级 Open Graph / Twitter Card 元数据，不依赖爬虫执行 JavaScript。
 - Cloudflare D1 元数据、R2 文件、邮箱 AES-GCM 加密、Turnstile 服务端验证。
+- 投稿与点赞使用 D1 固定窗口限流；管理员改密后已有会话自动失效。
 - 管理后台：用户名/密码登录、作品隐藏/恢复/删除、留言编辑、设置、统计、审计日志、R2 清理重试。
 - 官方 `embed.js` 一段代码嵌入、管理后台内带三模式实时预览的嵌入配置页，以及 `full` / `canvas` / `gallery` iframe 模式。
 - 嵌入脚本支持安全 postMessage 校验和自动高度；站点为单一通用主题（明/暗/彩色背景通用），主色与边线色可在后台配置。
@@ -55,6 +57,7 @@ pnpm local:start
 
 本地数据库使用 Node 内置 SQLite，R2 使用文件系统模拟；无需 Cloudflare 账号即可完成绘画、发布、回放和管理操作。
 本地模式默认管理员账号为 `admin / admin`，通过 `/admin/login` 登录后管理作品、留言和系统设置。
+本地数据完全位于 `.wrangler/dev/`，不会读取或写入在线生产环境的 D1/R2，也不会自动同步到生产。
 
 需要从容器、局域网或端口转发访问时，监听所有网卡：
 
@@ -85,6 +88,24 @@ pnpm dev:web
 
 Astro 开发服务器监听 `http://127.0.0.1:4321`，并把 `/api`、`/media` 代理到 Worker。
 
+## 生产部署
+
+项目支持多种正式运行方式：
+
+- **Cloudflare Workers**：使用 D1 与 R2，执行 `pnpm deploy:production`。
+- **Docker 自托管**：适用于 VPS、独服、NAS 或支持 Docker 的云主机：
+
+```bash
+cp .env.server.example .env.production
+# 编辑域名、管理员密码和加密密钥
+docker compose up -d --build
+```
+
+- **Node.js + systemd**：使用 `pnpm start:server` 和独立的 `DATA_DIR`。
+
+完整安装、HTTPS 反向代理、更新、数据卷备份和 systemd 配置见
+[自托管部署](./docs/SELF_HOSTING.md)。
+
 ## 常用命令
 
 ```bash
@@ -96,6 +117,8 @@ pnpm dev:web         # Astro 开发服务器
 pnpm dev:worker      # Node/Workers fetch 本地适配器
 pnpm dev:wrangler    # Wrangler/Workerd 本地模拟
 pnpm build           # Astro 静态构建
+pnpm start:server    # 启动 Node.js 自托管生产服务器
+pnpm deploy:production # 构建并按 production 环境部署到 Cloudflare
 pnpm typecheck       # 所有源码与测试 TypeScript 检查
 pnpm lint            # ESLint
 pnpm format          # Prettier 写入
@@ -111,6 +134,7 @@ pnpm check           # 格式、Lint、类型、测试、构建
 | --------------------- | -------------------------------------------- |
 | `/`                   | 绘画工作台与作品广场                         |
 | `/gallery`            | 完整作品瀑布流                               |
+| `/docs`               | 安装、集成与使用帮助文档                     |
 | `/works/:id`          | 作品详情、分享操作与回放                     |
 | `/embed`              | 登录后的第三方嵌入配置和代码生成页           |
 | `/embed?mode=full`    | 工作台 + 留言墙嵌入模式                      |
@@ -164,6 +188,17 @@ pnpm check           # 格式、Lint、类型、测试、构建
 
 `.dev.vars`、`.env` 与本地 `.wrangler/` 数据均不提交。
 
+## 本地与生产数据隔离
+
+- 本地部署（`pnpm local:start`）只使用 `.wrangler/dev/doodlebook.sqlite` 和
+  `.wrangler/dev/r2/`，通过本地适配器读写，不调用生产 D1/R2。
+- Docker/Node 启动时会自动执行尚未应用的 SQLite migrations。
+- 在线生产部署（`pnpm deploy:production`）明确使用 `--env production`，连接
+  `wrangler.jsonc` 中 production 环境绑定的远程 D1/R2。
+- 本地的作品、图片和设置不会自动上传到生产；生产数据也不会下载到本地。
+- `.wrangler/`、`*.sqlite*`、`backups/` 和本地环境变量均被 `.gitignore` 忽略，
+  因此本地部署数据不会被推送到 GitHub。
+
 ## 测试
 
 当前自动化覆盖：
@@ -187,6 +222,7 @@ pnpm check           # 格式、Lint、类型、测试、构建
 - [数据模型](./docs/DATA_MODEL.md)
 - [API](./docs/API.md)
 - [部署](./docs/DEPLOYMENT.md)
+- [自有服务器与 Docker 部署](./docs/SELF_HOSTING.md)
 - [安全](./docs/SECURITY.md)
 - [iframe 嵌入](./docs/EMBEDDING.md)
 - [备份与恢复](./docs/BACKUP.md)

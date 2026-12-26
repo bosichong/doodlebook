@@ -3,6 +3,7 @@ import worker from "../../worker/src/index";
 import type {
   AdminStats,
   AdminWorkListPayload,
+  BackupFile,
   PublicConfig,
   PublicWork,
   SystemSettings,
@@ -736,6 +737,66 @@ describe("Worker API integration", () => {
     expect(invalid.status).toBe(400);
   });
 
+  it("updates the admin embed allowlist and applies it to embed CSP", async () => {
+    const { env } = createTestWorkerContext();
+    const adminHeaders = {
+      "content-type": "application/json",
+      "x-dev-admin-email": "admin@example.com",
+    };
+    const patchResponse = await worker.fetch(
+      new Request("https://draw.example/api/admin/settings", {
+        method: "PATCH",
+        headers: adminHeaders,
+        body: JSON.stringify({
+          embedAllowedOrigins:
+            "https://app.example/path, https://app.example, https://*.docs.example",
+        }),
+      }),
+      env,
+    );
+    expect(patchResponse.status).toBe(200);
+    expect(await parseSuccess<SystemSettings>(patchResponse)).toMatchObject({
+      embedAllowedOrigins: "https://app.example,https://*.docs.example",
+    });
+
+    const embedResponse = await worker.fetch(
+      new Request("https://draw.example/embed?mode=full"),
+      env,
+    );
+    expect(embedResponse.headers.get("content-security-policy")).toContain(
+      "frame-ancestors https://draw.example https://app.example https://*.docs.example",
+    );
+
+    const emptyResponse = await worker.fetch(
+      new Request("https://draw.example/api/admin/settings", {
+        method: "PATCH",
+        headers: adminHeaders,
+        body: JSON.stringify({ embedAllowedOrigins: "" }),
+      }),
+      env,
+    );
+    expect(emptyResponse.status).toBe(200);
+    const selfOnlyResponse = await worker.fetch(
+      new Request("https://draw.example/embed?mode=full"),
+      env,
+    );
+    expect(selfOnlyResponse.headers.get("content-security-policy")).toMatch(
+      /frame-ancestors https:\/\/draw\.example$/u,
+    );
+
+    const invalid = await worker.fetch(
+      new Request("https://draw.example/api/admin/settings", {
+        method: "PATCH",
+        headers: adminHeaders,
+        body: JSON.stringify({
+          embedAllowedOrigins: "* , https://app.example",
+        }),
+      }),
+      env,
+    );
+    expect(invalid.status).toBe(400);
+  });
+
   it("updates canvas dimensions for new submissions", async () => {
     const { env } = createTestWorkerContext();
     const patchResponse = await worker.fetch(
@@ -1150,5 +1211,408 @@ describe("Worker API integration", () => {
       },
     });
     expect(r2.objects.size).toBe(3);
+  });
+
+  it("decrypts a stored email only for admins and records an audit entry", async () => {
+    const { env, d1 } = createTestWorkerContext();
+    const { work } = await parseSuccess<{ work: PublicWork }>(
+      await worker.fetch(
+        createWorkRequest({ email: "secret@example.com" }),
+        env,
+      ),
+    );
+
+    const unauthorized = await worker.fetch(
+      new Request(`https://draw.example/api/admin/works/${work.id}/email`),
+      { ...env, ALLOW_DEV_ADMIN: "false" },
+    );
+    expect(unauthorized.status).toBe(401);
+
+    const response = await worker.fetch(
+      new Request(`https://draw.example/api/admin/works/${work.id}/email`, {
+        headers: { "x-dev-admin-email": "admin@example.com" },
+      }),
+      env,
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    await expect(response.json()).resolves.toMatchObject({
+      data: { email: "secret@example.com" },
+    });
+
+    const log = d1.sqlite
+      .prepare(
+        "SELECT operation, work_id, details FROM audit_logs WHERE operation = 'view_email'",
+      )
+      .get() as { operation: string; work_id: string; details: string | null };
+    expect(log.work_id).toBe(work.id);
+    expect(log.details ?? "").not.toContain("secret@example.com");
+
+    const missing = await worker.fetch(
+      new Request(
+        "https://draw.example/api/admin/works/00000000-0000-4000-8000-000000000099/email",
+        { headers: { "x-dev-admin-email": "admin@example.com" } },
+      ),
+      env,
+    );
+    expect(missing.status).toBe(404);
+  });
+
+  it("exports and re-imports works, media, likes and settings", async () => {
+    const source = createTestWorkerContext();
+    const { work } = await parseSuccess<{ work: PublicWork }>(
+      await worker.fetch(
+        createWorkRequest({
+          email: "secret@example.com",
+          website: "example.com",
+        }),
+        source.env,
+      ),
+    );
+    const likeResponse = await worker.fetch(
+      new Request(`https://draw.example/api/works/${work.id}/likes`, {
+        method: "POST",
+      }),
+      source.env,
+    );
+    expect(likeResponse.status).toBe(200);
+
+    const adminHeaders = { "x-dev-admin-email": "admin@example.com" };
+    const settingsUpdate = await worker.fetch(
+      new Request("https://draw.example/api/admin/settings", {
+        method: "PATCH",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify({
+          embedAllowedOrigins: "https://app.example",
+        }),
+      }),
+      source.env,
+    );
+    expect(settingsUpdate.status).toBe(200);
+    const exportResponse = await worker.fetch(
+      new Request("https://draw.example/api/admin/backup/export", {
+        headers: adminHeaders,
+      }),
+      source.env,
+    );
+    expect(exportResponse.status).toBe(200);
+    expect(exportResponse.headers.get("content-disposition")).toContain(
+      "doodlebook-backup-",
+    );
+    const backup = (await exportResponse.json()) as BackupFile;
+    expect(backup.format).toBe("doodlebook-backup");
+    expect(backup.version).toBe(1);
+    expect(backup.works).toHaveLength(1);
+    expect(backup.works[0]?.id).toBe(work.id);
+    expect(backup.works[0]?.emailEncrypted).toMatch(/^v1\./u);
+    expect(backup.works[0]?.likeIpHashes).toHaveLength(1);
+    expect(backup.settings.embedAllowedOrigins).toBe("https://app.example");
+    expect(Object.keys(backup.objects)).toHaveLength(3);
+
+    const target = createTestWorkerContext();
+    const importBody = JSON.stringify(backup);
+    const importRequest = () =>
+      new Request("https://draw.example/api/admin/backup/import", {
+        method: "POST",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: importBody,
+      });
+    const importResponse = await worker.fetch(importRequest(), target.env);
+    expect(importResponse.status).toBe(200);
+    await expect(importResponse.json()).resolves.toMatchObject({
+      data: { works: 1, created: 1, updated: 0, objects: 3 },
+    });
+
+    const detail = await parseSuccess<PublicWork>(
+      await worker.fetch(
+        new Request(`https://draw.example/api/works/${work.id}`),
+        target.env,
+      ),
+    );
+    expect(detail.likeCount).toBe(1);
+    const media = await worker.fetch(
+      new Request(`https://draw.example/media/${work.id}/original.png`),
+      target.env,
+    );
+    expect(media.status).toBe(200);
+    const recording = await worker.fetch(
+      new Request(`https://draw.example/api/works/${work.id}/recording`),
+      target.env,
+    );
+    expect(recording.status).toBe(200);
+    const restoredSettings = await parseSuccess<SystemSettings>(
+      await worker.fetch(
+        new Request("https://draw.example/api/admin/settings", {
+          headers: adminHeaders,
+        }),
+        target.env,
+      ),
+    );
+    expect(restoredSettings.embedAllowedOrigins).toBe("https://app.example");
+
+    const again = await worker.fetch(importRequest(), target.env);
+    expect(again.status).toBe(200);
+    await expect(again.json()).resolves.toMatchObject({
+      data: { works: 1, created: 0, updated: 1 },
+    });
+
+    const bad = await worker.fetch(
+      new Request("https://draw.example/api/admin/backup/import", {
+        method: "POST",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify({ format: "something-else" }),
+      }),
+      target.env,
+    );
+    expect(bad.status).toBe(400);
+
+    const unauthorized = await worker.fetch(
+      new Request("https://draw.example/api/admin/backup/export"),
+      { ...source.env, ALLOW_DEV_ADMIN: "false" },
+    );
+    expect(unauthorized.status).toBe(401);
+  });
+
+  it("rate limits public submissions and likes before expensive work", async () => {
+    const submissionContext = createTestWorkerContext({
+      PUBLIC_SUBMISSION_RATE_LIMIT: "1",
+    });
+    expect(
+      (await worker.fetch(createWorkRequest(), submissionContext.env)).status,
+    ).toBe(201);
+    const limitedSubmission = await worker.fetch(
+      createWorkRequest(),
+      submissionContext.env,
+    );
+    expect(limitedSubmission.status).toBe(429);
+    expect(limitedSubmission.headers.get("retry-after")).toBeTruthy();
+    await expect(limitedSubmission.json()).resolves.toMatchObject({
+      ok: false,
+      error: { code: "RATE_LIMITED", details: { scope: "submission" } },
+    });
+
+    const likeContext = createTestWorkerContext({
+      PUBLIC_LIKE_RATE_LIMIT: "1",
+    });
+    const { work } = await parseSuccess<{ work: PublicWork }>(
+      await worker.fetch(createWorkRequest(), likeContext.env),
+    );
+    const likeRequest = () =>
+      new Request(`https://draw.example/api/works/${work.id}/likes`, {
+        method: "POST",
+      });
+    expect((await worker.fetch(likeRequest(), likeContext.env)).status).toBe(
+      200,
+    );
+    const limitedLike = await worker.fetch(likeRequest(), likeContext.env);
+    expect(limitedLike.status).toBe(429);
+    await expect(limitedLike.json()).resolves.toMatchObject({
+      ok: false,
+      error: { code: "RATE_LIMITED", details: { scope: "like" } },
+    });
+  });
+
+  it("reports production configuration health and invalidates sessions on password rotation", async () => {
+    const { env } = createTestWorkerContext({
+      ENVIRONMENT: "production",
+      ALLOW_DEV_ADMIN: "false",
+      ADMIN_USERNAME: "owner",
+      ADMIN_PASSWORD: "a-long-production-password",
+      EMAIL_ENCRYPTION_KEY: "a-production-encryption-secret-value",
+      PUBLIC_APP_URL: "https://draw.example",
+    });
+    const healthy = await worker.fetch(
+      new Request("https://draw.example/api/health"),
+      env,
+    );
+    expect(healthy.status).toBe(200);
+    await expect(healthy.json()).resolves.toMatchObject({
+      ok: true,
+      data: { checks: { configuration: "ok" } },
+    });
+
+    const login = await worker.fetch(
+      new Request("https://draw.example/api/admin/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          username: "owner",
+          password: "a-long-production-password",
+        }),
+      }),
+      env,
+    );
+    const cookie = login.headers.get("set-cookie")?.split(";", 1)[0] ?? "";
+    expect(cookie).toContain("doodlebook_admin_session=");
+    expect(
+      (
+        await worker.fetch(
+          new Request("https://draw.example/api/admin/stats", {
+            headers: { cookie },
+          }),
+          env,
+        )
+      ).status,
+    ).toBe(200);
+
+    env.ADMIN_PASSWORD = "a-new-production-password";
+    expect(
+      (
+        await worker.fetch(
+          new Request("https://draw.example/api/admin/stats", {
+            headers: { cookie },
+          }),
+          env,
+        )
+      ).status,
+    ).toBe(401);
+
+    delete env.EMAIL_ENCRYPTION_KEY;
+    const misconfigured = await worker.fetch(
+      new Request("https://draw.example/api/health"),
+      env,
+    );
+    expect(misconfigured.status).toBe(503);
+    await expect(misconfigured.json()).resolves.toMatchObject({
+      ok: false,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        details: { checks: { configuration: "misconfigured" } },
+      },
+    });
+  });
+
+  it("rejects incomplete, unsafe and environment-incompatible backups", async () => {
+    const source = createTestWorkerContext({
+      TURNSTILE_SITE_KEY: "test-site-key",
+      TURNSTILE_SECRET_KEY: "test-secret-key",
+    });
+    const { work } = await parseSuccess<{ work: PublicWork }>(
+      await worker.fetch(createWorkRequest(), source.env),
+    );
+    const adminHeaders = { "x-dev-admin-email": "admin@example.com" };
+    const exportRequest = () =>
+      new Request("https://draw.example/api/admin/backup/export", {
+        headers: adminHeaders,
+      });
+
+    const goodExport = await worker.fetch(exportRequest(), source.env);
+    const backup = (await goodExport.json()) as BackupFile;
+    const rawRecordingKey = backup.works[0]?.recordingKey ?? "";
+    const recording = JSON.parse(
+      Buffer.from(backup.objects[rawRecordingKey] ?? "", "base64").toString(
+        "utf8",
+      ),
+    ) as { snapshots?: unknown[] };
+    delete recording.snapshots;
+    backup.objects[rawRecordingKey] = Buffer.from(
+      JSON.stringify(recording),
+    ).toString("base64");
+
+    const restored = createTestWorkerContext();
+    const importResponse = await worker.fetch(
+      new Request("https://draw.example/api/admin/backup/import", {
+        method: "POST",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify(backup),
+      }),
+      restored.env,
+    );
+    expect(importResponse.status).toBe(200);
+    const restoredRecording = await parseSuccess<{ snapshots: unknown[] }>(
+      await worker.fetch(
+        new Request(`https://draw.example/api/works/${work.id}/recording`),
+        restored.env,
+      ),
+    );
+    expect(restoredRecording.snapshots).toEqual([]);
+
+    const unsafe = structuredClone(backup);
+    const unsafeWork = unsafe.works[0];
+    if (!unsafeWork) {
+      throw new Error("Expected exported work.");
+    }
+    unsafeWork.website = "javascript:alert(1)";
+    const unsafeImport = await worker.fetch(
+      new Request("https://draw.example/api/admin/backup/import", {
+        method: "POST",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify(unsafe),
+      }),
+      restored.env,
+    );
+    expect(unsafeImport.status).toBe(400);
+    await expect(unsafeImport.json()).resolves.toMatchObject({
+      ok: false,
+      error: { code: "INVALID_BACKUP" },
+    });
+
+    const turnstileBackup = structuredClone(backup);
+    turnstileBackup.settings.turnstileEnabled = true;
+    const incompatible = await worker.fetch(
+      new Request("https://draw.example/api/admin/backup/import", {
+        method: "POST",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify(turnstileBackup),
+      }),
+      restored.env,
+    );
+    expect(incompatible.status).toBe(400);
+    await expect(incompatible.json()).resolves.toMatchObject({
+      ok: false,
+      error: { code: "TURNSTILE_UNCONFIGURED" },
+    });
+
+    await source.r2.delete(backup.works[0]?.imageKey ?? "");
+    const incomplete = await worker.fetch(exportRequest(), source.env);
+    expect(incomplete.status).toBe(409);
+    await expect(incomplete.json()).resolves.toMatchObject({
+      ok: false,
+      error: { code: "BACKUP_MISSING_OBJECTS" },
+    });
+  });
+
+  it("round-trips works with more than ten thousand likes", async () => {
+    const source = createTestWorkerContext();
+    const { work } = await parseSuccess<{ work: PublicWork }>(
+      await worker.fetch(createWorkRequest(), source.env),
+    );
+    const insert = source.d1.sqlite.prepare(
+      "INSERT INTO work_likes (work_id, ip_hash, created_at) VALUES (?, ?, ?)",
+    );
+    source.d1.sqlite.exec("BEGIN");
+    for (let index = 0; index < 10_050; index += 1) {
+      insert.run(work.id, `like-${index}`, Date.now());
+    }
+    source.d1.sqlite.exec("COMMIT");
+
+    const adminHeaders = { "x-dev-admin-email": "admin@example.com" };
+    const exportResponse = await worker.fetch(
+      new Request("https://draw.example/api/admin/backup/export", {
+        headers: adminHeaders,
+      }),
+      source.env,
+    );
+    expect(exportResponse.status).toBe(200);
+    const backup = (await exportResponse.json()) as BackupFile;
+    expect(backup.works[0]?.likeIpHashes).toHaveLength(10_050);
+
+    const target = createTestWorkerContext();
+    const importResponse = await worker.fetch(
+      new Request("https://draw.example/api/admin/backup/import", {
+        method: "POST",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify(backup),
+      }),
+      target.env,
+    );
+    expect(importResponse.status).toBe(200);
+    const detail = await parseSuccess<PublicWork>(
+      await worker.fetch(
+        new Request(`https://draw.example/api/works/${work.id}`),
+        target.env,
+      ),
+    );
+    expect(detail.likeCount).toBe(10_050);
   });
 });

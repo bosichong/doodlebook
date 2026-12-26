@@ -12,8 +12,8 @@ interface SettingsRow {
   canvas_width: number;
   canvas_height: number;
   page_title: string;
-  project_id: string;
   page_width: number;
+  embed_allowed_origins: string | null;
   accent_color: string;
   border_color: string;
   home_eyebrow: string;
@@ -38,8 +38,8 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   canvasWidth: 640,
   canvasHeight: 480,
   pageTitle: "Doodlebook",
-  projectId: "doodlebook",
-  pageWidth: 680,
+  pageWidth: 700,
+  embedAllowedOrigins: "*",
   accentColor: "#557694",
   borderColor: "#546474",
   homeEyebrow: "",
@@ -73,7 +73,7 @@ const parseStoredPageCopy = (value: string): Record<string, string> => {
   }
 };
 
-const rowToSettings = (row: SettingsRow): SystemSettings => ({
+const rowToSettings = (row: SettingsRow, env: Env): SystemSettings => ({
   submissionEnabled: row.submission_enabled === 1,
   turnstileEnabled: row.turnstile_enabled === 1,
   submissionCooldownMs: row.submission_cooldown_ms,
@@ -83,8 +83,11 @@ const rowToSettings = (row: SettingsRow): SystemSettings => ({
   canvasWidth: row.canvas_width,
   canvasHeight: row.canvas_height,
   pageTitle: row.page_title,
-  projectId: row.project_id,
   pageWidth: row.page_width,
+  embedAllowedOrigins:
+    row.embed_allowed_origins ??
+    env.EMBED_ALLOWED_ORIGINS ??
+    DEFAULT_SETTINGS.embedAllowedOrigins,
   accentColor: row.accent_color,
   borderColor: row.border_color,
   homeEyebrow: row.home_eyebrow,
@@ -110,8 +113,8 @@ export const getSettings = async (env: Env): Promise<SystemSettings> => {
       canvas_width,
       canvas_height,
       page_title,
-      project_id,
       page_width,
+      embed_allowed_origins,
       accent_color,
       border_color,
       home_eyebrow,
@@ -128,15 +131,21 @@ export const getSettings = async (env: Env): Promise<SystemSettings> => {
     WHERE id = 'global'`,
   ).first<SettingsRow>();
 
-  return row ? rowToSettings(row) : { ...DEFAULT_SETTINGS };
+  return row
+    ? rowToSettings(row, env)
+    : {
+        ...DEFAULT_SETTINGS,
+        embedAllowedOrigins:
+          env.EMBED_ALLOWED_ORIGINS ?? DEFAULT_SETTINGS.embedAllowedOrigins,
+      };
 };
 
-export const updateSettings = async (
+export const settingsUpdateStatement = (
   env: Env,
   next: SystemSettings,
-): Promise<SystemSettings> => {
+): D1PreparedStatement => {
   const updatedAt = Date.now();
-  await env.DB.prepare(
+  return env.DB.prepare(
     `INSERT INTO system_settings (
       id,
       submission_enabled,
@@ -148,8 +157,8 @@ export const updateSettings = async (
       canvas_width,
       canvas_height,
       page_title,
-      project_id,
       page_width,
+      embed_allowed_origins,
       accent_color,
       border_color,
       home_eyebrow,
@@ -173,8 +182,8 @@ export const updateSettings = async (
       canvas_width = excluded.canvas_width,
       canvas_height = excluded.canvas_height,
       page_title = excluded.page_title,
-      project_id = excluded.project_id,
       page_width = excluded.page_width,
+      embed_allowed_origins = excluded.embed_allowed_origins,
       accent_color = excluded.accent_color,
       border_color = excluded.border_color,
       home_eyebrow = excluded.home_eyebrow,
@@ -187,32 +196,37 @@ export const updateSettings = async (
       gallery_title = excluded.gallery_title,
       gallery_description = excluded.gallery_description,
       updated_at = excluded.updated_at`,
-  )
-    .bind(
-      next.submissionEnabled ? 1 : 0,
-      next.turnstileEnabled ? 1 : 0,
-      next.submissionCooldownMs,
-      next.maxRecordingBytes,
-      next.maxImageBytes,
-      next.galleryPageSize,
-      next.canvasWidth,
-      next.canvasHeight,
-      next.pageTitle,
-      next.projectId,
-      next.pageWidth,
-      next.accentColor,
-      next.borderColor,
-      next.homeEyebrow,
-      next.homeTitle,
-      next.homeLead,
-      JSON.stringify(next.pageCopy),
-      next.galleryEyebrow,
-      next.galleryHeading,
-      next.galleryLead,
-      next.galleryTitle,
-      next.galleryDescription,
-      updatedAt,
-    )
-    .run();
+  ).bind(
+    next.submissionEnabled ? 1 : 0,
+    next.turnstileEnabled ? 1 : 0,
+    next.submissionCooldownMs,
+    next.maxRecordingBytes,
+    next.maxImageBytes,
+    next.galleryPageSize,
+    next.canvasWidth,
+    next.canvasHeight,
+    next.pageTitle,
+    next.pageWidth,
+    next.embedAllowedOrigins,
+    next.accentColor,
+    next.borderColor,
+    next.homeEyebrow,
+    next.homeTitle,
+    next.homeLead,
+    JSON.stringify(next.pageCopy),
+    next.galleryEyebrow,
+    next.galleryHeading,
+    next.galleryLead,
+    next.galleryTitle,
+    next.galleryDescription,
+    updatedAt,
+  );
+};
+
+export const updateSettings = async (
+  env: Env,
+  next: SystemSettings,
+): Promise<SystemSettings> => {
+  await settingsUpdateStatement(env, next).run();
   return next;
 };

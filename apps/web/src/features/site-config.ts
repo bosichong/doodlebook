@@ -52,7 +52,6 @@ const applyConfiguredCopy = (config: PublicConfig): void => {
 export const applySiteConfig = async (): Promise<void> => {
   try {
     const config = await fetchPublicConfig();
-    document.documentElement.dataset.projectId = config.projectId;
     applyThemeColors(config.accentColor, config.borderColor);
     applyPageWidth(config.pageWidth);
     applyConfiguredCopy(config);

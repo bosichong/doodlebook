@@ -33,6 +33,16 @@ import {
 import { writeAudit } from "../services/audit.ts";
 import { addWorkLike } from "../services/reactions.ts";
 import {
+  configuredRateLimit,
+  consumeFixedWindowRateLimit,
+  DEFAULT_PUBLIC_LIKE_LIMIT,
+  DEFAULT_PUBLIC_SUBMISSION_LIMIT,
+  PUBLIC_LIKE_RATE_WINDOW_MS,
+  PUBLIC_SUBMISSION_RATE_WINDOW_MS,
+  type RateLimitDecision,
+} from "../services/request-rate-limit.ts";
+import { adminPasswordConfigured } from "../security/access.ts";
+import {
   MAX_REQUEST_BYTES,
   parseWorkSubmission,
   submissionFailure,
@@ -43,6 +53,61 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 export const isUuid = (value: string): boolean => UUID_PATTERN.test(value);
+
+const publicRateLimited = (
+  decision: Extract<RateLimitDecision, { allowed: false }>,
+  scope: string,
+): Response =>
+  failure(
+    429,
+    "RATE_LIMITED",
+    "Too many requests. Please wait before trying again.",
+    {
+      scope,
+      retryAfterMs: decision.retryAfterMs,
+    },
+    {
+      headers: {
+        "retry-after": String(
+          Math.max(1, Math.ceil(decision.retryAfterMs / 1000)),
+        ),
+        "cache-control": "no-store",
+      },
+    },
+  );
+
+const productionConfigurationHealthy = async (env: Env): Promise<boolean> => {
+  if (env.ENVIRONMENT !== "production") {
+    return true;
+  }
+
+  const adminPassword = env.ADMIN_PASSWORD?.trim() ?? "";
+  const emailKey = env.EMAIL_ENCRYPTION_KEY?.trim() ?? "";
+  if (
+    !adminPasswordConfigured(env) ||
+    adminPassword === "admin" ||
+    adminPassword === "replace-with-a-strong-password" ||
+    !emailKey ||
+    emailKey === "replace-with-a-32-byte-random-key"
+  ) {
+    return false;
+  }
+
+  try {
+    const publicUrl = new URL(env.PUBLIC_APP_URL ?? "");
+    if (publicUrl.protocol !== "https:") {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+
+  const settings = await getSettings(env);
+  return (
+    !settings.turnstileEnabled ||
+    Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY)
+  );
+};
 
 const getPublicConfig = async (env: Env): Promise<PublicConfig> => {
   const settings = await getSettings(env);
@@ -64,7 +129,6 @@ const getPublicConfig = async (env: Env): Promise<PublicConfig> => {
   }
 
   return {
-    projectId: settings.projectId,
     pageTitle: settings.pageTitle,
     pageWidth: settings.pageWidth,
     submissionEnabled: settings.submissionEnabled,
@@ -105,6 +169,20 @@ const createPublicWorkRoute = async (
       "SUBMISSIONS_DISABLED",
       "New submissions are temporarily disabled.",
     );
+  }
+
+  const submissionRateLimit = await consumeFixedWindowRateLimit(
+    env,
+    "public-submission",
+    await hashRequestIp(request, env),
+    configuredRateLimit(
+      env.PUBLIC_SUBMISSION_RATE_LIMIT,
+      DEFAULT_PUBLIC_SUBMISSION_LIMIT,
+    ),
+    PUBLIC_SUBMISSION_RATE_WINDOW_MS,
+  );
+  if (!submissionRateLimit.allowed) {
+    return publicRateLimited(submissionRateLimit, "submission");
   }
 
   const cooldown = await getCooldownStatus(
@@ -342,14 +420,23 @@ export const handlePublicApi = async (
     const checks = await Promise.allSettled([
       (async () => env.DB.prepare("SELECT 1 AS healthy").first())(),
       env.BUCKET.head("doodlebook/.healthcheck"),
+      productionConfigurationHealthy(env),
     ]);
-    const healthy = checks.every((check) => check.status === "fulfilled");
+    const checkStatus = {
+      database: checks[0]?.status === "fulfilled" ? "ok" : "unavailable",
+      storage: checks[1]?.status === "fulfilled" ? "ok" : "unavailable",
+      configuration:
+        checks[2]?.status === "fulfilled" && checks[2].value
+          ? "ok"
+          : "misconfigured",
+    };
+    const healthy = Object.values(checkStatus).every((value) => value === "ok");
     if (!healthy) {
       return failure(
         503,
         "SERVICE_UNAVAILABLE",
         "The service dependencies are temporarily unavailable.",
-        undefined,
+        { checks: checkStatus },
         { headers: { "cache-control": "no-store" } },
       );
     }
@@ -361,6 +448,7 @@ export const handlePublicApi = async (
         checks: {
           database: "ok",
           storage: "ok",
+          configuration: "ok",
         },
       },
       { headers: { "cache-control": "no-store" } },
@@ -440,11 +528,24 @@ export const handlePublicApi = async (
     if (!isUuid(id)) {
       return failure(404, "WORK_NOT_FOUND", "Work not found.");
     }
+    const ipHash = await hashRequestIp(request, env);
+    const likeRateLimit = await consumeFixedWindowRateLimit(
+      env,
+      "public-like",
+      ipHash,
+      configuredRateLimit(
+        env.PUBLIC_LIKE_RATE_LIMIT,
+        DEFAULT_PUBLIC_LIKE_LIMIT,
+      ),
+      PUBLIC_LIKE_RATE_WINDOW_MS,
+    );
+    if (!likeRateLimit.allowed) {
+      return publicRateLimited(likeRateLimit, "like");
+    }
     const work = await getPublishedWorkById(env, id);
     if (!work) {
       return failure(404, "WORK_NOT_FOUND", "Work not found.");
     }
-    const ipHash = await hashRequestIp(request, env);
     return success<WorkLikeResult>(await addWorkLike(env, id, ipHash), {
       headers: { "cache-control": "no-store" },
     });

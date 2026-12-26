@@ -31,9 +31,8 @@ describe("site config page copy", () => {
         Response.json({
           ok: true,
           data: {
-            projectId: "doodlebook",
             pageTitle: "Doodlebook",
-            pageWidth: 680,
+            pageWidth: 700,
             accentColor: "#557694",
             borderColor: "#546474",
             pageCopy: {
@@ -49,6 +48,6 @@ describe("site config page copy", () => {
 
     expect(nodes[0]?.textContent).toBe("Draw and remember.");
     expect(nodes[1]?.textContent).toBe("Draw a little.");
-    expect(style.setProperty).toHaveBeenCalledWith("--content-width", "680px");
+    expect(style.setProperty).toHaveBeenCalledWith("--content-width", "700px");
   });
 });

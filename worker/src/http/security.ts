@@ -14,12 +14,42 @@ const normalizeOrigin = (value: string): string | null => {
   }
 };
 
+export const normalizeEmbedAllowedOrigins = (value: string): string | null => {
+  const configuredValues = splitOrigins(value);
+  if (configuredValues.length === 0) {
+    return "";
+  }
+  if (configuredValues.includes("*")) {
+    return configuredValues.every((origin) => origin === "*") ? "*" : null;
+  }
+
+  const normalized: string[] = [];
+  for (const configuredValue of configuredValues) {
+    let url: URL;
+    try {
+      url = new URL(configuredValue);
+    } catch {
+      return null;
+    }
+    if (
+      (url.protocol !== "http:" && url.protocol !== "https:") ||
+      url.username ||
+      url.password
+    ) {
+      return null;
+    }
+    normalized.push(url.origin);
+  }
+  return Array.from(new Set(normalized)).join(",");
+};
+
 export const getAllowedEmbedOrigins = (
   env: Env,
   request: Request,
+  configuredValue = env.EMBED_ALLOWED_ORIGINS,
 ): string[] => {
   const requestOrigin = new URL(request.url).origin;
-  const configuredValues = splitOrigins(env.EMBED_ALLOWED_ORIGINS);
+  const configuredValues = splitOrigins(configuredValue);
   if (configuredValues.includes("*")) {
     return ["*"];
   }
@@ -112,13 +142,14 @@ const cspForPath = (
   env: Env,
   request: Request,
   contentType: string,
+  embedAllowedOrigins: string | undefined,
 ): string | null => {
   if (!contentType.includes("text/html")) {
     return null;
   }
 
   const frameAncestors = path.startsWith("/embed")
-    ? getAllowedEmbedOrigins(env, request).join(" ")
+    ? getAllowedEmbedOrigins(env, request, embedAllowedOrigins).join(" ")
     : path.startsWith("/admin")
       ? "'none'"
       : "'self'";
@@ -133,7 +164,7 @@ const cspForPath = (
     "style-src 'self' 'unsafe-inline'",
     "script-src 'self' https://challenges.cloudflare.com",
     "frame-src 'self' https://challenges.cloudflare.com",
-    "connect-src 'self'",
+    "connect-src 'self' https://challenges.cloudflare.com",
     `frame-ancestors ${frameAncestors}`,
   ].join("; ");
 };
@@ -142,13 +173,20 @@ export const applySecurityHeaders = (
   response: Response,
   env: Env,
   request: Request,
+  options: { embedAllowedOrigins?: string } = {},
 ): Response =>
   applyCors(
     (() => {
       const headers = new Headers(response.headers);
       const contentType = headers.get("content-type") ?? "";
       const path = new URL(request.url).pathname;
-      const csp = cspForPath(path, env, request, contentType);
+      const csp = cspForPath(
+        path,
+        env,
+        request,
+        contentType,
+        options.embedAllowedOrigins,
+      );
 
       headers.set("x-content-type-options", "nosniff");
       headers.set("referrer-policy", "strict-origin-when-cross-origin");

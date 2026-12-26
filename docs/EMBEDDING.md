@@ -79,8 +79,10 @@ https://draw.suiyan.cc/embed?mode=gallery
 
 ## 安全配置
 
-- `EMBED_ALLOWED_ORIGINS`：Worker 环境变量。设为 `*` 时允许任意网站嵌入；如需限制，
-  可改为逗号分隔的站点来源。
+- 登录 `/admin` → 设置，在“允许嵌入的域名”中维护白名单。填写逗号分隔的完整来源，
+  如 `https://example.com,https://www.example.com`；设为 `*` 时允许任意网站，留空时
+  仅允许 Doodlebook 本站嵌入。保存后刷新宿主 iframe 即生效，无需重新部署。
+- `EMBED_ALLOWED_ORIGINS`：Worker 环境变量，作为数据库尚未保存该项设置时的初始回退值。
 - `PUBLIC_API_ALLOWED_ORIGINS`：跨域使用公开 API 时允许的来源。
 - 管理后台默认只允许同源访问，并由 Worker 在服务端验证管理员会话。
 

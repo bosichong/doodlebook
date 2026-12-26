@@ -241,7 +241,13 @@ export class ReplayEngine {
   }
 
   seek(time: number): void {
-    this.currentTime = Math.min(this.duration, Math.max(0, time));
+    const clamped = Math.min(this.duration, Math.max(0, time));
+    // 进度条刻度是取整后的秒/毫秒值，拖到最右端时可能比真实 duration 少不到 1ms；
+    // 这里吸附到结尾，避免最后几毫秒的事件（如 stroke_end）被截掉看不到完整画面
+    this.currentTime =
+      this.duration > 0 && this.duration - clamped < 1
+        ? this.duration
+        : clamped;
     this.ended = this.currentTime >= this.duration && this.duration > 0;
     this.render();
     this.notify();

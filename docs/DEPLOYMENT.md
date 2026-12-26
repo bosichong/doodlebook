@@ -1,6 +1,21 @@
 # Deployment
 
-## 目标资源
+## 部署平台
+
+Doodlebook 支持多种正式生产方式，它们使用同一份 Worker 请求处理代码：
+
+| 平台                | 命令 / 入口                    | 存储                     | 适用场景                             |
+| ------------------- | ------------------------------ | ------------------------ | ------------------------------------ |
+| Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2       | 免运维、自动扩展                     |
+| 自有服务器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data` | VPS、独服、NAS、支持 Docker 的云主机 |
+| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录      | 不使用容器的 Linux 主机              |
+
+自有服务器的完整 Docker、反向代理、systemd、备份和更新步骤见
+[SELF_HOSTING.md](./SELF_HOSTING.md)。
+
+## Cloudflare Workers
+
+### 目标资源
 
 - 一个 Worker：`doodlebook-production`
 - 一个 D1：`doodlebook`
@@ -8,7 +23,27 @@
 - 一个 Turnstile Site
 - 自定义域：`draw.suiyan.cc`
 
-开发环境使用 `wrangler dev` / Node 本地模拟，不与生产 D1、R2 共享数据。
+### Cloudflare 完整部署顺序
+
+1. 登录 Wrangler，创建 D1 与 R2。
+2. 替换 `wrangler.jsonc` 中两处 D1 真实 ID。
+3. 修改 production 自定义域与 `PUBLIC_APP_URL`。
+4. 执行生产 D1 建库，再应用 migrations。
+5. 生成并设置 `EMAIL_ENCRYPTION_KEY`、`ADMIN_PASSWORD`。
+6. 按需配置 Turnstile 与 `TURNSTILE_SITE_KEY`。
+7. 执行检查并部署。
+8. 使用管理员账号登录，发布含邮箱的作品验证加密与后台解密。
+
+本地环境与生产环境是两套独立数据：
+
+| 环境            | 入口                           | D1                                | R2                   | 是否自动同步 |
+| --------------- | ------------------------------ | --------------------------------- | -------------------- | ------------ |
+| 本地部署        | `pnpm local:start`             | `.wrangler/dev/doodlebook.sqlite` | `.wrangler/dev/r2/`  | 否           |
+| Cloudflare 生产 | `pnpm deploy:production`       | Cloudflare 远程 D1                | Cloudflare 远程 R2   | 否           |
+| Docker 生产     | `docker compose up -d --build` | 卷 `doodlebook-data`              | 卷 `doodlebook-data` | 否           |
+
+本地模式使用 Node SQLite 与文件系统适配器，不使用 Cloudflare 凭据；生产部署显式使用
+`--env production`。本地数据目录、SQLite 文件和 `backups/` 均被 Git 忽略。
 
 ## 版本
 
@@ -19,32 +54,35 @@
 Wrangler 保守锁定为支持 Workers Static Assets 的稳定版本。升级核心依赖前应重新核对
 Cloudflare 官方兼容日期和配置 schema。
 
-## 首次创建资源
+### 首次创建资源
 
 ```bash
 pnpm install
-pnpm exec wrangler login
+pnpm dlx wrangler@4.34.0 login
 
-pnpm exec wrangler d1 create doodlebook
-pnpm exec wrangler r2 bucket create doodlebook
+pnpm dlx wrangler@4.34.0 d1 create doodlebook
+pnpm dlx wrangler@4.34.0 r2 bucket create doodlebook
 ```
 
 将 `wrangler.jsonc` 中两处 D1 `database_id` 从
 `00000000-0000-4000-8000-000000000001` 替换为真实 ID。生产环境应使用
 `--env production`。
 
-## D1 建库
+使用自己的域名时，同时修改 `env.production.routes[0].pattern` 与
+`env.production.vars.PUBLIC_APP_URL`。
+
+### D1 建库
 
 本地：
 
 ```bash
-pnpm exec wrangler d1 execute doodlebook --local --env production --file=database/schema.sql
+pnpm dlx wrangler@4.34.0 d1 execute doodlebook --local --env production --file=database/schema.sql
 ```
 
 生产：
 
 ```bash
-pnpm exec wrangler d1 execute doodlebook --remote --env production --file=database/schema.sql
+pnpm dlx wrangler@4.34.0 d1 execute doodlebook --remote --env production --file=database/schema.sql
 ```
 
 `database/schema.sql` 是当前完整建库脚本，可重复执行；Worker 启动时不自动建表。
@@ -52,7 +90,7 @@ pnpm exec wrangler d1 execute doodlebook --remote --env production --file=databa
 已有生产库升级时执行增量 migration：
 
 ```bash
-pnpm exec wrangler d1 migrations apply doodlebook \
+pnpm dlx wrangler@4.34.0 d1 migrations apply doodlebook \
   --remote \
   --env production
 ```
@@ -78,31 +116,68 @@ pnpm local:start
 pnpm local:smoke
 ```
 
-## Secrets / Vars
+本地冒烟验证使用系统临时目录，不会修改正式的本地数据，也不会接触生产数据。
 
-生产 secrets：
+## Cloudflare Secrets / Vars
+
+先分别生成管理员密码和邮箱加密密钥：
 
 ```bash
-pnpm exec wrangler secret put EMAIL_ENCRYPTION_KEY --env production
-pnpm exec wrangler secret put ADMIN_PASSWORD --env production
-pnpm exec wrangler secret put TURNSTILE_SECRET_KEY --env production
+openssl rand -base64 24   # 管理员密码
+openssl rand -base64 32   # 邮箱加密密钥
 ```
 
-`EMAIL_ENCRYPTION_KEY` 建议使用至少 32 字节随机值；Worker 接受 Base64 的 32 字节 key，
-其他字符串会先经 SHA-256 派生。
+写入生产 Secret：
+
+```bash
+pnpm dlx wrangler@4.34.0 secret put ADMIN_PASSWORD --env production
+pnpm dlx wrangler@4.34.0 secret put EMAIL_ENCRYPTION_KEY --env production
+```
+
+命令会提示粘贴对应值。`ADMIN_PASSWORD` 与 `EMAIL_ENCRYPTION_KEY` 用途完全不同：
+
+- `ADMIN_PASSWORD` 只是后台登录密码，可以定期更换。
+- `EMAIL_ENCRYPTION_KEY` 用于 AES-GCM 加密投稿邮箱，必须从接收第一份投稿前就固定保存；
+  更换后旧邮箱密文仍需旧密钥才能解密。
+- Worker 接受 Base64 的 32 字节 key；其他字符串会先经 SHA-256 派生，但不建议使用弱口令。
 
 在 `wrangler.jsonc` 的 `env.production.vars` 中配置：
 
 - `PUBLIC_APP_URL=https://draw.suiyan.cc`
 - `ADMIN_USERNAME`（默认 `admin`，可修改）
 - `TURNSTILE_SITE_KEY`
-- `EMBED_ALLOWED_ORIGINS`
+- `EMBED_ALLOWED_ORIGINS`（后台尚未保存域名白名单时的回退值）
 - `PUBLIC_API_ALLOWED_ORIGINS`
 - `STATS_UTC_OFFSET_MINUTES`（当前站点为 `480`，后台“今日新增”按该时区切日）
+
+升级已有数据库时需执行 migration，`0002_system_settings_embed_origins.sql` 会为
+`system_settings` 增加后台可编辑的嵌入域名白名单字段。部署后在管理后台“系统设置”中
+配置允许嵌入的域名即可立即生效。
 
 生产环境必须通过 Secret 设置强 `ADMIN_PASSWORD`，不要使用本地默认密码。部署后访问
 `https://draw.suiyan.cc/admin/login` 登录；会话保存在 HttpOnly Cookie 中，服务端在
 `admin_sessions` 表保存会话令牌哈希。
+
+### 修改管理员用户名或密码
+
+- 修改用户名：编辑 `wrangler.jsonc` 中 `env.production.vars.ADMIN_USERNAME`。
+- 修改密码：
+
+```bash
+pnpm dlx wrangler@4.34.0 secret put ADMIN_PASSWORD --env production
+pnpm deploy:production
+```
+
+已有登录会话最长有效 7 天。需要强制全部重新登录时，清空会话表：
+
+```bash
+pnpm dlx wrangler@4.34.0 d1 execute doodlebook \
+  --remote \
+  --env production \
+  --command "DELETE FROM admin_sessions"
+```
+
+修改管理员密码不需要修改 `EMAIL_ENCRYPTION_KEY`。
 
 ## 可选：Cloudflare Access
 
@@ -112,9 +187,16 @@ Access 应用；Worker 会继续验证 Access JWT。
 
 ## Turnstile
 
+Turnstile 可以关闭，此时不需要配置它的 Key 与 Secret。需要启用的顺序如下：
+
 1. 创建 Turnstile Site，域名填写 `draw.suiyan.cc`。
-2. Site Key 写入 `TURNSTILE_SITE_KEY`。
-3. Secret 通过 `wrangler secret put TURNSTILE_SECRET_KEY` 保存。
+2. Site Key 写入 `wrangler.jsonc` 的 production `TURNSTILE_SITE_KEY`。
+3. Secret 通过下方命令保存：
+
+   ```bash
+   pnpm dlx wrangler@4.34.0 secret put TURNSTILE_SECRET_KEY --env production
+   ```
+
 4. 在管理后台“系统设置”启用 Turnstile。
 
 Worker 会调用官方 Siteverify；浏览器只存在 token 不代表验证成功。
@@ -123,10 +205,13 @@ Worker 会调用官方 Siteverify；浏览器只存在 token 不代表验证成�
 
 ```bash
 pnpm check
-pnpm build
-pnpm exec wrangler deploy --dry-run --env production
-pnpm exec wrangler deploy --env production
+pnpm check:production
+pnpm dlx wrangler@4.34.0 deploy --dry-run --env production
+pnpm deploy:production
 ```
+
+`pnpm check:production` 会拒绝仍使用全零占位值的 D1 ID、非 HTTPS 公网地址或与
+Custom Domain 不一致的域名。`deploy:production` 会自动执行该预检。
 
 部署内容：
 
@@ -145,7 +230,8 @@ pnpm exec wrangler deploy --env production
 - Bot Fight Mode 可按成本启用。
 - 记录 WAF 规则 ID 到运维记录，不把规则误当成 Worker 输入校验的替代品。
 
-Worker 层仍保留签名冷却、请求大小、文件签名、事件结构和 Turnstile 校验。
+Worker 层仍保留签名冷却、D1 固定窗口限流、请求大小、文件签名、事件结构和 Turnstile
+校验。WAF 和 Turnstile 用于进一步抵抗分布式流量。
 
 ## 缓存
 
@@ -177,7 +263,8 @@ curl -s https://draw.suiyan.cc/api/config
 ## 回滚
 
 - 静态页面和 Worker 作为同一版本回滚。
-- 数据模型确定前不维护增量 migration；结构变更时更新完整建库 SQL，并重新生成测试/本地库。
+- 结构变更同时更新完整建库 SQL 与 `database/migrations`；Cloudflare 在部署前应用
+  migrations，自托管 SQLite 会在启动时自动应用。
 - Secrets 值不入库；回滚前确认变量名称和版本仍有效。
 
 ## 当前环境说明

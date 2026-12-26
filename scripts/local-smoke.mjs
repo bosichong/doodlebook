@@ -223,7 +223,7 @@ try {
   const initialSettings = await parseSuccess(
     await adminRequest("/api/admin/settings"),
   );
-  assert.equal(initialSettings.pageWidth, 680);
+  assert.equal(initialSettings.pageWidth, 700);
   assert.equal(initialSettings.canvasWidth, 640);
   assert.equal(initialSettings.canvasHeight, 480);
 

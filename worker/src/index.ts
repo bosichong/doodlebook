@@ -6,7 +6,11 @@ import { handleMedia } from "./routes/media.ts";
 import { handlePublicApi } from "./routes/public.ts";
 import { handleWorkPage } from "./routes/work-page.ts";
 import { authenticateAdmin } from "./security/access.ts";
+import { getSettings } from "./services/settings.ts";
 import type { Env } from "./types.ts";
+
+const isEmbedPagePath = (path: string): boolean =>
+  path === "/embed" || path === "/embed/" || path.startsWith("/embed/");
 
 const route = async (request: Request, env: Env): Promise<Response> => {
   const url = new URL(request.url);
@@ -100,7 +104,22 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     try {
       const response = await route(request, env);
-      return applySecurityHeaders(response, env, request);
+      const path = new URL(request.url).pathname;
+      const contentType = response.headers.get("content-type") ?? "";
+      let embedAllowedOrigins: string | undefined;
+      if (isEmbedPagePath(path) && contentType.includes("text/html")) {
+        try {
+          embedAllowedOrigins = (await getSettings(env)).embedAllowedOrigins;
+        } catch {
+          // Fall back to the Worker variable when settings cannot be read.
+        }
+      }
+      return applySecurityHeaders(
+        response,
+        env,
+        request,
+        embedAllowedOrigins === undefined ? {} : { embedAllowedOrigins },
+      );
     } catch (error) {
       console.error(
         JSON.stringify({

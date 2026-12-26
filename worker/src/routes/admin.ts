@@ -1,8 +1,10 @@
 import type {
   AdminStats,
   AdminWork,
+  AdminWorkEmail,
   AdminWorkListPayload,
   AuditLogEntry,
+  BackupImportResult,
   SystemSettings,
   WorkStatus,
 } from "@doodlebook/data-model";
@@ -13,6 +15,8 @@ import {
   type PageCopyKey,
 } from "@doodlebook/shared";
 import { decodeWorkCursor } from "../http/cursor.ts";
+import { readRequestBodyBytes } from "../http/body.ts";
+import { normalizeEmbedAllowedOrigins } from "../http/security.ts";
 import {
   failure,
   methodNotAllowed,
@@ -20,6 +24,7 @@ import {
   success,
 } from "../http/response.ts";
 import type { AdminIdentity, Env } from "../types.ts";
+import { decryptEmail } from "../security/crypto.ts";
 import {
   findPendingCleanupLogs,
   getLatestWorkAudit,
@@ -29,6 +34,12 @@ import {
   writeAudit,
 } from "../services/audit.ts";
 import { getSettings, updateSettings } from "../services/settings.ts";
+import {
+  BackupValidationError,
+  MAX_BACKUP_BYTES,
+  exportBackup,
+  importBackup,
+} from "../services/backup.ts";
 import {
   deleteObjectKeys,
   findMissingObjectKeys,
@@ -46,6 +57,7 @@ import {
 import { isUuid } from "./public.ts";
 
 const STATUS_VALUES = new Set<WorkStatus>(["published", "hidden", "deleted"]);
+const MAX_ADMIN_WORK_FORM_BYTES = 64 * 1024;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -196,14 +208,18 @@ const parseSettingsUpdate = (
     next.pageTitle = value;
   }
 
-  if ("projectId" in input) {
-    if (
-      typeof input.projectId !== "string" ||
-      !/^[a-z0-9][a-z0-9-]{1,39}$/u.test(input.projectId)
-    ) {
-      return "projectId must use lowercase letters, numbers, and hyphens.";
+  if ("embedAllowedOrigins" in input) {
+    if (typeof input.embedAllowedOrigins !== "string") {
+      return "embedAllowedOrigins must be a string.";
     }
-    next.projectId = input.projectId;
+    if (Array.from(input.embedAllowedOrigins).length > 2048) {
+      return "embedAllowedOrigins must contain at most 2048 characters.";
+    }
+    const normalized = normalizeEmbedAllowedOrigins(input.embedAllowedOrigins);
+    if (normalized === null) {
+      return "embedAllowedOrigins must contain http/https origins, wildcard subdomains, or exactly *.";
+    }
+    next.embedAllowedOrigins = normalized;
   }
 
   const galleryCopyFields: Array<{
@@ -319,9 +335,20 @@ const updateWorkMultipart = async (
   admin: AdminIdentity,
   work: WorkRow,
 ): Promise<Response> => {
+  const body = await readRequestBodyBytes(request, MAX_ADMIN_WORK_FORM_BYTES);
+  if (body === "too-large") {
+    return failure(
+      413,
+      "PAYLOAD_TOO_LARGE",
+      "The work update form is too large.",
+    );
+  }
   let formData: FormData;
   try {
-    formData = await request.formData();
+    const contentType = request.headers.get("content-type");
+    formData = await new Response(body, {
+      headers: contentType ? { "content-type": contentType } : {},
+    }).formData();
   } catch {
     return failure(
       400,
@@ -561,9 +588,171 @@ export const handleAdminApi = async (
     });
   }
 
+  const emailMatch = /^\/api\/admin\/works\/([^/]+)\/email$/u.exec(path);
+  if (emailMatch) {
+    if (request.method !== "GET") {
+      return methodNotAllowed(["GET"]);
+    }
+    const id = emailMatch[1] ?? "";
+    if (!isUuid(id)) {
+      return failure(404, "WORK_NOT_FOUND", "Work not found.");
+    }
+    const work = await getWorkById(env, id);
+    if (!work) {
+      return failure(404, "WORK_NOT_FOUND", "Work not found.");
+    }
+    if (!work.email_encrypted) {
+      await writeAudit(env, {
+        operation: "view_email",
+        workId: work.id,
+        actor: admin.email,
+        result: "empty",
+      });
+      return success<AdminWorkEmail>(
+        { email: null },
+        {
+          headers: { "cache-control": "no-store" },
+        },
+      );
+    }
+    if (!env.EMAIL_ENCRYPTION_KEY) {
+      return failure(
+        500,
+        "EMAIL_ENCRYPTION_UNCONFIGURED",
+        "Email encryption is not configured.",
+      );
+    }
+    let email: string | null = null;
+    try {
+      email = await decryptEmail(
+        work.email_encrypted,
+        env.EMAIL_ENCRYPTION_KEY,
+      );
+    } catch {
+      return failure(
+        500,
+        "EMAIL_DECRYPT_FAILED",
+        "The stored email address could not be decrypted.",
+      );
+    }
+    await writeAudit(env, {
+      operation: "view_email",
+      workId: work.id,
+      actor: admin.email,
+      result: "success",
+    });
+    return success<AdminWorkEmail>(
+      { email },
+      { headers: { "cache-control": "no-store" } },
+    );
+  }
+
   const workMatch = /^\/api\/admin\/works\/([^/]+)$/u.exec(path);
   if (workMatch) {
     return handleWorkAction(request, env, admin, workMatch[1] ?? "");
+  }
+
+  if (path === "/api/admin/backup/export") {
+    if (request.method !== "GET") {
+      return methodNotAllowed(["GET"]);
+    }
+    const result = await exportBackup(env);
+    if ("tooLarge" in result) {
+      return failure(
+        413,
+        "BACKUP_TOO_LARGE",
+        "The backup exceeds the 64 MB import/export limit.",
+        result.tooLarge,
+      );
+    }
+    if ("missingObjects" in result) {
+      return failure(
+        409,
+        "BACKUP_MISSING_OBJECTS",
+        "The backup cannot be completed because required media is missing.",
+        { missingObjects: result.missingObjects },
+      );
+    }
+    const stamp = new Date()
+      .toISOString()
+      .replaceAll("-", "")
+      .replaceAll(":", "")
+      .slice(0, 15);
+    await writeAudit(env, {
+      operation: "backup_export",
+      actor: admin.email,
+      result: "success",
+      details: {
+        works: result.works,
+        objects: result.objects,
+        bytes: result.bytes,
+      },
+    });
+    return new Response(result.serialized, {
+      status: 200,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "content-disposition": `attachment; filename="doodlebook-backup-${stamp}.json"`,
+        "cache-control": "no-store",
+      },
+    });
+  }
+
+  if (path === "/api/admin/backup/import") {
+    if (request.method !== "POST") {
+      return methodNotAllowed(["POST"]);
+    }
+    const contentType = request.headers.get("content-type") ?? "";
+    if (!contentType.toLowerCase().includes("application/json")) {
+      return failure(
+        415,
+        "UNSUPPORTED_MEDIA_TYPE",
+        "Backup import expects an application/json body.",
+      );
+    }
+    let bytes = await readRequestBodyBytes(request, MAX_BACKUP_BYTES);
+    if (typeof bytes === "string") {
+      return failure(
+        413,
+        "PAYLOAD_TOO_LARGE",
+        "The backup file exceeds the 64 MB import limit.",
+      );
+    }
+    let payload: unknown;
+    try {
+      payload = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+    } catch {
+      return failure(400, "INVALID_BACKUP", "Backup file must be valid JSON.");
+    }
+    bytes = new Uint8Array();
+    try {
+      const result = await importBackup(env, payload);
+      await writeAudit(env, {
+        operation: "backup_import",
+        actor: admin.email,
+        result: "success",
+        details: {
+          works: result.works,
+          created: result.created,
+          updated: result.updated,
+          objects: result.objects,
+        },
+      });
+      return success<BackupImportResult>(result, {
+        headers: { "cache-control": "no-store" },
+      });
+    } catch (error) {
+      if (error instanceof BackupValidationError) {
+        await writeAudit(env, {
+          operation: "backup_import",
+          actor: admin.email,
+          result: "failed",
+          details: { code: error.code, message: error.message },
+        });
+        return failure(400, error.code, error.message);
+      }
+      throw error;
+    }
   }
 
   if (path === "/api/admin/settings") {

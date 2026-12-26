@@ -108,7 +108,14 @@ export const decryptEmail = async (
 };
 
 const getHmacKey = async (env: Env): Promise<CryptoKey> => {
-  const material = env.EMAIL_ENCRYPTION_KEY ?? "doodlebook-dev-cookie-secret";
+  const material =
+    env.EMAIL_ENCRYPTION_KEY ??
+    (env.ENVIRONMENT === "production"
+      ? undefined
+      : "doodlebook-dev-cookie-secret");
+  if (!material) {
+    throw new Error("EMAIL_ENCRYPTION_KEY is required in production.");
+  }
   return crypto.subtle.importKey(
     "raw",
     encoder.encode(material) as BufferSource,

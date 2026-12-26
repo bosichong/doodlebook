@@ -87,6 +87,15 @@ const pageCopyGroups: Array<{
       >
         操作日志
       </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected="false"
+        data-admin-tab="backup"
+        data-i18n="admin.tab.backup"
+      >
+        数据备份
+      </button>
       <a
         href="/embed"
         role="tab"
@@ -146,145 +155,197 @@ const pageCopyGroups: Array<{
 
     <section class="admin-panel" data-admin-panel="settings" hidden>
       <form class="settings-form" id="admin-settings-form">
-        <label class="check-field">
-          <input name="submissionEnabled" type="checkbox" />
-          <span>
-            <strong data-i18n="admin.settings.submissions">开放投稿</strong>
-            <small data-i18n="admin.settings.submissionsHelp">
-              关闭后访客暂时无法发布新作品。
-            </small>
-          </span>
-        </label>
-        <label class="check-field">
-          <input name="turnstileEnabled" type="checkbox" />
-          <span>
-            <strong data-i18n="admin.settings.turnstile">启用 Turnstile</strong>
-            <small data-i18n="admin.settings.turnstileHelp">
-              提交时必须通过 Cloudflare Turnstile 服务端验证。
-            </small>
-          </span>
-        </label>
-        <div class="form-grid settings-grid">
-          <label class="field">
-            <span data-i18n="admin.settings.cooldown">投稿冷却（秒）</span>
-            <input
-              name="submissionCooldownSeconds"
-              type="number"
-              min="0"
-              max="3600"
-            />
-          </label>
-          <label class="field">
-            <span data-i18n="admin.settings.pageSize">每页作品数</span>
-            <input name="galleryPageSize" type="number" min="4" max="50" />
-          </label>
-          <label class="field">
-            <span data-i18n="admin.settings.recordingBytes">
-              绘画记录上限（字节）
-            </span>
-            <input
-              name="maxRecordingBytes"
-              type="number"
-              min="10000"
-              max="4194304"
-            />
-          </label>
-          <label class="field">
-            <span data-i18n="admin.settings.imageBytes">
-              图片文件上限（字节）
-            </span>
-            <input
-              name="maxImageBytes"
-              type="number"
-              min="100000"
-              max="5242880"
-            />
-          </label>
-          <label class="field">
-            <span data-i18n="admin.settings.pageTitle">页面标题</span>
-            <input name="pageTitle" type="text" maxlength="60" />
-          </label>
-          <label class="field">
-            <span data-i18n="admin.settings.canvasWidth">画布宽度（像素）</span>
-            <input
-              name="canvasWidth"
-              type="number"
-              min="320"
-              max="1600"
-              required
-            />
-            <small class="field-help" data-i18n="admin.settings.canvasHelp">
-              控制新作品的逻辑画布尺寸；已有作品继续使用各自原始尺寸。
-            </small>
-          </label>
-          <label class="field">
-            <span data-i18n="admin.settings.canvasHeight">画布高度（像素）</span
-            >
-            <input
-              name="canvasHeight"
-              type="number"
-              min="240"
-              max="1200"
-              required
-            />
-            <small class="field-help" data-i18n="admin.settings.canvasHelp">
-              控制新作品的逻辑画布尺寸；已有作品继续使用各自原始尺寸。
-            </small>
-          </label>
-          <label class="field">
-            <span data-i18n="admin.settings.pageWidth">页面宽度（像素）</span>
-            <input name="pageWidth" type="number" min="320" max="1920" />
-            <small class="field-help" data-i18n="admin.settings.pageWidthHelp">
-              控制页头、正文和页脚的最大宽度，可设置为 320–1920。
-            </small>
-          </label>
-          <label class="field">
-            <span data-i18n="admin.settings.projectId">项目标识</span>
-            <input
-              name="projectId"
-              type="text"
-              maxlength="40"
-              pattern="[a-z0-9][a-z0-9-]{1,39}"
-            />
-          </label>
-          <label class="field">
-            <span data-i18n="admin.settings.accentColor">主色</span>
-            <input
-              name="accentColor"
-              type="text"
-              pattern="#[0-9a-fA-F]{6}"
-              minlength="7"
-              maxlength="7"
-              placeholder="#557694"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <small
-              class="field-help"
-              data-i18n="admin.settings.accentColorHelp"
-            >
-              按钮、链接和焦点框的颜色。
-            </small>
-          </label>
-          <label class="field">
-            <span data-i18n="admin.settings.borderColor">边线色</span>
-            <input
-              name="borderColor"
-              type="text"
-              pattern="#[0-9a-fA-F]{6}"
-              minlength="7"
-              maxlength="7"
-              placeholder="#546474"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <small
-              class="field-help"
-              data-i18n="admin.settings.borderColorHelp"
-            >
-              卡片边框和分割线，按半透明渲染。
-            </small>
-          </label>
+        <div class="settings-copy">
+          <h2
+            class="settings-copy-title"
+            data-i18n="admin.settings.group.submissions"
+          >
+            投稿与限制
+          </h2>
+          <p
+            class="field-help"
+            data-i18n="admin.settings.group.submissionsHelp"
+          >
+            控制访客投稿、冷却时间以及作品记录和图片大小。
+          </p>
+          <div class="settings-toggle-grid">
+            <label class="check-field">
+              <input name="submissionEnabled" type="checkbox" />
+              <span>
+                <strong data-i18n="admin.settings.submissions">开放投稿</strong>
+                <small data-i18n="admin.settings.submissionsHelp">
+                  关闭后访客暂时无法发布新作品。
+                </small>
+              </span>
+            </label>
+            <label class="check-field">
+              <input name="turnstileEnabled" type="checkbox" />
+              <span>
+                <strong data-i18n="admin.settings.turnstile">
+                  启用 Turnstile
+                </strong>
+                <small data-i18n="admin.settings.turnstileHelp">
+                  提交时必须通过 Cloudflare Turnstile 服务端验证。
+                </small>
+              </span>
+            </label>
+          </div>
+          <div class="form-grid settings-grid">
+            <label class="field">
+              <span data-i18n="admin.settings.cooldown">投稿冷却（秒）</span>
+              <input
+                name="submissionCooldownSeconds"
+                type="number"
+                min="0"
+                max="3600"
+              />
+            </label>
+            <label class="field">
+              <span data-i18n="admin.settings.pageSize">每页作品数</span>
+              <input name="galleryPageSize" type="number" min="4" max="50" />
+            </label>
+            <label class="field">
+              <span data-i18n="admin.settings.recordingBytes">
+                绘画记录上限（字节）
+              </span>
+              <input
+                name="maxRecordingBytes"
+                type="number"
+                min="10000"
+                max="4194304"
+              />
+            </label>
+            <label class="field">
+              <span data-i18n="admin.settings.imageBytes">
+                图片文件上限（字节）
+              </span>
+              <input
+                name="maxImageBytes"
+                type="number"
+                min="100000"
+                max="5242880"
+              />
+            </label>
+          </div>
+        </div>
+        <div class="settings-copy">
+          <h2 class="settings-copy-title" data-i18n="admin.settings.group.site">
+            页面与画布
+          </h2>
+          <p class="field-help" data-i18n="admin.settings.group.siteHelp">
+            控制站点显示名称、页面宽度和新作品的逻辑画布尺寸；已有作品继续使用各自原始尺寸。
+          </p>
+          <div class="form-grid settings-grid">
+            <label class="field field-wide">
+              <span data-i18n="admin.settings.pageTitle">页面标题</span>
+              <input name="pageTitle" type="text" maxlength="60" />
+            </label>
+            <label class="field">
+              <span data-i18n="admin.settings.canvasWidth">
+                画布宽度（像素）
+              </span>
+              <input
+                name="canvasWidth"
+                type="number"
+                min="320"
+                max="1600"
+                required
+              />
+            </label>
+            <label class="field">
+              <span data-i18n="admin.settings.canvasHeight">
+                画布高度（像素）
+              </span>
+              <input
+                name="canvasHeight"
+                type="number"
+                min="240"
+                max="1200"
+                required
+              />
+            </label>
+            <label class="field field-wide">
+              <span data-i18n="admin.settings.pageWidth">页面宽度（像素）</span>
+              <input name="pageWidth" type="number" min="320" max="1920" />
+              <small
+                class="field-help"
+                data-i18n="admin.settings.pageWidthHelp"
+              >
+                控制页头、正文和页脚的最大宽度，可设置为 320–1920。
+              </small>
+            </label>
+          </div>
+        </div>
+        <div class="settings-copy">
+          <h2
+            class="settings-copy-title"
+            data-i18n="admin.settings.group.embed"
+          >
+            嵌入设置
+          </h2>
+          <p class="field-help" data-i18n="admin.settings.group.embedHelp">
+            控制哪些网站可以通过 iframe 嵌入 Doodlebook。
+          </p>
+          <div class="form-grid settings-grid">
+            <label class="field field-wide">
+              <span data-i18n="admin.settings.embedAllowedOrigins">
+                允许嵌入的域名
+              </span>
+              <textarea
+                name="embedAllowedOrigins"
+                rows="2"
+                maxlength="2048"
+                placeholder="https://example.com,https://www.example.com"
+                autocomplete="off"
+                spellcheck="false"></textarea>
+              <small
+                class="field-help"
+                data-i18n="admin.settings.embedAllowedOriginsHelp"
+              >
+                多个来源用逗号分隔并包含 https://；*
+                允许任意网站，留空仅允许本站嵌入。
+              </small>
+            </label>
+          </div>
+        </div>
+        <div class="settings-copy">
+          <h2
+            class="settings-copy-title"
+            data-i18n="admin.settings.group.theme"
+          >
+            外观
+          </h2>
+          <p class="field-help" data-i18n="admin.settings.group.themeHelp">
+            主色用于按钮、链接和焦点框；边线色用于卡片边框和分割线，按半透明渲染。其余颜色会自动适配。
+          </p>
+          <div class="form-grid settings-grid">
+            <label class="field">
+              <span data-i18n="admin.settings.accentColor">主色</span>
+              <input
+                name="accentColor"
+                type="text"
+                pattern="#[0-9a-fA-F]{6}"
+                minlength="7"
+                maxlength="7"
+                placeholder="#557694"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </label>
+            <label class="field">
+              <span data-i18n="admin.settings.borderColor">边线色</span>
+              <input
+                name="borderColor"
+                type="text"
+                pattern="#[0-9a-fA-F]{6}"
+                minlength="7"
+                maxlength="7"
+                placeholder="#546474"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </label>
+          </div>
         </div>
         <div class="settings-copy">
           <h2 class="settings-copy-title" data-i18n="admin.settings.homeCopy">
@@ -412,6 +473,51 @@ const pageCopyGroups: Array<{
           </button>
         </div>
       </form>
+    </section>
+
+    <section class="admin-panel" data-admin-panel="backup" hidden>
+      <div class="admin-cleanup-row">
+        <div>
+          <strong data-i18n="admin.backup.exportTitle">导出备份</strong>
+          <p data-i18n="admin.backup.exportHelp">
+            把全部作品、留言、图片、绘画过程、点赞和设置打包成一个 JSON
+            文件下载，请妥善保存。
+          </p>
+        </div>
+        <a
+          class="button secondary-button"
+          href="/api/admin/backup/export"
+          download
+          data-i18n="admin.backup.export"
+        >
+          下载备份
+        </a>
+      </div>
+      <div class="admin-cleanup-row">
+        <div>
+          <strong data-i18n="admin.backup.importTitle">导入备份</strong>
+          <p data-i18n="admin.backup.importHelp">
+            从备份文件恢复作品和设置。ID 相同的作品会被覆盖，其他现有作品保留。
+          </p>
+        </div>
+        <div class="admin-backup-import">
+          <input
+            type="file"
+            accept="application/json,.json"
+            data-admin-backup-file
+            aria-label="Backup file"
+          />
+          <button
+            type="button"
+            class="button secondary-button"
+            data-admin-backup-import
+            data-i18n="admin.backup.import"
+          >
+            导入
+          </button>
+        </div>
+      </div>
+      <p class="form-status" data-admin-backup-message role="status"></p>
     </section>
 
     <section class="admin-panel" data-admin-panel="logs" hidden>

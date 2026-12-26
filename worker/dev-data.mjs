@@ -1,8 +1,10 @@
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
@@ -86,11 +88,61 @@ class LocalD1PreparedStatement {
 export class LocalD1Database {
   #database;
 
-  constructor(databasePath, schema) {
+  constructor(databasePath, schema, migrations = []) {
     mkdirSync(dirname(databasePath), { recursive: true });
     this.#database = new DatabaseSync(databasePath);
     this.#database.exec("PRAGMA journal_mode = WAL;");
+    this.#database.exec("PRAGMA foreign_keys = ON;");
     this.#database.exec(schema);
+    this.#database.exec(
+      `CREATE TABLE IF NOT EXISTS schema_migrations (
+        name TEXT PRIMARY KEY,
+        applied_at INTEGER NOT NULL
+      )`,
+    );
+    const settingsColumns = this.#database
+      .prepare("PRAGMA table_info(system_settings)")
+      .all();
+    const hasEmbedColumn = settingsColumns.some(
+      (column) => column.name === "embed_allowed_origins",
+    );
+
+    // A database created from the current schema already includes the first two
+    // migrations. Existing databases without the column still run 0002.
+    if (hasEmbedColumn) {
+      const markApplied = this.#database.prepare(
+        `INSERT OR IGNORE INTO schema_migrations (name, applied_at)
+         VALUES (?, ?)`,
+      );
+      markApplied.run("0001_admin_login_rate_limit.sql", Date.now());
+      markApplied.run("0002_system_settings_embed_origins.sql", Date.now());
+    }
+
+    const appliedRows = this.#database
+      .prepare("SELECT name FROM schema_migrations")
+      .all();
+    const applied = new Set(appliedRows.map((row) => row.name));
+
+    for (const migration of migrations) {
+      if (applied.has(migration.name)) {
+        continue;
+      }
+
+      this.#database.exec("BEGIN IMMEDIATE");
+      try {
+        this.#database.exec(migration.sql);
+        this.#database
+          .prepare(
+            `INSERT INTO schema_migrations (name, applied_at)
+             VALUES (?, ?)`,
+          )
+          .run(migration.name, Date.now());
+        this.#database.exec("COMMIT");
+      } catch (error) {
+        this.#database.exec("ROLLBACK");
+        throw new Error(`Migration ${migration.name} failed: ${String(error)}`);
+      }
+    }
   }
 
   prepare(sql) {
@@ -98,7 +150,18 @@ export class LocalD1Database {
   }
 
   async batch(statements) {
-    return Promise.all(statements.map((statement) => statement.run()));
+    this.#database.exec("BEGIN IMMEDIATE");
+    try {
+      const results = [];
+      for (const statement of statements) {
+        results.push(await statement.run());
+      }
+      this.#database.exec("COMMIT");
+      return results;
+    } catch (error) {
+      this.#database.exec("ROLLBACK");
+      throw error;
+    }
   }
 
   async exec(sql) {
@@ -132,7 +195,6 @@ const bytesFromInput = async (value) => {
 };
 
 export class LocalR2Bucket {
-  #objects = new Map();
   #root;
 
   constructor(root) {
@@ -167,7 +229,6 @@ export class LocalR2Bucket {
       uploaded: new Date(),
       key,
     };
-    this.#objects.set(key, stored);
     const paths = this.#paths(key);
     mkdirSync(dirname(paths.dataPath), { recursive: true });
     writeFileSync(paths.dataPath, bytes);
@@ -184,27 +245,20 @@ export class LocalR2Bucket {
   }
 
   async get(key) {
-    let stored = this.#objects.get(key);
-    if (!stored) {
-      const paths = this.#paths(key);
-      if (!existsSync(paths.dataPath) || !existsSync(paths.metadataPath)) {
-        return null;
-      }
-      const metadata = JSON.parse(readFileSync(paths.metadataPath, "utf8"));
-      stored = {
-        bytes: new Uint8Array(readFileSync(paths.dataPath)),
-        etag: metadata.etag,
-        httpMetadata: metadata.httpMetadata ?? {},
-        customMetadata: metadata.customMetadata ?? {},
-        uploaded: new Date(metadata.uploaded),
-        key,
-      };
-      this.#objects.set(key, stored);
-    }
-    if (!stored) {
+    const paths = this.#paths(key);
+    if (!existsSync(paths.dataPath) || !existsSync(paths.metadataPath)) {
       return null;
     }
 
+    const metadata = JSON.parse(readFileSync(paths.metadataPath, "utf8"));
+    const stored = {
+      bytes: new Uint8Array(readFileSync(paths.dataPath)),
+      etag: metadata.etag,
+      httpMetadata: metadata.httpMetadata ?? {},
+      customMetadata: metadata.customMetadata ?? {},
+      uploaded: new Date(metadata.uploaded),
+      key,
+    };
     const bytes = stored.bytes;
     const response = new Response(bytes);
     return {
@@ -230,14 +284,25 @@ export class LocalR2Bucket {
   }
 
   async delete(key) {
-    this.#objects.delete(key);
     const paths = this.#paths(key);
     rmSync(paths.dataPath, { force: true });
     rmSync(paths.metadataPath, { force: true });
   }
 
   async head(key) {
-    return (await this.get(key)) ?? null;
+    const paths = this.#paths(key);
+    if (!existsSync(paths.dataPath) || !existsSync(paths.metadataPath)) {
+      return null;
+    }
+    const metadata = JSON.parse(readFileSync(paths.metadataPath, "utf8"));
+    return {
+      key,
+      size: statSync(paths.dataPath).size,
+      etag: metadata.etag,
+      httpMetadata: metadata.httpMetadata ?? {},
+      customMetadata: metadata.customMetadata ?? {},
+      uploaded: new Date(metadata.uploaded),
+    };
   }
 }
 
@@ -247,8 +312,16 @@ export const createLocalData = (
 ) => {
   const databasePath = resolve(dataRoot, "doodlebook.sqlite");
   const schema = readFileSync(resolve(root, "database/schema.sql"), "utf8");
+  const migrationsDirectory = resolve(root, "database/migrations");
+  const migrations = readdirSync(migrationsDirectory)
+    .filter((name) => name.endsWith(".sql"))
+    .sort()
+    .map((name) => ({
+      name,
+      sql: readFileSync(resolve(migrationsDirectory, name), "utf8"),
+    }));
   return {
-    database: new LocalD1Database(databasePath, schema),
+    database: new LocalD1Database(databasePath, schema, migrations),
     bucket: new LocalR2Bucket(resolve(dataRoot, "r2")),
   };
 };

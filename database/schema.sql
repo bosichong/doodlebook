@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS work_likes (
 CREATE TABLE IF NOT EXISTS admin_sessions (
   id TEXT PRIMARY KEY,
   email TEXT NOT NULL,
+  credential_version TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL
 );
@@ -39,6 +40,12 @@ CREATE TABLE IF NOT EXISTS admin_login_attempts (
   key TEXT PRIMARY KEY,
   failed_count INTEGER NOT NULL,
   window_started_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS request_rate_limits (
+  key TEXT PRIMARY KEY,
+  hits INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS audit_logs (
@@ -63,7 +70,8 @@ CREATE TABLE IF NOT EXISTS system_settings (
   canvas_height INTEGER NOT NULL DEFAULT 480,
   page_title TEXT NOT NULL DEFAULT 'Doodlebook',
   project_id TEXT NOT NULL DEFAULT 'doodlebook',
-  page_width INTEGER NOT NULL DEFAULT 680,
+  page_width INTEGER NOT NULL DEFAULT 700,
+  embed_allowed_origins TEXT,
   accent_color TEXT NOT NULL DEFAULT '#557694',
   border_color TEXT NOT NULL DEFAULT '#546474',
   home_eyebrow TEXT NOT NULL DEFAULT '',
@@ -104,6 +112,9 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_work_id
 
 CREATE INDEX IF NOT EXISTS idx_admin_login_attempts_window
   ON admin_login_attempts (window_started_at);
+
+CREATE INDEX IF NOT EXISTS idx_request_rate_limits_expires_at
+  ON request_rate_limits (expires_at);
 
 INSERT OR IGNORE INTO system_settings (
   id,

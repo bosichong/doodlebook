@@ -30,7 +30,7 @@
   --shadow-strong: rgb(31 48 64 / 18%);
   --overlay: rgb(15 23 32 / 46%);
   --glass-blur: blur(18px) saturate(125%);
-  --content-width: 680px;
+  --content-width: 700px;
   --radius-small: 6px;
   --radius-medium: 12px;
   font-family:
@@ -367,6 +367,318 @@ h3 {
   color: var(--muted);
 }
 
+/* Help documentation */
+
+.docs-heading {
+  max-width: 760px;
+}
+
+.docs-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.docs-layout {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: clamp(1.25rem, 4vw, 2.5rem);
+  align-items: start;
+}
+
+.docs-toc {
+  position: sticky;
+  top: 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.docs-toc-label {
+  margin: 0 0 0.35rem;
+  padding-inline: 0.5rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 720;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.docs-toc a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-radius: var(--radius-small);
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.docs-toc a:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.docs-toc a span:first-child {
+  color: var(--accent);
+  font-size: 0.62rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.docs-content {
+  display: grid;
+  min-width: 0;
+  gap: 1.25rem;
+}
+
+.docs-section {
+  min-width: 0;
+  padding: clamp(1.1rem, 4vw, 1.75rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+  box-shadow: 0 12px 36px var(--shadow);
+  scroll-margin-top: 1rem;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.docs-section-index {
+  margin: 0 0 0.65rem;
+  color: var(--accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.docs-section h2 {
+  margin-bottom: 0.7rem;
+  font-size: clamp(1.45rem, 4vw, 1.9rem);
+}
+
+.docs-section h3 {
+  margin-top: 1.75rem;
+  font-size: 1.02rem;
+}
+
+.docs-section p,
+.docs-section li {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.docs-section > p:last-child,
+.docs-section > h3 + p {
+  margin-bottom: 0;
+}
+
+.docs-callout {
+  margin: 1.1rem 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-small);
+  background: var(--accent-soft);
+}
+
+.docs-callout strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--ink);
+  font-size: 0.8rem;
+}
+
+.docs-callout p {
+  margin: 0;
+}
+
+.docs-code {
+  max-width: 100%;
+  margin: 0.85rem 0;
+  padding: 0.85rem 0.95rem;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface-strong));
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.76rem;
+  line-height: 1.55;
+  tab-size: 2;
+}
+
+.docs-code code {
+  font: inherit;
+}
+
+.docs-code-block {
+  position: relative;
+  margin: 0.85rem 0 0.2rem;
+}
+
+.docs-code-block .docs-code {
+  min-height: 5.7rem;
+  margin: 0;
+  padding-right: 6rem;
+}
+
+.docs-copy-button {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+}
+
+.docs-status {
+  min-height: 1.3em;
+  margin: 0.4rem 0 0;
+  font-size: 0.72rem;
+}
+
+.docs-status.is-error {
+  color: var(--danger);
+}
+
+.docs-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 1rem 0 0.25rem;
+}
+
+.docs-facts > div {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--field);
+}
+
+.docs-facts span {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.docs-facts code {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.68rem;
+}
+
+.docs-note {
+  margin: 0.8rem 0 0;
+  padding-left: 0.8rem;
+  border-left: 2px solid var(--accent-border);
+  font-size: 0.78rem !important;
+}
+
+.docs-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+}
+
+.docs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.docs-table th,
+.docs-table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.docs-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.docs-table th {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 680;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.docs-table td {
+  color: var(--muted);
+}
+
+.docs-table td:first-child {
+  white-space: nowrap;
+}
+
+.docs-table code {
+  color: var(--accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.74rem;
+}
+
+.docs-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.docs-card {
+  padding: 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--field);
+}
+
+.docs-card h3 {
+  margin-top: 0;
+}
+
+.docs-card p {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+}
+
+.docs-faq-list {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1.15rem;
+}
+
+.docs-faq-list details {
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--field);
+}
+
+.docs-faq-list summary {
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.docs-faq-list details p {
+  margin: 0.6rem 0 0;
+  font-size: 0.8rem;
+}
+
 /* Workbench */
 
 .workbench {
@@ -393,6 +705,10 @@ h3 {
 }
 
 .workbench-toolbar {
+  /* 调色板是工具栏里的绝对定位弹层：工具栏自身带 backdrop-filter，
+     会形成独立层叠上下文，不给 z-index 会被后面的 .publish-form 盖住 */
+  position: relative;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -729,7 +1045,7 @@ kbd {
 
 .gallery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
   gap: 1.1rem;
 }
 
@@ -859,6 +1175,7 @@ kbd {
 }
 
 .gallery-empty {
+  grid-column: 1 / -1;
   width: 100%;
   padding: 5rem 1rem;
   border: 1px dashed var(--line);
@@ -1271,6 +1588,12 @@ kbd {
   border-top: 1px solid var(--line);
 }
 
+.settings-copy:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .settings-copy-title {
   margin: 0;
   font-size: 1rem;
@@ -1282,6 +1605,17 @@ kbd {
 
 .settings-copy .settings-grid {
   margin-top: 1rem;
+}
+
+.settings-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.settings-toggle-grid .check-field {
+  margin: 0;
 }
 
 .settings-copy-groups {
@@ -1677,6 +2011,28 @@ kbd {
     max-width: none;
   }
 
+  .docs-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .docs-toc {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .docs-toc-label {
+    flex-basis: 100%;
+    margin-bottom: 0.15rem;
+  }
+
+  .docs-toc a {
+    padding: 0.4rem 0.55rem;
+    border: 1px solid var(--line);
+  }
+
   .gallery-grid {
     gap: 0.75rem;
   }
@@ -1691,6 +2047,10 @@ kbd {
 
   .gallery-card-description {
     display: none;
+  }
+
+  .settings-toggle-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .replay-badge {
@@ -1728,7 +2088,16 @@ kbd {
     width: min(calc(100% - 1.25rem), var(--content-width));
   }
 
-  nav a:nth-child(3) {
+  .gallery-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .docs-facts,
+  .docs-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .site-header nav a[href="/admin"] {
     display: none;
   }
 

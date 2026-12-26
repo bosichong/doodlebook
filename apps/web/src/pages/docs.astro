@@ -1,0 +1,461 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Help" titleKey="meta.docs">
+  <section class="page-heading docs-heading">
+    <p class="eyebrow" data-i18n="docs.eyebrow">帮助中心</p>
+    <h1 data-i18n="docs.heading">安装、集成与使用文档</h1>
+    <p class="lead" data-i18n="docs.lead">
+      从本地运行到嵌入已有网站，再到日常发布、回放和后台维护，这里提供一份随项目一起部署的帮助文档。
+    </p>
+    <div class="docs-hero-actions">
+      <a class="button" href="#docs-install" data-i18n="docs.quickInstall">
+        快速安装
+      </a>
+      <a
+        class="button secondary-button"
+        href="/embed"
+        data-i18n="docs.openBuilder"
+      >
+        打开嵌入配置
+      </a>
+    </div>
+  </section>
+
+  <div class="docs-layout">
+    <aside class="docs-toc" data-i18n-attr="aria-label:docs.tocAria">
+      <p class="docs-toc-label" data-i18n="docs.tocLabel">目录</p>
+      <a href="#docs-install">
+        <span aria-hidden="true">01</span>
+        <span data-i18n="docs.tocInstall">安装与部署</span>
+      </a>
+      <a href="#docs-integrate">
+        <span aria-hidden="true">02</span>
+        <span data-i18n="docs.tocIntegrate">网站集成</span>
+      </a>
+      <a href="#docs-use">
+        <span aria-hidden="true">03</span>
+        <span data-i18n="docs.tocUse">访客使用</span>
+      </a>
+      <a href="#docs-admin">
+        <span aria-hidden="true">04</span>
+        <span data-i18n="docs.tocAdmin">管理后台</span>
+      </a>
+      <a href="#docs-tips">
+        <span aria-hidden="true">05</span>
+        <span data-i18n="docs.tocTips">常见问题</span>
+      </a>
+    </aside>
+
+    <div class="docs-content">
+      <section class="docs-section" id="docs-install">
+        <p class="docs-section-index" aria-hidden="true">01 / INSTALL</p>
+        <h2 data-i18n="docs.installHeading">安装与部署</h2>
+        <p data-i18n="docs.installLead">
+          Doodlebook 使用 pnpm workspace，本地模式不依赖
+          Cloudflare；生产环境既支持 Cloudflare
+          Workers，也可以部署到自己的服务器或 Docker 平台。
+        </p>
+
+        <div class="docs-callout">
+          <strong data-i18n="docs.installRequirementLabel">运行要求</strong>
+          <p data-i18n="docs.installRequirementBody">
+            需要 Node.js 24 或更高版本，以及 pnpm 11 或更高版本。
+          </p>
+        </div>
+
+        <h3 data-i18n="docs.installLocalHeading">本地启动</h3>
+        <p data-i18n="docs.installLocalBody">
+          安装依赖并运行完整本地应用。首次启动会自动准备本地 SQLite 与文件型
+          R2，无需额外数据库。
+        </p>
+        <pre class="docs-code"><code>pnpm install
+pnpm local:start</code></pre>
+
+        <div class="docs-facts">
+          <div>
+            <span data-i18n="docs.installAppUrl">应用地址</span>
+            <code>http://127.0.0.1:8787</code>
+          </div>
+          <div>
+            <span data-i18n="docs.installAdminUrl">管理后台</span>
+            <code>http://127.0.0.1:8787/admin</code>
+          </div>
+          <div>
+            <span data-i18n="docs.installAdminDefault">本地默认账号</span>
+            <code>admin / admin</code>
+          </div>
+        </div>
+        <p class="docs-note" data-i18n="docs.installDataIsolation">
+          本地数据保存在 .wrangler/dev，并且不会提交到
+          Git。本地作品、图片和设置不会自动同步到生产；Cloudflare 生产使用远程
+          D1/R2，Docker 生产使用独立数据卷。
+        </p>
+
+        <h3 data-i18n="docs.deployOptionsHeading">生产部署方案</h3>
+        <div class="docs-table-wrap">
+          <table class="docs-table">
+            <thead>
+              <tr>
+                <th data-i18n="docs.deployPlatform">平台</th>
+                <th data-i18n="docs.deployMethod">部署方式</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Cloudflare Workers</td>
+                <td data-i18n="docs.deployCloudflareBody">
+                  使用 Workers、D1 和 R2，无需维护服务器。
+                </td>
+              </tr>
+              <tr>
+                <td>Docker</td>
+                <td data-i18n="docs.deployDockerBody">
+                  适用于 VPS、独服、NAS 或支持持久卷的 Docker 云平台。
+                </td>
+              </tr>
+              <tr>
+                <td>Node.js + systemd</td>
+                <td data-i18n="docs.deployNodeBody">
+                  直接在 Linux 主机运行，使用 SQLite 和本地文件目录。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 data-i18n="docs.installProductionHeading">Cloudflare Workers</h3>
+        <p data-i18n="docs.installProductionBody">
+          创建 Cloudflare D1 和 R2 资源后，把真实资源 ID 写入
+          wrangler.jsonc，执行 database/schema.sql，并配置生产密钥。
+        </p>
+        <pre class="docs-code"><code>pnpm deploy:production</code></pre>
+        <p class="docs-note" data-i18n="docs.installProductionSecrets">
+          生产环境至少应设置 ADMIN_PASSWORD 和 EMAIL_ENCRYPTION_KEY；启用
+          Turnstile 时再配置它的 Site Key 与 Secret，不要沿用本地默认密码。
+        </p>
+
+        <h3 data-i18n="docs.deployDockerHeading">Docker 自托管</h3>
+        <p data-i18n="docs.deployDockerDescription">
+          复制服务器环境变量模板，填写 HTTPS 域名和密钥，再启动
+          Compose。数据会保存在独立命名卷 doodlebook-data 中，与本地和
+          Cloudflare 生产数据互不影响。
+        </p>
+        <pre
+          class="docs-code"><code>cp .env.server.example .env.production
+docker compose up -d --build
+docker compose logs -f doodlebook</code></pre>
+        <p class="docs-note" data-i18n="docs.deployDockerProxy">
+          容器默认监听 127.0.0.1:8787，请用 Caddy、Nginx 或云平台负载均衡提供
+          HTTPS，并把 PUBLIC_APP_URL 设置为最终外网地址。
+        </p>
+
+        <h3 data-i18n="docs.deployNodeHeading">Node.js + systemd</h3>
+        <p data-i18n="docs.deployNodeDescription">
+          服务器已安装 Node.js 24 时，可以使用 pnpm start:server
+          直接运行生产服务。通过环境变量设置域名、管理员密码、加密密钥和独立的
+          DATA_DIR，再用 systemd 托管并放在 HTTPS 反向代理后面。
+        </p>
+        <pre
+          class="docs-code"><code>pnpm install
+pnpm build
+pnpm start:server</code></pre>
+        <p class="docs-note" data-i18n="docs.deploySecretsNote">
+          无论选择哪种平台，都请先备份原有数据，并把 EMAIL_ENCRYPTION_KEY
+          保存到安全位置；更换该密钥后历史邮箱密文将无法解密。
+        </p>
+
+        <h3 data-i18n="docs.deployCredentialsHeading">
+          管理员凭据与邮箱加密密钥
+        </h3>
+        <p data-i18n="docs.deployCredentialsBody">
+          请分别生成管理员密码和邮箱加密密钥，不要重复使用。ADMIN_PASSWORD
+          只用于后台登录，可以修改；EMAIL_ENCRYPTION_KEY
+          用于加密投稿邮箱，从接收第一份投稿起就必须稳定保存。
+        </p>
+        <pre
+          class="docs-code"><code>openssl rand -base64 24   # ADMIN_PASSWORD
+openssl rand -base64 32   # EMAIL_ENCRYPTION_KEY</code></pre>
+        <pre
+          class="docs-code"><code># Cloudflare Workers
+pnpm dlx wrangler@4.34.0 secret put ADMIN_PASSWORD --env production
+pnpm dlx wrangler@4.34.0 secret put EMAIL_ENCRYPTION_KEY --env production
+
+# Docker: write both generated values into .env.production</code></pre>
+
+        <h3 data-i18n="docs.changeAdminHeading">修改管理员用户名或密码</h3>
+        <p data-i18n="docs.changeAdminBody">
+          Cloudflare 环境修改 wrangler.jsonc 中的 ADMIN_USERNAME，并用 wrangler
+          secret put 更新 ADMIN_PASSWORD 后重新部署。Docker 或 systemd
+          环境修改对应的环境变量文件，再重建容器或重启服务。已有会话最长保留 7
+          天；如需立即全部退出，请清空数据库中的 admin_sessions 表。
+        </p>
+        <pre
+          class="docs-code"><code># Cloudflare Workers
+pnpm dlx wrangler@4.34.0 secret put ADMIN_PASSWORD --env production
+pnpm deploy:production
+
+# Docker self-hosting (edit .env.production first)
+docker compose up -d --force-recreate</code></pre>
+        <p class="docs-note" data-i18n="docs.changeAdminNote">
+          修改管理员密码不会改变邮箱加密密钥。不要为了修改管理员密码而更换
+          EMAIL_ENCRYPTION_KEY。
+        </p>
+      </section>
+
+      <section class="docs-section" id="docs-integrate">
+        <p class="docs-section-index" aria-hidden="true">02 / EMBED</p>
+        <h2 data-i18n="docs.integrateHeading">网站集成</h2>
+        <p data-i18n="docs.integrateLead">
+          推荐使用官方 embed.js。只需一段 HTML，脚本便会创建
+          iframe、校验来源并自动调整高度。
+        </p>
+
+        <h3 data-i18n="docs.integrateScriptHeading">官方脚本接入</h3>
+        <p data-i18n="docs.integrateScriptBody">
+          下面的代码已自动使用当前部署地址。把 full 改成 canvas 或
+          gallery，即可切换显示模式。
+        </p>
+        <div class="docs-code-block">
+          <pre class="docs-code"><code data-docs-embed-code /></pre>
+          <button
+            class="small-button docs-copy-button"
+            type="button"
+            data-docs-copy
+            data-i18n="docs.integrateCopy"
+          >
+            复制代码
+          </button>
+        </div>
+        <p class="docs-status" data-docs-copy-status role="status"></p>
+
+        <h3 data-i18n="docs.integrateModesHeading">三种显示模式</h3>
+        <div class="docs-table-wrap">
+          <table class="docs-table">
+            <thead>
+              <tr>
+                <th data-i18n="docs.integrateMode">模式</th>
+                <th data-i18n="docs.integrateDescription">用途</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>full</code></td>
+                <td data-i18n="docs.integrateModeFull">
+                  同时显示画板、发布表单和公开作品列表。
+                </td>
+              </tr>
+              <tr>
+                <td><code>canvas</code></td>
+                <td data-i18n="docs.integrateModeCanvas">
+                  只显示绘画和发布表单，不显示公开作品列表。
+                </td>
+              </tr>
+              <tr>
+                <td><code>gallery</code></td>
+                <td data-i18n="docs.integrateModeGallery">
+                  只显示公开作品列表，适合嵌在文章或展示页中。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 data-i18n="docs.integrateBuilderHeading">可选参数与 iframe</h3>
+        <p data-i18n="docs.integrateBuilderBody">
+          登录后台后可在嵌入配置页实时预览并生成代码；不能插入脚本的编辑器也可以直接使用
+          iframe。
+        </p>
+        <pre
+          class="docs-code"><code>/embed?mode=full
+/embed?mode=canvas
+/embed?mode=gallery</code></pre>
+        <p data-i18n="docs.integrateDirectBody">
+          脚本还支持 data-height、data-title 和 data-loading 参数；自行创建
+          iframe 时请保留 allow="clipboard-write"。
+        </p>
+
+        <h3 data-i18n="docs.integrateSecurityHeading">允许嵌入与 CSP</h3>
+        <p data-i18n="docs.integrateSecurityBody">
+          在管理后台的系统设置中维护允许嵌入的域名。填写完整来源并用逗号分隔；*
+          允许任意网站，留空仅允许本站嵌入。
+        </p>
+        <p class="docs-note" data-i18n="docs.integrateCspLabel">
+          宿主页面如果启用了内容安全策略，需要允许当前 Doodlebook 域名作为脚本和
+          iframe 来源。
+        </p>
+      </section>
+
+      <section class="docs-section" id="docs-use">
+        <p class="docs-section-index" aria-hidden="true">03 / USE</p>
+        <h2 data-i18n="docs.useHeading">访客使用</h2>
+        <p data-i18n="docs.useLead">
+          访客无需注册。画布内容与未提交的草稿只保存在当前浏览器，发布后才会写入服务器。
+        </p>
+
+        <div class="docs-card-grid">
+          <article class="docs-card">
+            <h3 data-i18n="docs.useDrawHeading">绘画与编辑</h3>
+            <p data-i18n="docs.useDrawBody">
+              支持鼠标、触屏和触控笔；可切换画笔、橡皮擦、颜色与粗细，并使用撤销、重做和清空。
+            </p>
+          </article>
+          <article class="docs-card">
+            <h3 data-i18n="docs.usePublishHeading">填写并发布</h3>
+            <p data-i18n="docs.usePublishBody">
+              填写昵称和必填邮箱，可选留言与个人网址。邮箱加密保存，不会出现在公开页面。
+            </p>
+          </article>
+          <article class="docs-card">
+            <h3 data-i18n="docs.useReplayHeading">回放与点赞</h3>
+            <p data-i18n="docs.useReplayBody">
+              作品详情会保留完整绘画过程，可暂停、跳转进度和切换 0.5×–4×
+              倍速；每位访客可点一次赞。
+            </p>
+          </article>
+          <article class="docs-card">
+            <h3 data-i18n="docs.useShareHeading">分享作品</h3>
+            <p data-i18n="docs.useShareBody">
+              可以复制包含作品文字与链接的分享内容，或打开原图地址，分享最终画面与回放页面。
+            </p>
+          </article>
+          <article class="docs-card">
+            <h3 data-i18n="docs.useMobileHeading">移动端体验</h3>
+            <p data-i18n="docs.useMobileBody">
+              画布、工具栏与作品列表均适配窄屏；作品列表会根据页面宽度自动分列，手机上单列展示。
+            </p>
+          </article>
+          <article class="docs-card">
+            <h3 data-i18n="docs.useDraftHeading">本地草稿</h3>
+            <p data-i18n="docs.useDraftBody">
+              刷新的绘画、留言和昵称会从 IndexedDB
+              自动恢复；邮箱不会进入草稿，发布成功后会清除草稿。
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="docs-section" id="docs-admin">
+        <p class="docs-section-index" aria-hidden="true">04 / ADMIN</p>
+        <h2 data-i18n="docs.adminHeading">管理后台</h2>
+        <p data-i18n="docs.adminLead">
+          管理员通过 /admin
+          登录后可以维护作品、留言、站点设置、嵌入方式和数据备份。
+        </p>
+
+        <h3 data-i18n="docs.adminWorksHeading">作品与留言</h3>
+        <p data-i18n="docs.adminWorksBody">
+          按状态或关键词筛选作品，查看加密邮箱，编辑标题、昵称、留言和网址，并执行隐藏、恢复公开、恢复或删除。
+        </p>
+
+        <h3 data-i18n="docs.adminSettingsHeading">系统设置</h3>
+        <p data-i18n="docs.adminSettingsBody">
+          可调整投稿开关、冷却时间、作品数量、画布尺寸、页面宽度、允许嵌入的域名、主色、边线色和站点文案；保存后立即应用到新请求。
+        </p>
+
+        <h3 data-i18n="docs.adminBackupHeading">完整备份与恢复</h3>
+        <p data-i18n="docs.adminBackupBody">
+          数据备份会把作品、留言、设置、点赞和 R2
+          中的原图、缩略图、绘画过程及旧快照一起导出一个 JSON 文件。图片以
+          Base64 写入 objects 字段。
+        </p>
+        <div class="docs-callout">
+          <strong data-i18n="docs.adminBackupStorageHeading">妥善保存</strong>
+          <p data-i18n="docs.adminBackupStorageBody">
+            备份文件包含站点完整内容，应离线加密保存并限制访问。媒体原始总量上限为
+            32 MB，最终 JSON 上限为 64 MB。
+          </p>
+        </div>
+        <p data-i18n="docs.adminBackupRestoreBody">
+          导入时会完整校验文件与绘画记录；相同作品 ID
+          会覆盖，其他现有作品保留。邮箱密文恢复后仍需原来的加密密钥才能解密。
+        </p>
+
+        <h3 data-i18n="docs.adminLogsHeading">操作日志</h3>
+        <p data-i18n="docs.adminLogsBody">
+          登录、设置修改、作品状态变化、邮箱查看、备份导入导出及文件清理结果都会留下记录，便于排查问题。
+        </p>
+      </section>
+
+      <section class="docs-section" id="docs-tips">
+        <p class="docs-section-index" aria-hidden="true">05 / TIPS</p>
+        <h2 data-i18n="docs.tipsHeading">常见问题</h2>
+        <p data-i18n="docs.tipsLead">
+          部署和使用时最常见的问题通常来自投稿开关、人机验证、嵌入白名单或上传大小。
+        </p>
+
+        <div class="docs-faq-list">
+          <details>
+            <summary data-i18n="docs.tipSubmissionsHeading">
+              访客提示“投稿暂未开放”
+            </summary>
+            <p data-i18n="docs.tipSubmissionsBody">
+              在管理后台的系统设置中启用投稿，并检查访客冷却时间。
+            </p>
+          </details>
+          <details>
+            <summary data-i18n="docs.tipEmbedHeading">
+              嵌入后画板没有显示
+            </summary>
+            <p data-i18n="docs.tipEmbedBody">
+              检查宿主页面是否允许脚本和
+              iframe，并确认管理后台中的允许嵌入域名包含宿主站点来源。
+            </p>
+          </details>
+          <details>
+            <summary data-i18n="docs.tipUploadHeading">
+              发布时提示文件过大
+            </summary>
+            <p data-i18n="docs.tipUploadBody">
+              减少笔迹数量，或在系统设置中提高绘画记录和图片上限；这些限制仍受
+              Worker 请求大小影响。
+            </p>
+          </details>
+          <details>
+            <summary data-i18n="docs.tipSecurityHeading">
+              恢复备份后看不到历史邮箱
+            </summary>
+            <p data-i18n="docs.tipSecurityBody">
+              邮箱在备份中保持密文。恢复环境必须继续使用导出时同一份
+              EMAIL_ENCRYPTION_KEY。
+            </p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { copyText } from "@doodlebook/share-card";
+  import { t } from "../features/i18n";
+
+  const code = document.querySelector<HTMLElement>("[data-docs-embed-code]");
+  const copyButton =
+    document.querySelector<HTMLButtonElement>("[data-docs-copy]");
+  const copyStatus = document.querySelector<HTMLElement>(
+    "[data-docs-copy-status]",
+  );
+
+  if (code) {
+    const closeTag = `</${String.fromCharCode(115, 99, 114, 105, 112, 116)}>`;
+    const scriptUrl = new URL("/embed.js", window.location.origin).href;
+    code.textContent = `<script async src="${scriptUrl}"
+  data-doodlebook
+  data-mode="full">${closeTag}`;
+  }
+
+  copyButton?.addEventListener("click", async () => {
+    if (!code?.textContent) {
+      return;
+    }
+    const copied = await copyText(code.textContent);
+    if (copyStatus) {
+      copyStatus.textContent = t(
+        copied ? "docs.integrateCopied" : "docs.integrateCopyFailed",
+      );
+      copyStatus.classList.toggle("is-error", !copied);
+    }
+  });
+</script>

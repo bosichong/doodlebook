@@ -1,9 +1,11 @@
 import type {
   AdminStats,
   AdminWork,
+  AdminWorkEmail,
   AdminWorkListPayload,
   ApiResponse,
   AuditLogEntry,
+  BackupImportResult,
   PublicConfig,
   PublicWork,
   Recording,
@@ -168,6 +170,18 @@ export const patchAdminWorkContent = (
   request(`/api/admin/works/${encodeURIComponent(id)}`, {
     method: "PATCH",
     body: formData,
+  });
+
+export const fetchAdminWorkEmail = (id: string): Promise<AdminWorkEmail> =>
+  request(`/api/admin/works/${encodeURIComponent(id)}/email`);
+
+export const importAdminBackup = (
+  payload: string,
+): Promise<BackupImportResult> =>
+  request("/api/admin/backup/import", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: payload,
   });
 
 export const deleteAdminWork = (

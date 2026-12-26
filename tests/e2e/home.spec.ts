@@ -45,12 +45,32 @@ const canvasHash = async (page: Page, selector: string): Promise<number[]> =>
     return Array.from(new Uint8Array(digest));
   });
 
+const imageHash = async (page: Page, url: string): Promise<number[]> =>
+  page.evaluate(async (imageUrl) => {
+    const image = new Image();
+    image.src = imageUrl;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw new Error("Canvas 2D context is unavailable.");
+    }
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      pixels.buffer as ArrayBuffer,
+    );
+    return Array.from(new Uint8Array(digest));
+  }, url);
+
 const publishCurrentWork = async (
   page: Page,
   nickname: string,
-): Promise<number[]> => {
+): Promise<string> => {
   await drawStroke(page, [0.18, 0.22], [0.72, 0.7]);
-  const originalHash = await canvasHash(page, "#drawing-canvas");
   await page
     .locator('#publish-form textarea[name="description"]')
     .fill(`${nickname} message`);
@@ -61,7 +81,8 @@ const publishCurrentWork = async (
     page.waitForURL(/\/works\/[0-9a-f-]+/u),
     page.locator(".publish-button").click(),
   ]);
-  return originalHash;
+  const id = new URL(page.url()).pathname.split("/").pop() ?? "";
+  return new URL(`/media/${id}/original.png`, page.url()).href;
 };
 
 test("draws, undoes, redoes, and confirms clear", async ({ page }) => {
@@ -152,7 +173,7 @@ test("publishes a work, plays its replay by default, and shows the message", asy
   page,
 }) => {
   await page.goto("/");
-  const originalHash = await publishCurrentWork(page, "E2E 中文作者");
+  const originalImageUrl = await publishCurrentWork(page, "E2E 中文作者");
 
   await expect(
     page.getByRole("heading", { name: "E2E 中文作者" }),
@@ -202,7 +223,9 @@ test("publishes a work, plays its replay by default, and shows the message", asy
     await page.locator("#replay-progress").getAttribute("max"),
   );
   await page.locator("#replay-progress").fill(String(replayDuration));
-  expect(await canvasHash(page, "#replay-canvas")).toEqual(originalHash);
+  expect(await canvasHash(page, "#replay-canvas")).toEqual(
+    await imageHash(page, originalImageUrl),
+  );
 
   await page.goto("/gallery");
   await expect(page.locator("[data-gallery-grid]")).toHaveCSS(
@@ -288,6 +311,77 @@ test("mounts the one-script embed loader", async ({ page }) => {
   await expect(frame).toBeVisible();
   await expect(frame).toHaveAttribute("src", /\/embed\?mode=full/u);
   await expect(frame).toHaveAttribute("allow", "clipboard-write");
+});
+
+test("serves the in-project help documentation", async ({ page }) => {
+  await page.goto("/docs");
+  await expect(
+    page.getByRole("heading", {
+      name: "安装、集成与使用",
+      level: 1,
+    }),
+  ).toBeVisible();
+  await expect(page.locator(".site-header a[href='/docs']")).toBeVisible();
+  await expect(page.locator(".docs-section")).toHaveCount(5);
+  await expect(page.locator("[data-docs-embed-code]")).toContainText(
+    `${new URL("/embed.js", page.url()).href}`,
+  );
+});
+
+test("adapts gallery columns to the page width and uses one column on narrow screens", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const configLoaded = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/config",
+  );
+  await page.goto("/gallery");
+  await configLoaded;
+  await page.waitForFunction(
+    () =>
+      document.documentElement.style.getPropertyValue("--content-width") !== "",
+  );
+
+  await page.evaluate(() => {
+    const element = document.createElement("div");
+    element.className = "gallery-grid";
+    element.dataset.responsiveGallery = "true";
+    for (let index = 0; index < 8; index += 1) {
+      const item = document.createElement("div");
+      item.textContent = String(index);
+      element.appendChild(item);
+    }
+    document.querySelector("main")?.appendChild(element);
+  });
+  const responsiveGrid = page.locator("[data-responsive-gallery]");
+  const countColumns = async (): Promise<number> =>
+    responsiveGrid.evaluate((element) => {
+      const items = Array.from(element.children) as HTMLElement[];
+      const firstTop = items[0]?.getBoundingClientRect().top ?? 0;
+      return items.filter(
+        (item) => Math.abs(item.getBoundingClientRect().top - firstTop) < 1,
+      ).length;
+    });
+
+  await page
+    .locator("html")
+    .evaluate((element) =>
+      element.style.setProperty("--content-width", "1000px"),
+    );
+  expect(await countColumns()).toBe(4);
+
+  await page
+    .locator("html")
+    .evaluate((element) =>
+      element.style.setProperty("--content-width", "700px"),
+    );
+  expect(await countColumns()).toBe(3);
+
+  await page.setViewportSize({ width: 600, height: 900 });
+  expect(await countColumns()).toBe(2);
+
+  await page.setViewportSize({ width: 430, height: 900 });
+  expect(await countColumns()).toBe(1);
 });
 
 test("switches and remembers English, Simplified Chinese, and Traditional Chinese", async ({

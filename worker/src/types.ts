@@ -17,6 +17,8 @@ export type Env = {
   PUBLIC_API_ALLOWED_ORIGINS?: string;
   EMBED_ALLOWED_ORIGINS?: string;
   STATS_UTC_OFFSET_MINUTES?: string;
+  PUBLIC_SUBMISSION_RATE_LIMIT?: string;
+  PUBLIC_LIKE_RATE_LIMIT?: string;
 };
 
 export interface AdminIdentity {

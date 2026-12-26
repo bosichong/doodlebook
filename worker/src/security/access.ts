@@ -27,6 +27,7 @@ export const ADMIN_SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 interface AdminSessionRow {
   email: string;
+  credential_version: string;
   expires_at: number;
 }
 
@@ -70,6 +71,11 @@ const hashSessionToken = async (token: string): Promise<string> => {
     .replaceAll("/", "_")
     .replace(/=+$/u, "");
 };
+
+const adminCredentialVersion = async (env: Env): Promise<string> =>
+  hashSessionToken(
+    `admin-credentials\n${(env.ADMIN_USERNAME ?? "").trim().toLowerCase()}\n${env.ADMIN_PASSWORD ?? ""}`,
+  );
 
 const equalDigests = (left: Uint8Array, right: Uint8Array): boolean => {
   let difference = left.length ^ right.length;
@@ -127,10 +133,15 @@ export const createAdminSession = async (
     .bind(createdAt)
     .run();
   await env.DB.prepare(
-    `INSERT INTO admin_sessions (id, email, created_at, expires_at)
-     VALUES (?, ?, ?, ?)`,
+    `INSERT INTO admin_sessions (
+       id,
+       email,
+       credential_version,
+       created_at,
+       expires_at
+     ) VALUES (?, ?, ?, ?, ?)`,
   )
-    .bind(id, username, createdAt, expiresAt)
+    .bind(id, username, await adminCredentialVersion(env), createdAt, expiresAt)
     .run();
   return { token, expiresAt };
 };
@@ -144,14 +155,20 @@ export const authenticateAdminSession = async (
     return null;
   }
 
+  if (!adminPasswordConfigured(env)) {
+    return null;
+  }
   const row = await env.DB.prepare(
-    `SELECT email, expires_at
+    `SELECT email, credential_version, expires_at
      FROM admin_sessions
      WHERE id = ?`,
   )
     .bind(await hashSessionToken(token))
     .first<AdminSessionRow>();
   if (!row || row.expires_at <= Date.now()) {
+    return null;
+  }
+  if (row.credential_version !== (await adminCredentialVersion(env))) {
     return null;
   }
 

@@ -37,6 +37,10 @@ export const handleMedia = async (
       : kind === "thumbnail.webp"
         ? work.thumbnail_key
         : work.share_key;
+  // 旧版 share-card 兼容：share_key 为空时不要拿空 key 去查 R2
+  if (!key) {
+    return failure(404, "MEDIA_NOT_FOUND", "Media file not found.");
+  }
   const object = await env.BUCKET.get(key);
 
   if (!object) {

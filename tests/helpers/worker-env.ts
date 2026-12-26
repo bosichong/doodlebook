@@ -99,7 +99,18 @@ export class TestD1 {
   }
 
   async batch(statements: TestStatement[]): Promise<unknown[]> {
-    return Promise.all(statements.map((statement) => statement.run()));
+    this.sqlite.exec("BEGIN IMMEDIATE");
+    try {
+      const results = [];
+      for (const statement of statements) {
+        results.push(await statement.run());
+      }
+      this.sqlite.exec("COMMIT");
+      return results;
+    } catch (error) {
+      this.sqlite.exec("ROLLBACK");
+      throw error;
+    }
   }
 
   async exec(sql: string): Promise<unknown> {
@@ -248,6 +259,12 @@ const assetFetcher = {
 
     if (path === "/works/index.html") {
       return new Response(shellHtml, {
+        headers: { "content-type": "text/html; charset=utf-8" },
+      });
+    }
+
+    if (path === "/embed" || path === "/embed/") {
+      return new Response("<!doctype html><title>Embed</title>", {
         headers: { "content-type": "text/html; charset=utf-8" },
       });
     }

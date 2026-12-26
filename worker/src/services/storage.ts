@@ -109,8 +109,11 @@ export const readRecordingWithSnapshots = async (
   }
 
   const recording = (await recordingObject.json()) as Recording;
+  const recordingSnapshots = Array.isArray(recording.snapshots)
+    ? recording.snapshots
+    : [];
   const keys = parseSnapshotKeys(work.snapshot_key);
-  const snapshotKeys = recording.snapshots.map(
+  const snapshotKeys = recordingSnapshots.map(
     (snapshot, index) => keys[index] ?? snapshot.imageKey,
   );
   const selected = new Set<number>();
@@ -135,7 +138,7 @@ export const readRecordingWithSnapshots = async (
   }
 
   const snapshots = await Promise.all(
-    recording.snapshots.map(async (snapshot, index) => {
+    recordingSnapshots.map(async (snapshot, index) => {
       const key = snapshotKeys[index];
       if (!key || !selected.has(index)) {
         return snapshot;

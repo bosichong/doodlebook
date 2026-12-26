@@ -17,6 +17,9 @@
     "dev:worker": "pnpm --filter @doodlebook/worker dev",
     "dev:wrangler": "wrangler dev",
     "build": "pnpm --filter @doodlebook/web build",
+    "start:server": "node worker/server.mjs",
+    "check:production": "node scripts/check-production-config.mjs",
+    "deploy:production": "pnpm build && pnpm check:production && pnpm dlx wrangler@4.34.0 deploy --env production",
     "preview": "pnpm --filter @doodlebook/web preview",
     "typecheck": "pnpm -r --if-present typecheck && pnpm typecheck:tests",
     "typecheck:tests": "tsc -p tests/tsconfig.json --noEmit",
@@ -37,7 +40,6 @@
     "prettier": "3.9.6",
     "prettier-plugin-astro": "0.14.1",
     "typescript": "5.9.3",
-    "vitest": "5.1.2",
-    "wrangler": "4.34.0"
+    "vitest": "5.1.2"
   }
 }

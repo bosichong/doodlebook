@@ -46,8 +46,8 @@
 - `canvas_width`（新作品画布宽度，默认 `640`）
 - `canvas_height`（新作品画布高度，默认 `480`）
 - `page_title`
-- `project_id`
-- `page_width`（默认 `680`，页面最大宽度，像素）
+- `project_id`（旧版兼容保留，后台不再使用）
+- `page_width`（默认 `700`，页面最大宽度，像素）
 - `accent_color`（默认 `#557694`，主色）
 - `border_color`（默认 `#546474`，边线色）
 - `home_eyebrow`（首页顶部标签；未设置时使用内置多语言文案）
@@ -61,7 +61,8 @@
 - `gallery_description`（作品区说明；未设置时使用内置多语言文案）
 - `updated_at`
 
-当前阶段不维护增量 migration；修改表结构时直接更新完整 `database/schema.sql`，然后重新生成本地库。
+结构变更同时更新完整 `database/schema.sql` 与 `database/migrations` 中的增量文件；
+Cloudflare 部署使用 Wrangler migrations，自托管 SQLite 启动时自动应用尚未执行的版本。
 
 `page_copy` 的可配置 key 由 `packages/shared` 的 `PAGE_COPY_FIELDS` 注册，当前只保存页脚
 通用标语；首页和作品广场使用各自的配置字段。隐私页、作品详情、404、管理后台、管理员登录和
@@ -97,13 +98,19 @@ result = 'pending' | 'failed' | 'success' | 'cancelled'
 ### admin_sessions
 
 管理员用户名/密码登录成功后，写入随机会话令牌的 SHA-256 哈希、管理员用户名、创建时间
-和过期时间。浏览器只保存 HttpOnly 会话 Cookie，D1 不保存明文令牌。
+和过期时间，并保存当前管理员用户名/密码的 SHA-256 凭据指纹。浏览器只保存 HttpOnly
+会话 Cookie，D1 不保存明文令牌或密码；凭据变化后旧会话立即失效。
 
 ### admin_login_attempts
 
 管理员登录失败计数表，主键为经过 HMAC 的 `login:ip:<hash>` 或
 `login:account:<hash>`。保存失败次数和 15 分钟窗口开始时间，不保存原始 IP 或用户名；
 成功登录后删除对应记录。
+
+### request_rate_limits
+
+公开投稿和点赞的固定窗口限流表。主键为 `scope + 访客 IP HMAC + 窗口起点`，保存窗口内
+命中次数和过期时间；过期记录会在后续请求中清理，不保存原始 IP。
 
 ## 绘画记录
 
@@ -158,5 +165,8 @@ doodlebook/snapshots/{work_id}/snapshot-001.png
 - D1：`.wrangler/dev/doodlebook.sqlite`
 - R2：`.wrangler/dev/r2/`
 
-本地 D1 使用完整的 `database/schema.sql` 初始化；结构变更后执行 `pnpm local:reset`
-重新生成，不维护 migration 版本。
+本地 D1 使用完整的 `database/schema.sql` 初始化，并维护 `schema_migrations` 表。
+已有自托管数据库会在启动时自动执行新增 migration，无需手工重置数据。
+
+这些文件只属于本地部署，不读取或写入生产 D1/R2，也不会自动同步。`.wrangler/` 与
+`*.sqlite*` 已加入 `.gitignore`，不会被提交到 GitHub。

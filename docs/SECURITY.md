@@ -26,6 +26,8 @@
 
 - WAF Rate Limiting Rule（部署配置）。
 - Worker HMAC 冷却 Cookie，默认 30 秒。
+- D1 固定窗口限流：每 IP 默认每 10 分钟最多 20 次投稿请求、120 次点赞请求；
+  限流在读取和解析上传正文之前执行。
 - 访客摘要使用 IP + User-Agent 哈希；IP 不公开也不写日志。
 - 总 multipart 请求默认限制 32 MB。
 - multipart 和 JSON 限制按实际读取字节数执行，不依赖客户端提供的 `Content-Length`。
@@ -52,8 +54,12 @@
 - 固定 additional authenticated data。
 - 密文格式：`v1.<iv-base64url>.<ciphertext-base64url>`。
 - 密钥来自 Worker Secret。
-- 公开 API、R2、日志和管理列表均不返回邮箱。
+- 公开 API、R2、日志和管理列表均不返回邮箱；仅管理员在后台点击「查看邮箱」时通过
+  `GET /api/admin/works/:id/email` 按需解密，并写入 `view_email` 审计日志。
 - 草稿不保存邮箱。
+- 数据备份（`GET /api/admin/backup/export` / `POST /api/admin/backup/import`）仅管理员可用，
+  导出文件里的邮箱仍是密文；导入只接受 `doodlebook/` 前缀的 R2 key，且先完成全部校验再写入，
+  并写入 `backup_export` / `backup_import` 审计日志。
 
 ### 存储路径
 
@@ -66,8 +72,9 @@
 
 - 公共 API CORS 仅允许当前 origin 与显式配置来源。
 - 管理 API 只允许同源 CORS。
-- 默认允许任意网站嵌入；`EMBED_ALLOWED_ORIGINS` 也可设为来源白名单限制
-  `frame-ancestors`。
+- 嵌入来源白名单可在管理后台“系统设置”中维护并写入 D1；Worker 每次返回 `/embed`
+  时读取该设置生成 CSP `frame-ancestors`。`*` 允许任意网站，留空仅允许本站。
+- `EMBED_ALLOWED_ORIGINS` 是数据库尚未保存该项时的环境变量回退值。
 - 管理页面 `frame-ancestors 'none'`。
 - 只有 `/embed.js` 使用 `Cross-Origin-Resource-Policy: cross-origin`，其余静态资源
   保持同源限制。
@@ -96,6 +103,7 @@ CSP 允许 Turnstile 脚本与 frame，样式允许 Astro 所需 inline style，
 - R2 删除失败可重试。
 - 审计日志不记录邮箱或 secret。
 - 清理完成后不承诺恢复。
+- 修改管理员用户名或密码后，会话中的凭据指纹立即失配，旧会话自动失效。
 
 ## 部署时必须配置
 
@@ -109,6 +117,6 @@ CSP 允许 Turnstile 脚本与 frame，样式允许 Astro 所需 inline style，
 ## 已知边界
 
 - 没有注册体系，昵称不是经过验证的作者身份。
-- 冷却 Cookie 可由用户清除；WAF 和 Turnstile 负责补充防滥用。
+- 冷却 Cookie 可由用户清除；固定窗口限流、WAF 和 Turnstile 负责补充防滥用。
 - R2 与 D1 无跨服务事务，依赖清理日志补偿。
 - 浏览器剪贴板能力因权限和浏览器而异，已有下载降级。

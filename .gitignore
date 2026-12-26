@@ -12,7 +12,12 @@ apps/web/dist/
 
 # Cloudflare local state
 .wrangler/
+.local-data/
+.data/
 backups/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
 
 # Test output
 coverage/
@@ -22,6 +27,7 @@ test-results/
 # Local environment and editor files
 .env
 .env.local
+.env.production
 .dev.vars
 .DS_Store
 *.log

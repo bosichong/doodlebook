@@ -6,12 +6,14 @@ const messages = {
     tagline: "Draw a little. Leave a memory.",
     "nav.gallery": "Gallery",
     "nav.embed": "Embed",
+    "nav.docs": "Docs",
     "nav.privacy": "Privacy",
     "nav.admin": "Admin",
     "nav.primary": "Primary navigation",
     "nav.language": "Language",
     "meta.gallery": "Gallery",
     "meta.embed": "Embed",
+    "meta.docs": "Help",
     "meta.privacy": "Privacy",
     "meta.admin": "Admin",
     "meta.adminLogin": "Admin Login",
@@ -175,6 +177,19 @@ const messages = {
     "admin.tab.settings": "Settings",
     "admin.tab.logs": "Audit logs",
     "admin.tab.embed": "Embed",
+    "admin.tab.backup": "Backup",
+    "admin.backup.exportTitle": "Export backup",
+    "admin.backup.exportHelp":
+      "Download every work, message, drawing, recording, like, and setting as a single JSON file. Keep the file somewhere safe.",
+    "admin.backup.export": "Download backup",
+    "admin.backup.importTitle": "Import backup",
+    "admin.backup.importHelp":
+      "Restore works and settings from a backup file. Works with the same ID are overwritten; other existing works are kept.",
+    "admin.backup.import": "Import",
+    "admin.backup.importing": "Importing backup…",
+    "admin.backup.imported":
+      "Imported {works} work(s): {created} new, {updated} updated.",
+    "admin.backup.noFile": "Choose a backup file first.",
     "admin.back": "Back to admin",
     "admin.filter.status": "Status",
     "admin.filter.all": "All",
@@ -198,9 +213,24 @@ const messages = {
     "admin.works.restore": "Try restore",
     "admin.works.edit": "Edit",
     "admin.works.delete": "Delete",
+    "admin.works.email": "Show email",
+    "admin.works.emailLoading": "Decrypting email…",
+    "admin.works.emailFailed": "Could not read the email.",
     "admin.settings.loading": "Loading settings…",
     "admin.settings.saving": "Saving settings…",
     "admin.settings.saved": "Settings saved.",
+    "admin.settings.group.submissions": "Submissions and limits",
+    "admin.settings.group.submissionsHelp":
+      "Control visitor submissions, cooldown, and recording and image limits.",
+    "admin.settings.group.site": "Page and canvas",
+    "admin.settings.group.siteHelp":
+      "Control the display title, page width, and logical canvas size for new works. Existing works keep their original dimensions.",
+    "admin.settings.group.embed": "Embedding",
+    "admin.settings.group.embedHelp":
+      "Control which websites may embed Doodlebook in an iframe.",
+    "admin.settings.group.theme": "Appearance",
+    "admin.settings.group.themeHelp":
+      "The accent colours buttons, links, and focus rings. The border colour styles card borders and dividers at partial opacity. The remaining colours adapt automatically.",
     "admin.settings.submissions": "Enable submissions",
     "admin.settings.submissionsHelp":
       "When disabled, visitors cannot publish new works.",
@@ -213,19 +243,15 @@ const messages = {
     "admin.settings.imageBytes": "Image file limit (bytes)",
     "admin.settings.canvasWidth": "Canvas width (px)",
     "admin.settings.canvasHeight": "Canvas height (px)",
-    "admin.settings.canvasHelp":
-      "Logical canvas size for new works. Existing works keep their original dimensions.",
     "admin.settings.pageTitle": "Page title",
     "admin.settings.pageWidth": "Page width (px)",
     "admin.settings.pageWidthHelp":
       "Sets the maximum width of the header, content, and footer. Available range: 320–1920.",
-    "admin.settings.projectId": "Project identifier",
+    "admin.settings.embedAllowedOrigins": "Allowed embed origins",
+    "admin.settings.embedAllowedOriginsHelp":
+      "Separate origins with commas and include https://. Use * to allow any site, or leave empty to allow only this site to embed.",
     "admin.settings.accentColor": "Accent colour",
-    "admin.settings.accentColorHelp":
-      "Enter a 6-digit hex colour such as #557694. The rest of the theme adapts automatically.",
     "admin.settings.borderColor": "Border colour",
-    "admin.settings.borderColorHelp":
-      "Enter a 6-digit hex colour such as #546474 for card borders and dividers.",
     "admin.settings.homeCopy": "Home copy",
     "admin.settings.homeCopyHelp":
       "Fields are prefilled with the current default text. Edit and save to customize them.",
@@ -272,6 +298,9 @@ const messages = {
     "admin.operation.change_status": "Change status",
     "admin.operation.restore_work": "Restore work",
     "admin.operation.update_settings": "Update settings",
+    "admin.operation.view_email": "View email",
+    "admin.operation.backup_export": "Export backup",
+    "admin.operation.backup_import": "Import backup",
     "login.eyebrow": "ACCESS",
     "login.heading": "Admin access",
     "login.lead": "Enter the administrator username and password.",
@@ -280,13 +309,159 @@ const messages = {
     "login.button": "Sign in",
     "login.submitting": "Signing in…",
     "login.failed": "Unable to sign in.",
+    "docs.eyebrow": "HELP CENTER",
+    "docs.heading": "Install, embed, and use",
+    "docs.lead":
+      "A help guide deployed with the project, covering local setup, embedding in another site, everyday publishing and replay, and admin maintenance.",
+    "docs.quickInstall": "Quick install",
+    "docs.openBuilder": "Open embed builder",
+    "docs.tocLabel": "Contents",
+    "docs.tocAria": "Help document contents",
+    "docs.tocInstall": "Install and deploy",
+    "docs.tocIntegrate": "Website embedding",
+    "docs.tocUse": "Visitor guide",
+    "docs.tocAdmin": "Admin guide",
+    "docs.tocTips": "Troubleshooting",
+    "docs.installHeading": "Install and deploy",
+    "docs.installLead":
+      "Doodlebook uses a pnpm workspace. Local mode does not require Cloudflare; production can run on Cloudflare Workers, your own server, or a Docker platform.",
+    "docs.installRequirementLabel": "Requirements",
+    "docs.installRequirementBody":
+      "Node.js 24 or later and pnpm 11 or later are required.",
+    "docs.installLocalHeading": "Run locally",
+    "docs.installLocalBody":
+      "Install dependencies and start the complete local application. The first run prepares local SQLite and filesystem-backed R2 automatically.",
+    "docs.installDataIsolation":
+      "Local data stays in .wrangler/dev and is ignored by Git. Local works, images, and settings never sync automatically to production; Cloudflare production uses remote D1/R2, while Docker production uses a dedicated volume.",
+    "docs.installAppUrl": "Application URL",
+    "docs.installAdminUrl": "Admin URL",
+    "docs.installAdminDefault": "Local default login",
+    "docs.installProductionHeading": "Cloudflare Workers",
+    "docs.installProductionBody":
+      "Create Cloudflare D1 and R2 resources, put their real IDs in wrangler.jsonc, apply database/schema.sql, and configure production secrets.",
+    "docs.installProductionSecrets":
+      "Production should set at least ADMIN_PASSWORD and EMAIL_ENCRYPTION_KEY. Add the Turnstile Site Key and Secret when verification is enabled, and never reuse the local default password.",
+    "docs.deployOptionsHeading": "Production deployment options",
+    "docs.deployPlatform": "Platform",
+    "docs.deployMethod": "Deployment",
+    "docs.deployCloudflareBody":
+      "Runs on Workers, D1, and R2 with no server to maintain.",
+    "docs.deployDockerBody":
+      "Works on VPS hosts, dedicated servers, NAS, and Docker cloud platforms with a persistent volume.",
+    "docs.deployNodeBody":
+      "Runs directly on Linux with SQLite and local filesystem storage.",
+    "docs.deployDockerHeading": "Self-hosted Docker",
+    "docs.deployDockerDescription":
+      "Copy the server environment template, enter the HTTPS domain and secrets, and start Compose. Data stays in the dedicated doodlebook-data volume and never mixes with local or Cloudflare production data.",
+    "docs.deployDockerProxy":
+      "The container listens on 127.0.0.1:8787 by default. Provide HTTPS through Caddy, Nginx, or the cloud load balancer and set PUBLIC_APP_URL to the final public address.",
+    "docs.deployNodeHeading": "Node.js + systemd",
+    "docs.deployNodeDescription":
+      "On a server with Node.js 24, run the production service with pnpm start:server. Set the domain, admin password, encryption key, and a dedicated DATA_DIR via environment variables, then run it under systemd behind an HTTPS reverse proxy.",
+    "docs.deploySecretsNote":
+      "Whichever platform you choose, back up existing data first and keep EMAIL_ENCRYPTION_KEY safe. Historical encrypted emails cannot be decrypted after changing that key.",
+    "docs.deployCredentialsHeading":
+      "Admin credentials and email encryption key",
+    "docs.deployCredentialsBody":
+      "Generate separate values for the administrator password and email encryption key; do not reuse them. ADMIN_PASSWORD only controls admin login and can be changed. EMAIL_ENCRYPTION_KEY encrypts submitted emails and must remain stable and backed up after the first submission.",
+    "docs.changeAdminHeading": "Change the administrator username or password",
+    "docs.changeAdminBody":
+      "On Cloudflare, edit ADMIN_USERNAME in wrangler.jsonc, update ADMIN_PASSWORD with wrangler secret put, and redeploy. On Docker or systemd, edit the matching environment file and recreate the container or restart the service. Existing sessions last up to 7 days; delete the admin_sessions table to sign every session out immediately.",
+    "docs.changeAdminNote":
+      "Changing the administrator password does not change the email encryption key. Do not replace EMAIL_ENCRYPTION_KEY when only changing the admin password.",
+    "docs.integrateHeading": "Website embedding",
+    "docs.integrateLead":
+      "Use the official embed.js script. One HTML block creates the iframe, validates its origin, and adjusts the height automatically.",
+    "docs.integrateScriptHeading": "Official script",
+    "docs.integrateScriptBody":
+      "The snippet below automatically uses this deployment's address. Change full to canvas or gallery to switch display modes.",
+    "docs.integrateCopy": "Copy code",
+    "docs.integrateCopied": "Embed code copied.",
+    "docs.integrateCopyFailed":
+      "Automatic copy failed. Select and copy the code manually.",
+    "docs.integrateModesHeading": "Display modes",
+    "docs.integrateMode": "Mode",
+    "docs.integrateDescription": "Purpose",
+    "docs.integrateModeFull":
+      "Shows the drawing board, publishing form, and public gallery together.",
+    "docs.integrateModeCanvas":
+      "Shows only the drawing board and publishing form.",
+    "docs.integrateModeGallery":
+      "Shows only the public gallery, suitable for articles and display pages.",
+    "docs.integrateBuilderHeading": "Options and direct iframe",
+    "docs.integrateBuilderBody":
+      "After signing in, the embed builder provides a live preview and generated code. Editors that disallow scripts can use an iframe URL directly.",
+    "docs.integrateDirectBody":
+      'The script also accepts data-height, data-title, and data-loading. When creating an iframe manually, keep allow="clipboard-write".',
+    "docs.integrateSecurityHeading": "Allowed origins and CSP",
+    "docs.integrateSecurityBody":
+      "Configure allowed origins in Admin → Settings. Enter full comma-separated origins; * allows any site and an empty value allows only this site to embed.",
+    "docs.integrateCspLabel":
+      "If the host page uses a Content Security Policy, allow this Doodlebook origin as a source for scripts and frames.",
+    "docs.useHeading": "Visitor guide",
+    "docs.useLead":
+      "Visitors do not need an account. Drawing events and unpublished drafts stay in the browser until a work is published.",
+    "docs.useDrawHeading": "Draw and edit",
+    "docs.useDrawBody":
+      "Supports mouse, touch, and pen input. Switch tools, colours, and brush sizes, then undo, redo, or clear the canvas.",
+    "docs.usePublishHeading": "Write and publish",
+    "docs.usePublishBody":
+      "Enter a nickname and required email, with optional message and website fields. Email is encrypted and never shown publicly.",
+    "docs.useReplayHeading": "Replay and like",
+    "docs.useReplayBody":
+      "Each work keeps its full drawing process. Pause, seek, and play at 0.5×–4× speed; each visitor can like a work once.",
+    "docs.useShareHeading": "Share a work",
+    "docs.useShareBody":
+      "Copy a ready-to-share title, message, and work link, or open the image URL to share the final drawing and replay page.",
+    "docs.useMobileHeading": "Mobile experience",
+    "docs.useMobileBody":
+      "The canvas, toolbar, and gallery adapt to narrow screens. Gallery columns follow the page width and use a single column on phones.",
+    "docs.useDraftHeading": "Local drafts",
+    "docs.useDraftBody":
+      "A drawing, message, and nickname are restored from IndexedDB after refresh. Email is not stored in the draft, which is cleared after publishing.",
+    "docs.adminHeading": "Admin guide",
+    "docs.adminLead":
+      "After signing in at /admin, administrators can manage works, messages, site settings, embed options, and backups.",
+    "docs.adminWorksHeading": "Works and messages",
+    "docs.adminWorksBody":
+      "Filter by status or keyword, view encrypted email, edit text fields, and hide, republish, restore, or delete works.",
+    "docs.adminSettingsHeading": "System settings",
+    "docs.adminSettingsBody":
+      "Adjust submissions, cooldown, page sizes, canvas size, page width, allowed embed origins, colours, and site copy. Changes apply to new requests immediately.",
+    "docs.adminBackupHeading": "Full backup and restore",
+    "docs.adminBackupBody":
+      "A backup exports works, messages, settings, likes, original images, thumbnails, drawings, and legacy snapshots in one JSON file. Images are stored as Base64 strings in objects.",
+    "docs.adminBackupStorageHeading": "Store it safely",
+    "docs.adminBackupStorageBody":
+      "The backup contains the complete site and should be encrypted and stored offline with restricted access. Media is limited to 32 MB before Base64 encoding and the final JSON is capped at 64 MB.",
+    "docs.adminBackupRestoreBody":
+      "Import validates the file and drawing records. Matching work IDs are overwritten while other works remain. Encrypted emails still require the original encryption key.",
+    "docs.adminLogsHeading": "Audit log",
+    "docs.adminLogsBody":
+      "Sign-ins, settings changes, work status changes, email views, backup operations, and file cleanup results are recorded for troubleshooting.",
+    "docs.tipsHeading": "Troubleshooting",
+    "docs.tipsLead":
+      "Common deployment and usage issues usually involve submissions, human verification, embed origins, or upload limits.",
+    "docs.tipSubmissionsHeading": "Visitors see “Submissions closed”",
+    "docs.tipSubmissionsBody":
+      "Enable submissions in Admin settings and check the visitor cooldown.",
+    "docs.tipEmbedHeading": "The embedded board does not appear",
+    "docs.tipEmbedBody":
+      "Check that the host allows scripts and frames, and confirm the allowed embed origins in Admin settings include the host site origin.",
+    "docs.tipUploadHeading": "Publishing reports that a file is too large",
+    "docs.tipUploadBody":
+      "Reduce the number of strokes or increase recording and image limits in settings, while keeping Worker request limits in mind.",
+    "docs.tipSecurityHeading":
+      "Historical emails cannot be viewed after restore",
+    "docs.tipSecurityBody":
+      "Emails remain encrypted in the backup. The restored environment must use the same EMAIL_ENCRYPTION_KEY as the export.",
     "privacy.eyebrow": "PRIVACY",
     "privacy.heading": "Privacy",
     "privacy.lead":
       "After publishing, the nickname, message, artwork, replay, and publication time are visible to all visitors.",
     "privacy.savedHeading": "What we store",
     "privacy.savedBody":
-      "The required email is encrypted at the application layer and never appears publicly or in drafts. Likes store only a keyed IP hash for duplicate prevention, never the raw IP.",
+      "The required email is encrypted at the application layer and never appears publicly or in drafts. Submission and like limits store only a temporary keyed IP hash, never the raw IP.",
     "privacy.anonymousHeading": "Anonymous drawing",
     "privacy.anonymousBody":
       "Doodlebook does not require registration. Coordinates and events stay in your browser while drawing and are uploaded only when you publish.",
@@ -348,6 +523,11 @@ const messages = {
     "apiError.PAYLOAD_TOO_LARGE": "The upload is too large.",
     "apiError.INVALID_FORM_DATA": "The submitted form is invalid.",
     "apiError.INVALID_CURSOR": "The pagination cursor is invalid.",
+    "apiError.RATE_LIMITED": "Too many requests. Please wait and try again.",
+    "apiError.BACKUP_MISSING_OBJECTS":
+      "The backup is incomplete because some media files are missing.",
+    "apiError.TURNSTILE_UNCONFIGURED":
+      "Turnstile is enabled but its keys are not configured.",
     "apiError.WORK_PARTIALLY_PURGED":
       "Some artwork files were already removed and this work cannot be restored.",
     "apiError.CROSS_ORIGIN_ADMIN_REQUEST":
@@ -360,12 +540,14 @@ const messages = {
     tagline: "画一点，留一段记忆。",
     "nav.gallery": "作品广场",
     "nav.embed": "嵌入",
+    "nav.docs": "文档",
     "nav.privacy": "隐私",
     "nav.admin": "管理",
     "nav.primary": "主导航",
     "nav.language": "语言",
     "meta.gallery": "作品广场",
     "meta.embed": "嵌入",
+    "meta.docs": "帮助文档",
     "meta.privacy": "隐私说明",
     "meta.admin": "管理后台",
     "meta.adminLogin": "管理员入口",
@@ -521,6 +703,19 @@ const messages = {
     "admin.tab.settings": "系统设置",
     "admin.tab.logs": "操作日志",
     "admin.tab.embed": "嵌入",
+    "admin.tab.backup": "数据备份",
+    "admin.backup.exportTitle": "导出备份",
+    "admin.backup.exportHelp":
+      "把全部作品、留言、图片、绘画过程、点赞和设置打包成一个 JSON 文件下载，请妥善保存。",
+    "admin.backup.export": "下载备份",
+    "admin.backup.importTitle": "导入备份",
+    "admin.backup.importHelp":
+      "从备份文件恢复作品和设置。ID 相同的作品会被覆盖，其他现有作品保留。",
+    "admin.backup.import": "导入",
+    "admin.backup.importing": "正在导入备份…",
+    "admin.backup.imported":
+      "已导入 {works} 个作品：新增 {created} 个，更新 {updated} 个。",
+    "admin.backup.noFile": "请先选择备份文件。",
     "admin.back": "返回管理后台",
     "admin.filter.status": "状态",
     "admin.filter.all": "全部",
@@ -543,9 +738,24 @@ const messages = {
     "admin.works.restore": "尝试恢复",
     "admin.works.edit": "编辑",
     "admin.works.delete": "删除",
+    "admin.works.email": "查看邮箱",
+    "admin.works.emailLoading": "正在解密邮箱…",
+    "admin.works.emailFailed": "邮箱读取失败。",
     "admin.settings.loading": "正在加载设置…",
     "admin.settings.saving": "正在保存设置…",
     "admin.settings.saved": "设置已保存。",
+    "admin.settings.group.submissions": "投稿与限制",
+    "admin.settings.group.submissionsHelp":
+      "控制访客投稿、冷却时间以及作品记录和图片大小。",
+    "admin.settings.group.site": "页面与画布",
+    "admin.settings.group.siteHelp":
+      "控制站点显示名称、页面宽度和新作品的逻辑画布尺寸；已有作品继续使用各自原始尺寸。",
+    "admin.settings.group.embed": "嵌入设置",
+    "admin.settings.group.embedHelp":
+      "控制哪些网站可以通过 iframe 嵌入 Doodlebook。",
+    "admin.settings.group.theme": "外观",
+    "admin.settings.group.themeHelp":
+      "主色用于按钮、链接和焦点框；边线色用于卡片边框和分割线，按半透明渲染。其余颜色会自动适配。",
     "admin.settings.submissions": "开放投稿",
     "admin.settings.submissionsHelp": "关闭后访客暂时无法发布新作品。",
     "admin.settings.turnstile": "启用 Turnstile",
@@ -557,19 +767,15 @@ const messages = {
     "admin.settings.imageBytes": "图片文件上限（字节）",
     "admin.settings.canvasWidth": "画布宽度（像素）",
     "admin.settings.canvasHeight": "画布高度（像素）",
-    "admin.settings.canvasHelp":
-      "控制新作品的逻辑画布尺寸；已有作品继续使用各自原始尺寸。",
     "admin.settings.pageTitle": "页面标题",
     "admin.settings.pageWidth": "页面宽度（像素）",
     "admin.settings.pageWidthHelp":
       "控制页头、正文和页脚的最大宽度，可设置为 320–1920。",
-    "admin.settings.projectId": "项目标识",
+    "admin.settings.embedAllowedOrigins": "允许嵌入的域名",
+    "admin.settings.embedAllowedOriginsHelp":
+      "多个来源用逗号分隔并包含 https://；* 允许任意网站，留空仅允许本站嵌入。",
     "admin.settings.accentColor": "主色",
-    "admin.settings.accentColorHelp":
-      "填写 6 位十六进制颜色值，如 #557694。其余样式会跟随主色自动适配。",
     "admin.settings.borderColor": "边线色",
-    "admin.settings.borderColorHelp":
-      "填写 6 位十六进制颜色值，如 #546474，用于卡片边框和分割线。",
     "admin.settings.homeCopy": "首页文案",
     "admin.settings.homeCopyHelp": "表单会读取当前默认文案，可直接修改并保存。",
     "admin.settings.homeEyebrow": "顶部标签",
@@ -612,6 +818,9 @@ const messages = {
     "admin.operation.change_status": "修改状态",
     "admin.operation.restore_work": "恢复作品",
     "admin.operation.update_settings": "更新设置",
+    "admin.operation.view_email": "查看邮箱",
+    "admin.operation.backup_export": "导出备份",
+    "admin.operation.backup_import": "导入备份",
     "login.eyebrow": "访问控制",
     "login.heading": "管理员入口",
     "login.lead": "请输入管理员用户名和密码。",
@@ -620,13 +829,152 @@ const messages = {
     "login.button": "登录",
     "login.submitting": "正在登录…",
     "login.failed": "登录失败。",
+    "docs.eyebrow": "帮助中心",
+    "docs.heading": "安装、集成与使用",
+    "docs.lead":
+      "一份随项目一起部署的帮助文档，覆盖本地安装、嵌入已有网站、访客使用和后台日常维护。",
+    "docs.quickInstall": "快速安装",
+    "docs.openBuilder": "打开嵌入配置",
+    "docs.tocLabel": "目录",
+    "docs.tocAria": "帮助文档目录",
+    "docs.tocInstall": "安装与部署",
+    "docs.tocIntegrate": "网站集成",
+    "docs.tocUse": "访客使用",
+    "docs.tocAdmin": "管理后台",
+    "docs.tocTips": "常见问题",
+    "docs.installHeading": "安装与部署",
+    "docs.installLead":
+      "Doodlebook 使用 pnpm workspace。本地模式不依赖 Cloudflare；生产环境既可以部署到 Cloudflare Workers，也可以运行在自己的服务器或 Docker 平台。",
+    "docs.installRequirementLabel": "运行要求",
+    "docs.installRequirementBody":
+      "需要 Node.js 24 或更高版本，以及 pnpm 11 或更高版本。",
+    "docs.installLocalHeading": "本地启动",
+    "docs.installLocalBody":
+      "安装依赖并运行完整本地应用。首次启动会自动准备本地 SQLite 与文件型 R2，无需额外数据库。",
+    "docs.installDataIsolation":
+      "本地数据保存在 .wrangler/dev，并且不会提交到 Git。本地作品、图片和设置不会自动同步到生产；Cloudflare 生产使用远程 D1/R2，Docker 生产使用独立数据卷。",
+    "docs.installAppUrl": "应用地址",
+    "docs.installAdminUrl": "管理后台",
+    "docs.installAdminDefault": "本地默认账号",
+    "docs.installProductionHeading": "Cloudflare Workers",
+    "docs.installProductionBody":
+      "创建 Cloudflare D1 和 R2 资源后，把真实资源 ID 写入 wrangler.jsonc，执行 database/schema.sql，并配置生产密钥。",
+    "docs.installProductionSecrets":
+      "生产环境至少应设置 ADMIN_PASSWORD 和 EMAIL_ENCRYPTION_KEY；启用 Turnstile 时再配置它的 Site Key 与 Secret，不要沿用本地默认密码。",
+    "docs.deployOptionsHeading": "生产部署方案",
+    "docs.deployPlatform": "平台",
+    "docs.deployMethod": "部署方式",
+    "docs.deployCloudflareBody": "使用 Workers、D1 和 R2，无需维护服务器。",
+    "docs.deployDockerBody":
+      "适用于 VPS、独立服务器、NAS 或支持持久卷的 Docker 云平台。",
+    "docs.deployNodeBody":
+      "直接在 Linux 主机运行，使用 SQLite 和本地文件目录。",
+    "docs.deployDockerHeading": "Docker 自托管",
+    "docs.deployDockerDescription":
+      "复制服务器环境变量模板，填写 HTTPS 域名和密钥，再启动 Compose。数据会保存在独立命名卷 doodlebook-data 中，与本地和 Cloudflare 生产数据互不影响。",
+    "docs.deployDockerProxy":
+      "容器默认监听 127.0.0.1:8787，请用 Caddy、Nginx 或云平台负载均衡提供 HTTPS，并把 PUBLIC_APP_URL 设置为最终外网地址。",
+    "docs.deployNodeHeading": "Node.js + systemd",
+    "docs.deployNodeDescription":
+      "服务器已安装 Node.js 24 时，可以使用 pnpm start:server 直接运行生产服务。通过环境变量设置域名、管理员密码、加密密钥和独立的 DATA_DIR，再用 systemd 托管并放在 HTTPS 反向代理后面。",
+    "docs.deploySecretsNote":
+      "无论选择哪种平台，都请先备份原有数据，并把 EMAIL_ENCRYPTION_KEY 保存到安全位置；更换该密钥后历史邮箱密文将无法解密。",
+    "docs.deployCredentialsHeading": "管理员凭据与邮箱加密密钥",
+    "docs.deployCredentialsBody":
+      "请分别生成管理员密码和邮箱加密密钥，不要重复使用。ADMIN_PASSWORD 只用于后台登录，可以修改；EMAIL_ENCRYPTION_KEY 用于加密投稿邮箱，从接收第一份投稿起就必须稳定保存。",
+    "docs.changeAdminHeading": "修改管理员用户名或密码",
+    "docs.changeAdminBody":
+      "Cloudflare 环境修改 wrangler.jsonc 中的 ADMIN_USERNAME，并用 wrangler secret put 更新 ADMIN_PASSWORD 后重新部署。Docker 或 systemd 环境修改对应的环境变量文件，再重建容器或重启服务。已有会话最长保留 7 天；如需立即全部退出，请清空数据库中的 admin_sessions 表。",
+    "docs.changeAdminNote":
+      "修改管理员密码不会改变邮箱加密密钥。不要为了修改管理员密码而更换 EMAIL_ENCRYPTION_KEY。",
+    "docs.integrateHeading": "网站集成",
+    "docs.integrateLead":
+      "推荐使用官方 embed.js。只需一段 HTML，脚本便会创建 iframe、校验来源并自动调整高度。",
+    "docs.integrateScriptHeading": "官方脚本接入",
+    "docs.integrateScriptBody":
+      "下面的代码已自动使用当前部署地址。把 full 改成 canvas 或 gallery，即可切换显示模式。",
+    "docs.integrateCopy": "复制代码",
+    "docs.integrateCopied": "嵌入代码已复制。",
+    "docs.integrateCopyFailed": "无法自动复制，请手动选择并复制代码。",
+    "docs.integrateModesHeading": "三种显示模式",
+    "docs.integrateMode": "模式",
+    "docs.integrateDescription": "用途",
+    "docs.integrateModeFull": "同时显示画板、发布表单和公开作品列表。",
+    "docs.integrateModeCanvas": "只显示绘画和发布表单，不显示公开作品列表。",
+    "docs.integrateModeGallery": "只显示公开作品列表，适合嵌在文章或展示页中。",
+    "docs.integrateBuilderHeading": "可选参数与 iframe",
+    "docs.integrateBuilderBody":
+      "登录后台后可在嵌入配置页实时预览并生成代码；不能插入脚本的编辑器也可以直接使用 iframe 地址。",
+    "docs.integrateDirectBody":
+      '脚本还支持 data-height、data-title 和 data-loading 参数；自行创建 iframe 时请保留 allow="clipboard-write"。',
+    "docs.integrateSecurityHeading": "允许嵌入与 CSP",
+    "docs.integrateSecurityBody":
+      "在管理后台的系统设置中维护允许嵌入的域名。填写完整来源并用逗号分隔；* 允许任意网站，留空仅允许本站嵌入。",
+    "docs.integrateCspLabel":
+      "宿主页面如果启用了内容安全策略，需要允许当前 Doodlebook 域名作为脚本和 iframe 来源。",
+    "docs.useHeading": "访客使用",
+    "docs.useLead":
+      "访客无需注册。绘画事件与未提交的草稿只保存在当前浏览器，发布后才会写入服务器。",
+    "docs.useDrawHeading": "绘画与编辑",
+    "docs.useDrawBody":
+      "支持鼠标、触屏和触控笔；可切换工具、颜色与粗细，并使用撤销、重做和清空画布。",
+    "docs.usePublishHeading": "填写并发布",
+    "docs.usePublishBody":
+      "填写昵称和必填邮箱，可选留言与个人网址。邮箱加密保存，不会出现在公开页面。",
+    "docs.useReplayHeading": "回放与点赞",
+    "docs.useReplayBody":
+      "作品详情保留完整绘画过程，可暂停、跳转进度和使用 0.5×–4× 倍速；每位访客可点赞一次。",
+    "docs.useShareHeading": "分享作品",
+    "docs.useShareBody":
+      "可以复制包含作品文字与链接的分享内容，或打开原图地址，分享最终画面与回放页面。",
+    "docs.useMobileHeading": "移动端体验",
+    "docs.useMobileBody":
+      "画布、工具栏与作品列表均适配窄屏；作品列表会根据页面宽度自动分列，手机上单列展示。",
+    "docs.useDraftHeading": "本地草稿",
+    "docs.useDraftBody":
+      "刷新后，绘画、留言和昵称会从 IndexedDB 自动恢复；邮箱不会进入草稿，发布成功后会清除草稿。",
+    "docs.adminHeading": "管理后台",
+    "docs.adminLead":
+      "管理员通过 /admin 登录后，可以维护作品、留言、站点设置、嵌入方式和数据备份。",
+    "docs.adminWorksHeading": "作品与留言",
+    "docs.adminWorksBody":
+      "可按状态或关键词筛选作品，查看加密邮箱，编辑文字内容，并执行隐藏、恢复公开、恢复或删除。",
+    "docs.adminSettingsHeading": "系统设置",
+    "docs.adminSettingsBody":
+      "可调整投稿开关、冷却时间、每页数量、画布尺寸、页面宽度、允许嵌入的域名、主题颜色和站点文案；保存后立即应用到新请求。",
+    "docs.adminBackupHeading": "完整备份与恢复",
+    "docs.adminBackupBody":
+      "数据备份会把作品、留言、设置、点赞，以及原图、缩略图、绘画过程和旧快照一起导出一个 JSON 文件。图片以 Base64 写入 objects 字段。",
+    "docs.adminBackupStorageHeading": "妥善保存",
+    "docs.adminBackupStorageBody":
+      "备份文件包含站点完整内容，应离线加密保存并限制访问。媒体原始总量上限为 32 MB，最终 JSON 上限为 64 MB。",
+    "docs.adminBackupRestoreBody":
+      "导入时会完整校验文件与绘画记录；相同作品 ID 会覆盖，其他现有作品保留。恢复后的邮箱密文仍需原来的加密密钥才能解密。",
+    "docs.adminLogsHeading": "操作日志",
+    "docs.adminLogsBody":
+      "登录、设置修改、作品状态变化、邮箱查看、备份操作及文件清理结果都会留下记录，便于排查问题。",
+    "docs.tipsHeading": "常见问题",
+    "docs.tipsLead":
+      "部署和使用时最常见的问题通常来自投稿开关、人机验证、嵌入来源或上传大小。",
+    "docs.tipSubmissionsHeading": "访客提示“投稿暂未开放”",
+    "docs.tipSubmissionsBody":
+      "在管理后台的系统设置中启用投稿，并检查访客冷却时间。",
+    "docs.tipEmbedHeading": "嵌入后画板没有显示",
+    "docs.tipEmbedBody":
+      "检查宿主页面是否允许脚本和 iframe，并确认管理后台中的允许嵌入域名包含宿主站点来源。",
+    "docs.tipUploadHeading": "发布时提示文件过大",
+    "docs.tipUploadBody":
+      "减少笔迹数量，或在系统设置中提高绘画记录和图片上限，同时留意 Worker 的请求大小限制。",
+    "docs.tipSecurityHeading": "恢复备份后看不到历史邮箱",
+    "docs.tipSecurityBody":
+      "邮箱在备份中保持密文。恢复环境必须继续使用导出时同一份 EMAIL_ENCRYPTION_KEY。",
     "privacy.eyebrow": "隐私",
     "privacy.heading": "隐私说明",
     "privacy.lead":
       "发布后，昵称、留言、作品图片、绘画回放和发布时间会对所有访客可见。",
     "privacy.savedHeading": "我们保存什么",
     "privacy.savedBody":
-      "邮箱以应用层加密形式存储，不会公开或进入草稿。点赞仅保存经过密钥哈希的 IP 用于限制重复点赞，不保存原始 IP。",
+      "邮箱以应用层加密形式存储，不会公开或进入草稿。投稿与点赞限流只保存临时的密钥哈希 IP，不保存原始 IP。",
     "privacy.anonymousHeading": "匿名创作",
     "privacy.anonymousBody":
       "Doodlebook 不要求注册。绘画过程中，坐标与事件只保存在当前浏览器；只有在提交作品时才上传到服务器。",
@@ -683,6 +1031,9 @@ const messages = {
     "apiError.PAYLOAD_TOO_LARGE": "上传内容过大。",
     "apiError.INVALID_FORM_DATA": "提交的表单无效。",
     "apiError.INVALID_CURSOR": "分页游标无效。",
+    "apiError.RATE_LIMITED": "请求过于频繁，请稍后再试。",
+    "apiError.BACKUP_MISSING_OBJECTS": "部分媒体文件缺失，无法生成完整备份。",
+    "apiError.TURNSTILE_UNCONFIGURED": "Turnstile 已启用，但尚未配置密钥。",
     "apiError.WORK_PARTIALLY_PURGED": "部分作品文件已被清理，无法恢复该作品。",
     "apiError.CROSS_ORIGIN_ADMIN_REQUEST": "管理请求必须来自本站。",
     "apiError.SERVICE_UNAVAILABLE": "服务暂时不可用。",
@@ -693,12 +1044,14 @@ const messages = {
     tagline: "畫一點，留一段記憶。",
     "nav.gallery": "作品廣場",
     "nav.embed": "嵌入",
+    "nav.docs": "文件",
     "nav.privacy": "隱私",
     "nav.admin": "管理",
     "nav.primary": "主導覽",
     "nav.language": "語言",
     "meta.gallery": "作品廣場",
     "meta.embed": "嵌入",
+    "meta.docs": "說明文件",
     "meta.privacy": "隱私說明",
     "meta.admin": "管理後台",
     "meta.adminLogin": "管理員入口",
@@ -854,6 +1207,19 @@ const messages = {
     "admin.tab.settings": "系統設定",
     "admin.tab.logs": "操作紀錄",
     "admin.tab.embed": "嵌入",
+    "admin.tab.backup": "資料備份",
+    "admin.backup.exportTitle": "匯出備份",
+    "admin.backup.exportHelp":
+      "將全部作品、留言、圖片、繪畫過程、按讚和設定打包成一個 JSON 檔案下載，請妥善保存。",
+    "admin.backup.export": "下載備份",
+    "admin.backup.importTitle": "匯入備份",
+    "admin.backup.importHelp":
+      "從備份檔案恢復作品和設定。ID 相同的作品會被覆蓋，其他現有作品保留。",
+    "admin.backup.import": "匯入",
+    "admin.backup.importing": "正在匯入備份…",
+    "admin.backup.imported":
+      "已匯入 {works} 個作品：新增 {created} 個，更新 {updated} 個。",
+    "admin.backup.noFile": "請先選擇備份檔案。",
     "admin.back": "返回管理後台",
     "admin.filter.status": "狀態",
     "admin.filter.all": "全部",
@@ -876,9 +1242,24 @@ const messages = {
     "admin.works.restore": "嘗試恢復",
     "admin.works.edit": "編輯",
     "admin.works.delete": "刪除",
+    "admin.works.email": "顯示郵箱",
+    "admin.works.emailLoading": "正在解密郵箱…",
+    "admin.works.emailFailed": "郵箱讀取失敗。",
     "admin.settings.loading": "正在載入設定…",
     "admin.settings.saving": "正在儲存設定…",
     "admin.settings.saved": "設定已儲存。",
+    "admin.settings.group.submissions": "投稿與限制",
+    "admin.settings.group.submissionsHelp":
+      "控制訪客投稿、冷卻時間以及作品紀錄和圖片大小。",
+    "admin.settings.group.site": "頁面與畫布",
+    "admin.settings.group.siteHelp":
+      "控制網站顯示名稱、頁面寬度與新作品的邏輯畫布尺寸；既有作品繼續使用各自原始尺寸。",
+    "admin.settings.group.embed": "嵌入設定",
+    "admin.settings.group.embedHelp":
+      "控制哪些網站可以透過 iframe 嵌入 Doodlebook。",
+    "admin.settings.group.theme": "外觀",
+    "admin.settings.group.themeHelp":
+      "主色用於按鈕、連結與焦點框；邊線色用於卡片邊框與分割線，按半透明渲染。其餘顏色會自動適配。",
     "admin.settings.submissions": "開放投稿",
     "admin.settings.submissionsHelp": "關閉後訪客暫時無法發布新作品。",
     "admin.settings.turnstile": "啟用 Turnstile",
@@ -890,19 +1271,15 @@ const messages = {
     "admin.settings.imageBytes": "圖片檔案上限（位元組）",
     "admin.settings.canvasWidth": "畫布寬度（像素）",
     "admin.settings.canvasHeight": "畫布高度（像素）",
-    "admin.settings.canvasHelp":
-      "控制新作品的邏輯畫布尺寸；既有作品繼續使用各自原始尺寸。",
     "admin.settings.pageTitle": "頁面標題",
     "admin.settings.pageWidth": "頁面寬度（像素）",
     "admin.settings.pageWidthHelp":
       "控制頁首、正文和頁尾的最大寬度，可設定為 320–1920。",
-    "admin.settings.projectId": "專案識別碼",
+    "admin.settings.embedAllowedOrigins": "允許嵌入的網域",
+    "admin.settings.embedAllowedOriginsHelp":
+      "多個來源以逗號分隔並包含 https://；* 允許任意網站，留空僅允許本站嵌入。",
     "admin.settings.accentColor": "主色",
-    "admin.settings.accentColorHelp":
-      "填寫 6 位十六進位顏色值，如 #557694。其餘樣式會跟隨主色自動適配。",
     "admin.settings.borderColor": "邊線色",
-    "admin.settings.borderColorHelp":
-      "填寫 6 位十六進位顏色值，如 #546474，用於卡片邊框和分隔線。",
     "admin.settings.homeCopy": "首頁文案",
     "admin.settings.homeCopyHelp": "表單會讀取目前預設文案，可直接修改並儲存。",
     "admin.settings.homeEyebrow": "頂部標籤",
@@ -945,6 +1322,9 @@ const messages = {
     "admin.operation.change_status": "修改狀態",
     "admin.operation.restore_work": "恢復作品",
     "admin.operation.update_settings": "更新設定",
+    "admin.operation.view_email": "檢視郵箱",
+    "admin.operation.backup_export": "匯出備份",
+    "admin.operation.backup_import": "匯入備份",
     "login.eyebrow": "存取控制",
     "login.heading": "管理員入口",
     "login.lead": "請輸入管理員使用者名稱和密碼。",
@@ -953,13 +1333,152 @@ const messages = {
     "login.button": "登入",
     "login.submitting": "正在登入…",
     "login.failed": "登入失敗。",
+    "docs.eyebrow": "說明中心",
+    "docs.heading": "安裝、整合與使用",
+    "docs.lead":
+      "一份隨專案一起部署的說明文件，涵蓋本機安裝、嵌入既有網站、訪客使用和後台日常維護。",
+    "docs.quickInstall": "快速安裝",
+    "docs.openBuilder": "開啟嵌入設定",
+    "docs.tocLabel": "目錄",
+    "docs.tocAria": "說明文件目錄",
+    "docs.tocInstall": "安裝與部署",
+    "docs.tocIntegrate": "網站整合",
+    "docs.tocUse": "訪客使用",
+    "docs.tocAdmin": "管理後台",
+    "docs.tocTips": "常見問題",
+    "docs.installHeading": "安裝與部署",
+    "docs.installLead":
+      "Doodlebook 使用 pnpm workspace。本機模式不依賴 Cloudflare；正式環境既可部署到 Cloudflare Workers，也可執行在自己的伺服器或 Docker 平台。",
+    "docs.installRequirementLabel": "執行需求",
+    "docs.installRequirementBody":
+      "需要 Node.js 24 或更新版本，以及 pnpm 11 或更新版本。",
+    "docs.installLocalHeading": "本機啟動",
+    "docs.installLocalBody":
+      "安裝相依套件並啟動完整本機應用程式。首次啟動會自動準備本機 SQLite 與檔案型 R2，無需額外資料庫。",
+    "docs.installDataIsolation":
+      "本機資料儲存在 .wrangler/dev 且不會提交到 Git。本機作品、圖片和設定不會自動同步到正式環境；Cloudflare 正式環境使用遠端 D1/R2，Docker 正式環境使用獨立資料卷。",
+    "docs.installAppUrl": "應用程式網址",
+    "docs.installAdminUrl": "管理後台",
+    "docs.installAdminDefault": "本機預設帳號",
+    "docs.installProductionHeading": "Cloudflare Workers",
+    "docs.installProductionBody":
+      "建立 Cloudflare D1 和 R2 資源後，將實際資源 ID 寫入 wrangler.jsonc，執行 database/schema.sql，並設定正式環境密鑰。",
+    "docs.installProductionSecrets":
+      "正式環境至少應設定 ADMIN_PASSWORD 和 EMAIL_ENCRYPTION_KEY；啟用 Turnstile 時再設定其 Site Key 與 Secret，不要沿用本機預設密碼。",
+    "docs.deployOptionsHeading": "正式部署方案",
+    "docs.deployPlatform": "平台",
+    "docs.deployMethod": "部署方式",
+    "docs.deployCloudflareBody": "使用 Workers、D1 和 R2，無需維護伺服器。",
+    "docs.deployDockerBody":
+      "適用於 VPS、獨立伺服器、NAS 或支援持久卷的 Docker 雲平台。",
+    "docs.deployNodeBody":
+      "直接在 Linux 主機執行，使用 SQLite 和本機檔案目錄。",
+    "docs.deployDockerHeading": "Docker 自架",
+    "docs.deployDockerDescription":
+      "複製伺服器環境變數範本，填寫 HTTPS 網域和密鑰，再啟動 Compose。資料會儲存在獨立命名卷 doodlebook-data 中，與本機和 Cloudflare 正式資料互不影響。",
+    "docs.deployDockerProxy":
+      "容器預設監聽 127.0.0.1:8787，請以 Caddy、Nginx 或雲平台負載平衡器提供 HTTPS，並將 PUBLIC_APP_URL 設為最終對外網址。",
+    "docs.deployNodeHeading": "Node.js + systemd",
+    "docs.deployNodeDescription":
+      "伺服器已安裝 Node.js 24 時，可使用 pnpm start:server 直接執行正式服務。透過環境變數設定網域、管理員密碼、加密密鑰和獨立的 DATA_DIR，再以 systemd 託管並放在 HTTPS 反向代理後方。",
+    "docs.deploySecretsNote":
+      "無論選擇哪個平台，都請先備份原有資料，並將 EMAIL_ENCRYPTION_KEY 保存到安全位置；更換該密鑰後歷史電子郵件密文將無法解密。",
+    "docs.deployCredentialsHeading": "管理員憑證與電子郵件加密密鑰",
+    "docs.deployCredentialsBody":
+      "請分別產生管理員密碼和電子郵件加密密鑰，不要重複使用。ADMIN_PASSWORD 只用於後台登入，可以修改；EMAIL_ENCRYPTION_KEY 用於加密投稿電子郵件，從接收第一份投稿起就必須穩定保存。",
+    "docs.changeAdminHeading": "修改管理員使用者名稱或密碼",
+    "docs.changeAdminBody":
+      "Cloudflare 環境修改 wrangler.jsonc 中的 ADMIN_USERNAME，並以 wrangler secret put 更新 ADMIN_PASSWORD 後重新部署。Docker 或 systemd 環境修改對應的環境變數檔案，再重建容器或重新啟動服務。既有工作階段最長保留 7 天；如需立即全部登出，請清空資料庫中的 admin_sessions 表。",
+    "docs.changeAdminNote":
+      "修改管理員密碼不會改變電子郵件加密密鑰。不要為了修改管理員密碼而更換 EMAIL_ENCRYPTION_KEY。",
+    "docs.integrateHeading": "網站整合",
+    "docs.integrateLead":
+      "建議使用官方 embed.js。只需一段 HTML，指令碼便會建立 iframe、驗證來源並自動調整高度。",
+    "docs.integrateScriptHeading": "官方指令碼接入",
+    "docs.integrateScriptBody":
+      "下方程式碼會自動使用目前部署網址。把 full 改成 canvas 或 gallery，即可切換顯示模式。",
+    "docs.integrateCopy": "複製程式碼",
+    "docs.integrateCopied": "嵌入程式碼已複製。",
+    "docs.integrateCopyFailed": "無法自動複製，請手動選取並複製程式碼。",
+    "docs.integrateModesHeading": "三種顯示模式",
+    "docs.integrateMode": "模式",
+    "docs.integrateDescription": "用途",
+    "docs.integrateModeFull": "同時顯示畫板、發布表單和公開作品列表。",
+    "docs.integrateModeCanvas": "只顯示繪畫和發布表單，不顯示公開作品列表。",
+    "docs.integrateModeGallery": "只顯示公開作品列表，適合嵌入文章或展示頁面。",
+    "docs.integrateBuilderHeading": "可選參數與 iframe",
+    "docs.integrateBuilderBody":
+      "登入後台後可在嵌入設定頁即時預覽並產生程式碼；不能插入指令碼的編輯器也可以直接使用 iframe 網址。",
+    "docs.integrateDirectBody":
+      '指令碼也支援 data-height、data-title 和 data-loading 參數；自行建立 iframe 時請保留 allow="clipboard-write"。',
+    "docs.integrateSecurityHeading": "允許嵌入與 CSP",
+    "docs.integrateSecurityBody":
+      "在管理後台的系統設定中維護允許嵌入的網域。填寫完整來源並以逗號分隔；* 允許任意網站，留空僅允許本站嵌入。",
+    "docs.integrateCspLabel":
+      "宿主頁面如果啟用內容安全策略，需要允許目前 Doodlebook 網域作為指令碼和 iframe 來源。",
+    "docs.useHeading": "訪客使用",
+    "docs.useLead":
+      "訪客無需註冊。繪畫事件與未提交的草稿只儲存在目前瀏覽器，發布後才會寫入伺服器。",
+    "docs.useDrawHeading": "繪畫與編輯",
+    "docs.useDrawBody":
+      "支援滑鼠、觸控和觸控筆；可切換工具、顏色與粗細，並使用復原、重做和清除畫布。",
+    "docs.usePublishHeading": "填寫並發布",
+    "docs.usePublishBody":
+      "填寫暱稱和必填電子郵件，可選留言與個人網址。電子郵件加密儲存，不會出現在公開頁面。",
+    "docs.useReplayHeading": "回放與按讚",
+    "docs.useReplayBody":
+      "作品詳情保留完整繪畫過程，可暫停、跳轉進度和使用 0.5×–4× 倍速；每位訪客可按讚一次。",
+    "docs.useShareHeading": "分享作品",
+    "docs.useShareBody":
+      "可以複製包含作品文字與連結的分享內容，或開啟原圖網址，分享最終畫面與回放頁面。",
+    "docs.useMobileHeading": "行動裝置體驗",
+    "docs.useMobileBody":
+      "畫布、工具列與作品列表均適配窄螢幕；作品列表會依頁面寬度自動分欄，手機上單欄顯示。",
+    "docs.useDraftHeading": "本機草稿",
+    "docs.useDraftBody":
+      "重新整理後，繪畫、留言和暱稱會從 IndexedDB 自動還原；電子郵件不會進入草稿，發布成功後會清除草稿。",
+    "docs.adminHeading": "管理後台",
+    "docs.adminLead":
+      "管理員透過 /admin 登入後，可以維護作品、留言、網站設定、嵌入方式和資料備份。",
+    "docs.adminWorksHeading": "作品與留言",
+    "docs.adminWorksBody":
+      "可依狀態或關鍵字篩選作品，檢視加密電子郵件，編輯文字內容，並執行隱藏、恢復公開、復原或刪除。",
+    "docs.adminSettingsHeading": "系統設定",
+    "docs.adminSettingsBody":
+      "可調整投稿開關、冷卻時間、每頁數量、畫布尺寸、頁面寬度、允許嵌入的網域、主題顏色和網站文案；儲存後立即套用到新請求。",
+    "docs.adminBackupHeading": "完整備份與還原",
+    "docs.adminBackupBody":
+      "資料備份會將作品、留言、設定、按讚，以及原圖、縮圖、繪畫過程和舊快照一起匯出為一個 JSON 檔案。圖片以 Base64 寫入 objects 欄位。",
+    "docs.adminBackupStorageHeading": "妥善保存",
+    "docs.adminBackupStorageBody":
+      "備份檔案包含網站完整內容，應離線加密保存並限制存取。媒體原始總量上限為 32 MB，最終 JSON 上限為 64 MB。",
+    "docs.adminBackupRestoreBody":
+      "匯入時會完整驗證檔案與繪畫紀錄；相同作品 ID 會覆蓋，其他現有作品保留。還原後的電子郵件密文仍需原來的加密密鑰才能解密。",
+    "docs.adminLogsHeading": "操作紀錄",
+    "docs.adminLogsBody":
+      "登入、設定修改、作品狀態變化、電子郵件檢視、備份操作及檔案清理結果都會留下紀錄，便於排查問題。",
+    "docs.tipsHeading": "常見問題",
+    "docs.tipsLead":
+      "部署和使用時最常見的問題通常來自投稿開關、人機驗證、嵌入來源或上傳大小。",
+    "docs.tipSubmissionsHeading": "訪客提示「投稿暫未開放」",
+    "docs.tipSubmissionsBody":
+      "在管理後台的系統設定中啟用投稿，並檢查訪客冷卻時間。",
+    "docs.tipEmbedHeading": "嵌入後畫板沒有顯示",
+    "docs.tipEmbedBody":
+      "檢查宿主頁面是否允許指令碼和 iframe，並確認管理後台中的允許嵌入網域包含宿主網站來源。",
+    "docs.tipUploadHeading": "發布時提示檔案過大",
+    "docs.tipUploadBody":
+      "減少筆跡數量，或在系統設定中提高繪畫紀錄和圖片上限，同時留意 Worker 的請求大小限制。",
+    "docs.tipSecurityHeading": "還原備份後看不到歷史電子郵件",
+    "docs.tipSecurityBody":
+      "電子郵件在備份中保持密文。還原環境必須繼續使用匯出時同一份 EMAIL_ENCRYPTION_KEY。",
     "privacy.eyebrow": "隱私",
     "privacy.heading": "隱私說明",
     "privacy.lead":
       "發布後，暱稱、留言、作品圖片、繪畫回放和發布時間會對所有訪客可見。",
     "privacy.savedHeading": "我們儲存什麼",
     "privacy.savedBody":
-      "電子郵件以應用層加密形式保存，不會公開或進入草稿。按讚僅保存經過密鑰雜湊的 IP 用於限制重複按讚，不保存原始 IP。",
+      "電子郵件以應用層加密形式保存，不會公開或進入草稿。投稿與按讚限流只保存暫時的密鑰雜湊 IP，不保存原始 IP。",
     "privacy.anonymousHeading": "匿名創作",
     "privacy.anonymousBody":
       "Doodlebook 不要求註冊。繪畫過程中，座標與事件只儲存在目前瀏覽器；只有在提交作品時才上傳到伺服器。",
@@ -1016,6 +1535,9 @@ const messages = {
     "apiError.PAYLOAD_TOO_LARGE": "上傳內容過大。",
     "apiError.INVALID_FORM_DATA": "提交的表單無效。",
     "apiError.INVALID_CURSOR": "分頁游標無效。",
+    "apiError.RATE_LIMITED": "請求過於頻繁，請稍後再試。",
+    "apiError.BACKUP_MISSING_OBJECTS": "部分媒體檔案缺失，無法產生完整備份。",
+    "apiError.TURNSTILE_UNCONFIGURED": "Turnstile 已啟用，但尚未設定金鑰。",
     "apiError.WORK_PARTIALLY_PURGED": "部分作品檔案已被清理，無法還原該作品。",
     "apiError.CROSS_ORIGIN_ADMIN_REQUEST": "管理請求必須來自本站。",
     "apiError.SERVICE_UNAVAILABLE": "服務暫時無法使用。",

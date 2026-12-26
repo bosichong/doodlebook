@@ -11,7 +11,9 @@ import {
   fetchAdminLogs,
   fetchAdminSettings,
   fetchAdminStats,
+  fetchAdminWorkEmail,
   fetchAdminWorks,
+  importAdminBackup,
   logoutAdmin,
   patchAdminWorkContent,
   patchAdminWorkStatus,
@@ -218,7 +220,10 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     copy.className = "admin-work-copy";
     copy.textContent =
       work.description || work.website || t("admin.works.noDescription");
-    main.append(heading, meta, copy);
+    const emailLine = document.createElement("p");
+    emailLine.className = "admin-work-meta";
+    emailLine.hidden = true;
+    main.append(heading, meta, copy, emailLine);
 
     const side = document.createElement("div");
     side.className = "admin-work-side";
@@ -264,6 +269,26 @@ export const mountAdmin = (root: HTMLElement | null): void => {
           void openEdit(work);
         }),
       );
+    }
+
+    if (work.hasEmail) {
+      const emailButton = button(t("admin.works.email"), "small-button", () => {
+        emailButton.disabled = true;
+        emailButton.textContent = t("admin.works.emailLoading");
+        void fetchAdminWorkEmail(work.id)
+          .then((result) => {
+            emailLine.hidden = false;
+            emailLine.textContent = result.email ?? "—";
+            emailButton.hidden = true;
+          })
+          .catch((error: unknown) => {
+            emailButton.disabled = false;
+            emailButton.textContent = t("admin.works.emailFailed");
+            emailLine.hidden = false;
+            emailLine.textContent = showGlobalError(error);
+          });
+      });
+      actions.append(emailButton);
     }
 
     if (work.status !== "deleted") {
@@ -357,7 +382,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     setValue("canvasHeight", settings.canvasHeight);
     setValue("pageTitle", settings.pageTitle);
     setValue("pageWidth", settings.pageWidth);
-    setValue("projectId", settings.projectId);
+    setValue("embedAllowedOrigins", settings.embedAllowedOrigins);
     setValue("accentColor", settings.accentColor);
     setValue("borderColor", settings.borderColor);
     setValue("homeEyebrow", settings.homeEyebrow || t("home.eyebrow"));
@@ -512,7 +537,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
         canvasHeight: Number(data.get("canvasHeight")),
         pageTitle: String(data.get("pageTitle") ?? ""),
         pageWidth: Number(data.get("pageWidth")),
-        projectId: String(data.get("projectId") ?? ""),
+        embedAllowedOrigins: String(data.get("embedAllowedOrigins") ?? ""),
         accentColor: String(data.get("accentColor") ?? ""),
         borderColor: String(data.get("borderColor") ?? ""),
         homeEyebrow: String(data.get("homeEyebrow") ?? ""),
@@ -561,6 +586,45 @@ export const mountAdmin = (root: HTMLElement | null): void => {
       logoutButton.disabled = false;
     }
   });
+
+  const backupFile = root.querySelector<HTMLInputElement>(
+    "[data-admin-backup-file]",
+  );
+  const backupButton = root.querySelector<HTMLButtonElement>(
+    "[data-admin-backup-import]",
+  );
+  const backupMessage = root.querySelector<HTMLElement>(
+    "[data-admin-backup-message]",
+  );
+  if (backupFile && backupButton && backupMessage) {
+    backupButton.addEventListener("click", () => {
+      const file = backupFile.files?.[0];
+      if (!file) {
+        backupMessage.textContent = t("admin.backup.noFile");
+        return;
+      }
+      backupButton.disabled = true;
+      backupMessage.textContent = t("admin.backup.importing");
+      void file
+        .text()
+        .then((text) => importAdminBackup(text))
+        .then(async (result) => {
+          backupMessage.textContent = t("admin.backup.imported", {
+            works: result.works,
+            created: result.created,
+            updated: result.updated,
+          });
+          backupFile.value = "";
+          await Promise.all([loadWorks(true), refreshStats()]);
+        })
+        .catch((error: unknown) => {
+          backupMessage.textContent = showGlobalError(error);
+        })
+        .finally(() => {
+          backupButton.disabled = false;
+        });
+    });
+  }
 
   editForm?.addEventListener("submit", async (event) => {
     event.preventDefault();

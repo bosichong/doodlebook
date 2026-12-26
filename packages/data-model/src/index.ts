@@ -132,6 +132,10 @@ export interface WorkLikeResult {
   likeCount: number;
 }
 
+export interface AdminWorkEmail {
+  email: string | null;
+}
+
 export interface AdminWork extends PublicWork {
   status: WorkStatus;
   recordingUrl: string;
@@ -149,7 +153,6 @@ export interface AdminWorkListPayload {
 }
 
 export interface PublicConfig {
-  projectId: string;
   pageTitle: string;
   pageWidth: number;
   submissionEnabled: boolean;
@@ -184,8 +187,8 @@ export interface SystemSettings {
   canvasWidth: number;
   canvasHeight: number;
   pageTitle: string;
-  projectId: string;
   pageWidth: number;
+  embedAllowedOrigins: string;
   accentColor: string;
   borderColor: string;
   homeEyebrow: string;
@@ -197,6 +200,44 @@ export interface SystemSettings {
   galleryTitle: string;
   galleryDescription: string;
   pageCopy: Record<string, string>;
+}
+
+export interface BackupWork {
+  id: string;
+  title: string;
+  description: string;
+  nickname: string;
+  website: string;
+  emailEncrypted: string | null;
+  imageKey: string;
+  thumbnailKey: string;
+  shareKey: string;
+  recordingKey: string;
+  snapshotKey: string | null;
+  canvasWidth: number;
+  canvasHeight: number;
+  duration: number;
+  status: WorkStatus;
+  createdAt: number;
+  updatedAt: number;
+  likeIpHashes: string[];
+}
+
+export interface BackupFile {
+  format: "doodlebook-backup";
+  version: 1;
+  exportedAt: string;
+  settings: SystemSettings;
+  works: BackupWork[];
+  objects: Record<string, string>;
+}
+
+export interface BackupImportResult {
+  works: number;
+  created: number;
+  updated: number;
+  objects: number;
+  skippedObjects: string[];
 }
 
 export interface AdminStats {

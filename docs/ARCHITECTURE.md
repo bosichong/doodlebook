@@ -134,6 +134,8 @@ worker/src/
 - Turnstile token 由 Worker 调用 Siteverify。
 - 邮箱使用 AES-GCM 与 Worker Secret 加密。
 - 冷却 Cookie 使用 HMAC-SHA256 绑定访客摘要，不公开 IP。
+- 投稿与点赞使用 D1 固定窗口限流，并在读取上传正文之前执行。
+- Node 生产适配器限制请求缓冲、规范化代理地址，并在停机时等待在途请求完成。
 
 ## 本地开发
 
@@ -141,6 +143,7 @@ worker/src/
 
 - `node:sqlite` 模拟 D1，数据库位于 `.wrangler/dev/`。
 - 文件系统模拟 R2，对象位于 `.wrangler/dev/r2/`。
+- SQLite 启动时自动应用 `database/migrations`，R2 对象按需从磁盘读取，不在进程内无限缓存。
 - 静态文件来自 `apps/web/dist`。
 - 运行同一个 `worker/src/index.ts` fetch 处理函数。
 
