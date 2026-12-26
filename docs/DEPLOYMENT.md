@@ -119,10 +119,12 @@ system_settings / admin_sessions / admin_login_attempts / request_rate_limits）
 
 构建时 `netlify.toml` 的构建命令会多跑一步 `node scripts/bundle-netlify-function.mjs`：
 用 esbuild 把 `server.ts` 连同 `@doodlebook/data-model`、`mongodb` 等依赖打成单个
-`.netlify-functions/server.mjs`（已 gitignore），Netlify 只负责把这一个文件打成函数。
-原因是 Netlify 自带的 esbuild 打包不会内联 pnpm workspace 包（`@doodlebook/data-model`
-会变成裸 import，运行时报 `Cannot find package`）。`netlify.toml` 的
-`[functions] directory` 因此指向 `.netlify-functions`。
+`.netlify-functions/_bundle/handler.mjs`，再写一个入口 `.netlify-functions/server.mjs`
+（`export const config = { path: [...] }` 用字面量写死，因为 Netlify 只认源码里的字面
+量路由表；整个目录已 gitignore）。原因有两个：Netlify 自带的 esbuild 打包不会内联 pnpm
+workspace 包（`@doodlebook/data-model` 会变成裸 import，运行时报 `Cannot find package`）；
+而预打包后的单文件里 `config` 是 `export { config }` 形式，Netlify 解析不到路由。
+`netlify.toml` 的 `[functions] directory` 因此指向 `.netlify-functions`。
 
 ### 首次部署
 
