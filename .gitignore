@@ -3,7 +3,6 @@ node_modules/
 .agents/
 .codex/
 .aws/
-.git-data/
 
 # Build output
 dist/
