@@ -338,7 +338,7 @@ const validateWork = (value: unknown, index: number): BackupWork => {
       allowEmpty: true,
     }),
     description: requireString(value.description, `${label}.description`, {
-      maxLength: 500,
+      maxLength: 2000,
       allowEmpty: true,
     }),
     nickname: requireString(value.nickname, `${label}.nickname`, {
@@ -350,7 +350,11 @@ const validateWork = (value: unknown, index: number): BackupWork => {
     }),
     email: "",
   });
-  const fieldErrors = validateWorkFields(fields, { emailRequired: false });
+  const fieldErrors = validateWorkFields(fields, {
+    emailRequired: false,
+    nicknameMaxLength: 60,
+    descriptionMaxLength: 2000,
+  });
   const firstFieldError = Object.values(fieldErrors)[0];
   if (firstFieldError) {
     throw new BackupValidationError("INVALID_BACKUP", firstFieldError);
@@ -465,6 +469,7 @@ const validateSettings = (
   num("submissionCooldownMs", 0, 3_600_000);
   num("maxRecordingBytes", 10_000, 4 * 1024 * 1024);
   num("maxImageBytes", 100_000, 5 * 1024 * 1024);
+  num("maxDescriptionLength", 10, 2000);
   num("galleryPageSize", 4, 50);
   num("canvasWidth", 320, 1600);
   num("canvasHeight", 240, 1200);

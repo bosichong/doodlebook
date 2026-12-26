@@ -40,7 +40,10 @@ const required = <T extends Element>(root: ParentNode, selector: string): T => {
   return element;
 };
 
-const formatErrorDetails = (error: ApiError): string => {
+const formatErrorDetails = (
+  error: ApiError,
+  descriptionMaxLength: number,
+): string => {
   const details = error.details as
     | {
         fields?: WorkFieldErrors;
@@ -72,7 +75,9 @@ const formatErrorDetails = (error: ApiError): string => {
           return t("validation.titleLength");
         }
         if (field === "description") {
-          return t("validation.descriptionLength");
+          return t("validation.descriptionLength", {
+            max: descriptionMaxLength,
+          });
         }
         return message;
       });
@@ -417,6 +422,7 @@ export const mountWorkbench = async (
   const initializeConfig = async (): Promise<PublicConfig> => {
     configPromise ??= fetchPublicConfig();
     const config = await configPromise;
+    descriptionInput.maxLength = config.maxDescriptionLength;
 
     if (!config.submissionEnabled) {
       publishButton.disabled = true;
@@ -475,7 +481,9 @@ export const mountWorkbench = async (
         email: emailInput.value,
         website: websiteInput.value,
       });
-      const fieldErrors = validateWorkFields(fields);
+      const fieldErrors = validateWorkFields(fields, {
+        descriptionMaxLength: descriptionInput.maxLength,
+      });
       if (Object.keys(fieldErrors).length > 0) {
         throw new ApiError(
           400,
@@ -574,7 +582,7 @@ export const mountWorkbench = async (
     } catch (error) {
       const message =
         error instanceof ApiError
-          ? formatErrorDetails(error)
+          ? formatErrorDetails(error, descriptionInput.maxLength || 500)
           : error instanceof Error
             ? error.message
             : t("workbench.publishFailed");

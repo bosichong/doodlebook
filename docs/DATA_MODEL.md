@@ -6,25 +6,25 @@
 
 ### works
 
-| 字段              | 类型      | 说明                               |
-| ----------------- | --------- | ---------------------------------- |
-| `id`              | TEXT PK   | UUID                               |
-| `title`           | TEXT      | 旧版兼容字段，前台已取消标题       |
-| `description`     | TEXT      | 留言，最多 300 字符                |
-| `nickname`        | TEXT      | 最多 30 字符                       |
-| `website`         | TEXT      | 可选公开网址，只允许 http/https    |
-| `email_encrypted` | TEXT NULL | AES-GCM 密文，不公开               |
-| `image_key`       | TEXT      | PNG 原图 key                       |
-| `thumbnail_key`   | TEXT      | WebP key                           |
-| `share_key`       | TEXT      | 旧版分享卡片 key，新作品为空       |
-| `recording_key`   | TEXT      | 事件 JSON key                      |
-| `snapshot_key`    | TEXT NULL | 旧版回放快照 key 列表              |
-| `canvas_width`    | INTEGER   | 作品创建时的逻辑画布宽度，默认 640 |
-| `canvas_height`   | INTEGER   | 作品创建时的逻辑画布高度，默认 480 |
-| `duration`        | INTEGER   | 绘画时长，毫秒                     |
-| `status`          | TEXT      | `published` / `hidden` / `deleted` |
-| `created_at`      | INTEGER   | 毫秒时间戳                         |
-| `updated_at`      | INTEGER   | 毫秒时间戳                         |
+| 字段              | 类型      | 说明                                        |
+| ----------------- | --------- | ------------------------------------------- |
+| `id`              | TEXT PK   | UUID                                        |
+| `title`           | TEXT      | 旧版兼容字段，前台已取消标题                |
+| `description`     | TEXT      | 留言，默认上限 500 字符（后台可配 10–2000） |
+| `nickname`        | TEXT      | 最多 20 字符                                |
+| `website`         | TEXT      | 可选公开网址，只允许 http/https             |
+| `email_encrypted` | TEXT NULL | AES-GCM 密文，不公开                        |
+| `image_key`       | TEXT      | PNG 原图 key                                |
+| `thumbnail_key`   | TEXT      | WebP key                                    |
+| `share_key`       | TEXT      | 旧版分享卡片 key，新作品为空                |
+| `recording_key`   | TEXT      | 事件 JSON key                               |
+| `snapshot_key`    | TEXT NULL | 旧版回放快照 key 列表                       |
+| `canvas_width`    | INTEGER   | 作品创建时的逻辑画布宽度，默认 640          |
+| `canvas_height`   | INTEGER   | 作品创建时的逻辑画布高度，默认 480          |
+| `duration`        | INTEGER   | 绘画时长，毫秒                              |
+| `status`          | TEXT      | `published` / `hidden` / `deleted`          |
+| `created_at`      | INTEGER   | 毫秒时间戳                                  |
+| `updated_at`      | INTEGER   | 毫秒时间戳                                  |
 
 索引：
 
@@ -45,6 +45,7 @@
 - `max_recording_bytes`
 - `max_image_bytes`
 - `gallery_page_size`（作品广场每页作品数，默认 `9`，范围 `4–50`）
+- `max_description_length`（留言字数上限，默认 `500`，范围 `10–2000`）
 - `canvas_width`（新作品画布宽度，默认 `640`）
 - `canvas_height`（新作品画布高度，默认 `480`）
 - `page_title`

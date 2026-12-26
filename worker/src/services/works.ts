@@ -8,6 +8,7 @@ import type {
   WorkStatus,
 } from "@doodlebook/data-model";
 import { encodeWorkCursor, type WorkCursor } from "../http/cursor.ts";
+import { resolveAvatarHash } from "../security/avatar.ts";
 import type { Env } from "../types.ts";
 
 const normalizeLimit = (value: number, fallback = 20): number =>
@@ -89,18 +90,20 @@ const VIEWER_LIKE_COLUMN = `
 export const getAppOrigin = (env: Env, request: Request): string =>
   (env.PUBLIC_APP_URL ?? new URL(request.url).origin).replace(/\/$/u, "");
 
-export const workRowToPublic = (
+export const workRowToPublic = async (
   row: WorkRow,
   env: Env,
   request: Request,
-): PublicWork => {
+): Promise<PublicWork> => {
   const origin = getAppOrigin(env, request);
+  const avatarHash = await resolveAvatarHash(row.email_encrypted, env);
   return {
     id: row.id,
     title: row.title,
     description: row.description,
     nickname: row.nickname,
     website: row.website,
+    avatarHash,
     likeCount: row.like_count,
     imageUrl: `${origin}/media/${row.id}/original.png`,
     thumbnailUrl: `${origin}/media/${row.id}/thumbnail.webp`,
@@ -112,21 +115,21 @@ export const workRowToPublic = (
   };
 };
 
-export const workRowToPublicView = (
+export const workRowToPublicView = async (
   row: WorkRow,
   env: Env,
   request: Request,
-): PublicWorkView => ({
-  ...workRowToPublic(row, env, request),
+): Promise<PublicWorkView> => ({
+  ...(await workRowToPublic(row, env, request)),
   liked: Boolean(row.liked),
 });
 
-export const workRowToAdmin = (
+export const workRowToAdmin = async (
   row: WorkRow,
   env: Env,
   request: Request,
-): AdminWork => {
-  const publicWork = workRowToPublic(row, env, request);
+): Promise<AdminWork> => {
+  const publicWork = await workRowToPublic(row, env, request);
   return {
     ...publicWork,
     status: row.status,
@@ -207,7 +210,9 @@ export const listPublishedWorks = async (
   const last = rows.at(-1);
 
   return {
-    items: rows.map((row) => workRowToPublicView(row, env, request)),
+    items: await Promise.all(
+      rows.map((row) => workRowToPublicView(row, env, request)),
+    ),
     nextCursor:
       hasMore && last
         ? encodeWorkCursor({
@@ -270,7 +275,9 @@ export const listAdminWorks = async (
   const last = rows.at(-1);
 
   return {
-    items: rows.map((row) => workRowToAdmin(row, env, request)),
+    items: await Promise.all(
+      rows.map((row) => workRowToAdmin(row, env, request)),
+    ),
     nextCursor:
       hasMore && last
         ? encodeWorkCursor({

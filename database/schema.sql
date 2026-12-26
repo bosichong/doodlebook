@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS system_settings (
   submission_cooldown_ms INTEGER NOT NULL DEFAULT 30000,
   max_recording_bytes INTEGER NOT NULL DEFAULT 2097152,
   max_image_bytes INTEGER NOT NULL DEFAULT 3145728,
+  max_description_length INTEGER NOT NULL DEFAULT 500,
   gallery_page_size INTEGER NOT NULL DEFAULT 9,
   canvas_width INTEGER NOT NULL DEFAULT 640,
   canvas_height INTEGER NOT NULL DEFAULT 480,

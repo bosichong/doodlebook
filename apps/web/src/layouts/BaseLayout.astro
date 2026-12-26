@@ -99,7 +99,7 @@ const pageTitle = title ? `${title} | ${PROJECT_NAME}` : PROJECT_NAME;
           </p>
           <div class="version-notice-actions">
             <a
-              href="/about#changelog"
+              href="/admin#changelog"
               data-version-notice-changelog
               data-i18n="notice.viewChangelog"
             >
@@ -120,10 +120,7 @@ const pageTitle = title ? `${title} | ${PROJECT_NAME}` : PROJECT_NAME;
       !minimal && (
         <footer class="site-footer">
           <span>
-            {PROJECT_NAME} v{__APP_VERSION__} ·{" "}
-            <a href="/about#changelog" data-i18n="footer.changelog">
-              Changelog
-            </a>
+            {PROJECT_NAME} v{__APP_VERSION__}
           </span>
           <span>
             <span data-i18n="tagline" data-config-copy="tagline">

@@ -14,6 +14,7 @@ interface SettingsRow {
   submission_cooldown_ms: number;
   max_recording_bytes: number;
   max_image_bytes: number;
+  max_description_length: number;
   gallery_page_size: number;
   canvas_width: number;
   canvas_height: number;
@@ -42,6 +43,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   submissionCooldownMs: 30_000,
   maxRecordingBytes: 2 * 1024 * 1024,
   maxImageBytes: 3 * 1024 * 1024,
+  maxDescriptionLength: 500,
   galleryPageSize: 9,
   canvasWidth: 640,
   canvasHeight: 480,
@@ -91,6 +93,7 @@ const rowToSettings = (row: SettingsRow, env: Env): SystemSettings => ({
   submissionCooldownMs: row.submission_cooldown_ms,
   maxRecordingBytes: row.max_recording_bytes,
   maxImageBytes: row.max_image_bytes,
+  maxDescriptionLength: row.max_description_length,
   galleryPageSize: row.gallery_page_size,
   canvasWidth: row.canvas_width,
   canvasHeight: row.canvas_height,
@@ -123,6 +126,7 @@ export const getSettings = async (env: Env): Promise<SystemSettings> => {
       submission_cooldown_ms,
       max_recording_bytes,
       max_image_bytes,
+      max_description_length,
       gallery_page_size,
       canvas_width,
       canvas_height,
@@ -169,6 +173,7 @@ export const settingsUpdateStatement = (
       submission_cooldown_ms,
       max_recording_bytes,
       max_image_bytes,
+      max_description_length,
       gallery_page_size,
       canvas_width,
       canvas_height,
@@ -187,7 +192,7 @@ export const settingsUpdateStatement = (
       gallery_title,
       gallery_description,
       updated_at
-    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       submission_enabled = excluded.submission_enabled,
       turnstile_enabled = excluded.turnstile_enabled,
@@ -196,6 +201,7 @@ export const settingsUpdateStatement = (
       submission_cooldown_ms = excluded.submission_cooldown_ms,
       max_recording_bytes = excluded.max_recording_bytes,
       max_image_bytes = excluded.max_image_bytes,
+      max_description_length = excluded.max_description_length,
       gallery_page_size = excluded.gallery_page_size,
       canvas_width = excluded.canvas_width,
       canvas_height = excluded.canvas_height,
@@ -222,6 +228,7 @@ export const settingsUpdateStatement = (
     next.submissionCooldownMs,
     next.maxRecordingBytes,
     next.maxImageBytes,
+    next.maxDescriptionLength,
     next.galleryPageSize,
     next.canvasWidth,
     next.canvasHeight,

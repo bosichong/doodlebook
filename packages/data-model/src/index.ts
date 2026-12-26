@@ -125,6 +125,7 @@ export interface PublicWork {
   description: string;
   nickname: string;
   website: string;
+  avatarHash: string | null;
   likeCount: number;
   imageUrl: string;
   thumbnailUrl: string;
@@ -174,6 +175,7 @@ export interface PublicConfig {
   cooldownMs: number;
   maxRecordingBytes: number;
   maxImageBytes: number;
+  maxDescriptionLength: number;
   galleryPageSize: number;
   canvasWidth: number;
   canvasHeight: number;
@@ -198,6 +200,7 @@ export interface SystemSettings {
   submissionCooldownMs: number;
   maxRecordingBytes: number;
   maxImageBytes: number;
+  maxDescriptionLength: number;
   galleryPageSize: number;
   canvasWidth: number;
   canvasHeight: number;

@@ -49,6 +49,7 @@
       "description": "Message",
       "nickname": "Author",
       "website": "https://example.com/",
+      "avatarHash": "b7847eb128b50c6e0479a94b88f24d52",
       "likeCount": 2,
       "liked": true,
       "imageUrl": "https://draw.suiyan.cc/media/...",
@@ -64,28 +65,30 @@
 }
 ```
 
-不包含邮箱。
+不包含邮箱。`avatarHash` 为投稿邮箱（去空格、转小写）的 MD5，供前端拼接
+Gravatar 兼容头像地址（如 `https://cravatar.cn/avatar/<hash>`）；没填邮箱时为 `null`，
+前端改用昵称首字母圆形头像。
 
 ### `POST /api/works`
 
 `multipart/form-data`：
 
-| 字段             | 说明                                   |
-| ---------------- | -------------------------------------- |
-| `nickname`       | 必填，最多 30 字符                     |
-| `email`          | 必填，最多 254 字符，加密保存且不公开  |
-| `website`        | 选填，仅允许 http/https，最多 254 字符 |
-| `title`          | 兼容旧客户端；前台已取消标题展示       |
-| `description`    | 留言，选填，最多 300 字符              |
-| `original`       | PNG，最大 3 MB                         |
-| `thumbnail`      | WebP，最大 3 MB                        |
-| `recording`      | Recording JSON，最大 2 MB              |
-| `turnstileToken` | 启用 Turnstile 时必填                  |
+| 字段             | 说明                                                      |
+| ---------------- | --------------------------------------------------------- |
+| `nickname`       | 必填，最多 20 字符                                        |
+| `email`          | 选填，最多 254 字符，加密保存且不公开                     |
+| `website`        | 选填，仅允许 http/https，最多 254 字符                    |
+| `title`          | 兼容旧客户端；前台已取消标题展示                          |
+| `description`    | 留言，选填，上限取后台 `maxDescriptionLength`（默认 500） |
+| `original`       | PNG，最大 3 MB                                            |
+| `thumbnail`      | WebP，最大 3 MB                                           |
+| `recording`      | Recording JSON，最大 2 MB                                 |
+| `turnstileToken` | 启用 Turnstile 时必填                                     |
 
 Worker 执行：
 
 - 文本与长度校验
-- 邮箱必填与网址协议校验
+- 邮箱与网址格式校验
 - 图片/WebP/PNG 文件签名与大小校验
 - Recording 结构、坐标、时间和历史序列校验
 - 冷却 Cookie
@@ -247,7 +250,7 @@ Turnstile 但当前环境没有 Site Key/Secret 时返回 `400 TURNSTILE_UNCONFI
 `canvasWidth` 范围为 `320–1600`、`canvasHeight` 范围为 `240–1200`，默认分别为
 `640` / `480`，用于控制新作品的逻辑画布尺寸。
 `pageWidth` 范围为 `320–1920` 像素，默认 `700`，用于页头、正文和页脚的最大宽度。
-`galleryPageSize` 范围为 `4–50`，默认 `9`，控制作品广场初始加载以及每次「加载更多」拉取的作品个数。
+`galleryPageSize` 范围为 `4–50`，默认 `9`，控制作品广场初始加载以及每次「加载更多」拉取的作品个数。`maxDescriptionLength` 范围为 `10–2000`，默认 `500`，控制访客留言字数上限，并通过 `/api/config` 下发给前台。
 `defaultLocale` 为 `auto` / `zh-CN` / `zh-TW` / `en` 之一，默认 `auto`（跟随浏览器语言）；它只在访客未手动切换过语言时生效（访客自己的选择保存在浏览器里，优先于该设置）。
 `embedAllowedOrigins` 为逗号分隔的嵌入来源白名单，允许 `http://`、`https://` 和
 `https://*.example.com` 子域通配写法；`*` 允许任意网站嵌入，空字符串仅允许本站嵌入。

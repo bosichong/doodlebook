@@ -354,9 +354,7 @@ test("serves the in-project help documentation", async ({ page }) => {
   ).toBeVisible();
   await expect(page.locator(".site-header a[href='/docs']")).toBeVisible();
   await expect(page.locator(".docs-section")).toHaveCount(2);
-  await expect(
-    page.locator(".docs-hero-actions a[href='/docs/admin']"),
-  ).toBeVisible();
+  await expect(page.locator("a[href='/docs/admin']")).toHaveCount(0);
 
   await page.goto("/docs/admin");
   await expect(

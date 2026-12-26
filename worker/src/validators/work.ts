@@ -71,7 +71,9 @@ export const parseWorkSubmission = async (
     title: formData.get("title"),
     description: formData.get("description"),
   });
-  const fieldErrors = validateWorkFields(fields);
+  const fieldErrors = validateWorkFields(fields, {
+    descriptionMaxLength: settings.maxDescriptionLength,
+  });
   const errors: string[] = [];
   const original = formData.get("original");
   const thumbnail = formData.get("thumbnail");

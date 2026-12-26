@@ -1,4 +1,5 @@
 import type { PublicWork, PublicWorkView } from "@doodlebook/data-model";
+import { createAvatar } from "./avatar";
 import { fetchWorks } from "./api";
 import { formatDate } from "./format";
 import { t } from "./i18n";
@@ -56,8 +57,11 @@ const createCard = (work: PublicWorkView): HTMLElement => {
   const body = document.createElement("div");
   body.className = "gallery-card-body";
 
+  const author = document.createElement("div");
+  author.className = "gallery-card-author";
   const title = document.createElement("h3");
   title.textContent = displayTitle;
+  author.append(createAvatar(work), title);
 
   const meta = document.createElement("p");
   meta.className = "gallery-card-meta";
@@ -75,7 +79,7 @@ const createCard = (work: PublicWorkView): HTMLElement => {
     .filter(Boolean)
     .join(" · ");
 
-  body.append(title, meta);
+  body.append(author, meta);
 
   if (work.description || work.website) {
     const description = document.createElement("p");

@@ -37,6 +37,7 @@ describe("Worker API integration", () => {
     expect(payload.work.nickname).toBe("Tester");
     expect(payload.work.website).toBe("https://example.com/");
     expect(payload.work.likeCount).toBe(0);
+    expect(payload.work.avatarHash).toBe("b7847eb128b50c6e0479a94b88f24d52");
     expect(payload.work.imageUrl).toContain("/media/");
     expect(JSON.stringify(payload)).not.toContain("secret@example.com");
 
@@ -194,14 +195,28 @@ describe("Worker API integration", () => {
     });
   });
 
-  it("requires a valid email but allows the website to be omitted", async () => {
+  it("allows the email to be omitted and validates it when present", async () => {
     const { env } = createTestWorkerContext();
-    const missingEmail = createWorkFormData();
-    missingEmail.delete("email");
+    const missingEmailForm = createWorkFormData();
+    missingEmailForm.delete("email");
+    const noEmail = await worker.fetch(
+      new Request("https://draw.example/api/works", {
+        method: "POST",
+        body: missingEmailForm,
+        headers: { "cf-connecting-ip": "203.0.113.11" },
+      }),
+      env,
+    );
+    expect(noEmail.status).toBe(201);
+    const noEmailPayload = await parseSuccess<{ work: PublicWork }>(noEmail);
+    expect(noEmailPayload.work.avatarHash).toBeNull();
+
+    const invalidEmailForm = createWorkFormData({ email: "not-an-email" });
     const invalid = await worker.fetch(
       new Request("https://draw.example/api/works", {
         method: "POST",
-        body: missingEmail,
+        body: invalidEmailForm,
+        headers: { "cf-connecting-ip": "203.0.113.12" },
       }),
       env,
     );
@@ -209,12 +224,81 @@ describe("Worker API integration", () => {
     await expect(invalid.json()).resolves.toMatchObject({
       error: {
         code: "VALIDATION_ERROR",
-        details: { fields: { email: "Email is required." } },
+        details: { fields: { email: "Enter a valid email address." } },
       },
     });
 
     const valid = await worker.fetch(createWorkRequest(), env);
     expect(valid.status).toBe(201);
+  });
+
+  it("enforces the 20-character nickname and configurable message limits", async () => {
+    const { env } = createTestWorkerContext();
+    const config = await parseSuccess<PublicConfig>(
+      await worker.fetch(new Request("https://draw.example/api/config"), env),
+    );
+    expect(config.maxDescriptionLength).toBe(500);
+
+    const longNickname = await worker.fetch(
+      createWorkRequest({ nickname: "a".repeat(21) }),
+      env,
+    );
+    expect(longNickname.status).toBe(400);
+    await expect(longNickname.json()).resolves.toMatchObject({
+      error: {
+        code: "VALIDATION_ERROR",
+        details: {
+          fields: {
+            nickname: "Nickname must be at most 20 characters.",
+          },
+        },
+      },
+    });
+
+    const defaultTooLong = await worker.fetch(
+      createWorkRequest({ description: "b".repeat(501) }),
+      env,
+    );
+    expect(defaultTooLong.status).toBe(400);
+    await expect(defaultTooLong.json()).resolves.toMatchObject({
+      error: {
+        details: {
+          fields: { description: "Message must be at most 500 characters." },
+        },
+      },
+    });
+
+    const patch = await worker.fetch(
+      new Request("https://draw.example/api/admin/settings", {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          "x-dev-admin-email": "admin@example.com",
+        },
+        body: JSON.stringify({ maxDescriptionLength: 50 }),
+      }),
+      env,
+    );
+    expect(patch.status).toBe(200);
+
+    const customTooLong = await worker.fetch(
+      createWorkRequest({ description: "c".repeat(51) }),
+      env,
+    );
+    expect(customTooLong.status).toBe(400);
+    await expect(customTooLong.json()).resolves.toMatchObject({
+      error: {
+        details: {
+          fields: { description: "Message must be at most 50 characters." },
+        },
+      },
+    });
+
+    const customOk = await worker.fetch(
+      createWorkRequest({ description: "c".repeat(50) }),
+      env,
+    );
+    expect(customOk.status).toBe(201);
   });
 
   it("ignores legacy share cards and replay snapshots from older clients", async () => {

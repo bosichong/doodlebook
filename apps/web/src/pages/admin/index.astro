@@ -1,6 +1,9 @@
 ---
 import { PAGE_COPY_FIELDS, type PageCopyKey } from "@doodlebook/shared";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { CHANGELOG, type ChangelogLocale } from "../../config/changelog";
+
+const changelogLocales: ChangelogLocale[] = ["en", "zh-CN", "zh-TW"];
 
 const pageCopyGroups: Array<{
   labelKey: string;
@@ -10,712 +13,864 @@ const pageCopyGroups: Array<{
 
 <BaseLayout title="Admin" titleKey="meta.admin">
   <div id="admin-app" class="admin-app">
-    <section class="page-heading admin-heading">
-      <p class="eyebrow" data-i18n="admin.eyebrow">管理</p>
-      <h1 data-i18n="admin.heading">管理后台</h1>
-      <p class="lead" data-i18n="admin.lead">
-        管理公开作品、留言、系统设置与操作记录。
-      </p>
-      <button
-        class="small-button"
-        type="button"
-        data-admin-logout
-        data-i18n="admin.logout"
-      >
-        退出登录
-      </button>
-    </section>
-
-    <section
-      class="admin-stats"
-      data-admin-stats
-      aria-label="数据概览"
-      data-i18n-attr="aria-label:admin.statsAria"
-    >
-      <article>
-        <span data-i18n="admin.stats.total">全部作品</span>
-        <strong data-admin-stat="total">—</strong>
-      </article>
-      <article>
-        <span data-i18n="admin.stats.today">今日新增</span>
-        <strong data-admin-stat="today">—</strong>
-      </article>
-      <article>
-        <span data-i18n="admin.stats.published">公开</span>
-        <strong data-admin-stat="published">—</strong>
-      </article>
-      <article>
-        <span data-i18n="admin.stats.hidden">隐藏</span>
-        <strong data-admin-stat="hidden">—</strong>
-      </article>
-      <article>
-        <span data-i18n="admin.stats.deleted">已删除</span>
-        <strong data-admin-stat="deleted">—</strong>
-      </article>
-    </section>
-
-    <div
-      class="admin-tabs"
-      role="tablist"
-      aria-label="管理模块"
-      data-i18n-attr="aria-label:admin.tabsAria"
-    >
-      <button
-        type="button"
-        role="tab"
-        aria-selected="true"
-        data-admin-tab="works"
-        data-i18n="admin.tab.works"
-      >
-        作品与留言
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected="false"
-        data-admin-tab="settings"
-        data-i18n="admin.tab.settings"
-      >
-        系统设置
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected="false"
-        data-admin-tab="logs"
-        data-i18n="admin.tab.logs"
-      >
-        操作日志
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected="false"
-        data-admin-tab="backup"
-        data-i18n="admin.tab.backup"
-      >
-        数据备份
-      </button>
-      <a
-        href="/embed"
-        role="tab"
-        aria-selected="false"
-        data-i18n="admin.tab.embed"
-      >
-        嵌入
-      </a>
-      <a
-        href="/about"
-        role="tab"
-        aria-selected="false"
-        data-i18n="admin.tab.about"
-      >
-        关于
-      </a>
-      <a
-        href="/docs/admin"
-        role="tab"
-        aria-selected="false"
-        data-i18n="admin.tab.docs"
-      >
-        帮助
-      </a>
-    </div>
-
-    <section class="admin-panel" data-admin-panel="works">
-      <form class="admin-filters" id="admin-work-filters">
-        <label class="field">
-          <span data-i18n="admin.filter.status">状态</span>
-          <select name="status">
-            <option value="all" data-i18n="admin.filter.all">全部</option>
-            <option value="published" data-i18n="admin.status.published">
-              公开
-            </option>
-            <option value="hidden" data-i18n="admin.status.hidden">隐藏</option>
-            <option value="deleted" data-i18n="admin.status.deleted">
-              已删除
-            </option>
-          </select>
-        </label>
-        <label class="field admin-search-field">
-          <span data-i18n="admin.filter.search">搜索标题、昵称或简介</span>
-          <input
-            name="q"
-            type="search"
-            placeholder="输入关键词"
-            data-i18n-attr="placeholder:admin.filter.searchPlaceholder"
-          />
-        </label>
+    <aside class="admin-sidebar">
+      <div class="admin-sidebar-top">
+        <div class="admin-brand">
+          <p class="eyebrow" data-i18n="admin.eyebrow">管理</p>
+          <h1 data-i18n="admin.heading">管理后台</h1>
+        </div>
         <button
-          class="button secondary-button"
-          type="submit"
-          data-i18n="admin.filter.apply"
+          class="small-button admin-logout"
+          type="button"
+          data-admin-logout
+          data-i18n="admin.logout"
         >
-          筛选
+          退出登录
         </button>
-      </form>
-      <p class="form-status" data-admin-works-message role="status"></p>
-      <div class="admin-works-list" data-admin-works-list></div>
-      <div class="load-more-row">
+      </div>
+
+      <nav
+        class="admin-tabs"
+        role="tablist"
+        aria-label="管理模块"
+        data-i18n-attr="aria-label:admin.tabsAria"
+      >
         <button
           type="button"
-          class="button secondary-button"
-          data-admin-works-more
-          data-i18n="gallery.loadMore"
-          hidden
+          role="tab"
+          aria-selected="true"
+          data-admin-tab="works"
+          data-i18n="admin.tab.works"
         >
-          加载更多
+          作品与留言
         </button>
-      </div>
-    </section>
-
-    <section class="admin-panel" data-admin-panel="settings" hidden>
-      <form class="settings-form" id="admin-settings-form">
-        <div class="settings-copy">
-          <h2
-            class="settings-copy-title"
-            data-i18n="admin.settings.group.submissions"
-          >
-            投稿与限制
-          </h2>
-          <p
-            class="field-help"
-            data-i18n="admin.settings.group.submissionsHelp"
-          >
-            控制访客投稿、冷却时间以及作品记录和图片大小。
-          </p>
-          <div class="settings-toggle-grid">
-            <label class="check-field">
-              <input name="submissionEnabled" type="checkbox" />
-              <span>
-                <strong data-i18n="admin.settings.submissions">开放投稿</strong>
-                <small data-i18n="admin.settings.submissionsHelp">
-                  关闭后访客暂时无法发布新作品。
-                </small>
-              </span>
-            </label>
-            <label class="check-field">
-              <input name="turnstileEnabled" type="checkbox" />
-              <span>
-                <strong data-i18n="admin.settings.turnstile">
-                  启用 Turnstile
-                </strong>
-                <small data-i18n="admin.settings.turnstileHelp">
-                  提交时必须通过 Cloudflare Turnstile 服务端验证。
-                </small>
-              </span>
-            </label>
-            <label class="check-field">
-              <input name="standaloneSiteEnabled" type="checkbox" />
-              <span>
-                <strong data-i18n="admin.settings.standaloneSite">
-                  独立站点页面
-                </strong>
-                <small data-i18n="admin.settings.standaloneSiteHelp">
-                  默认关闭：只提供嵌入视图，首页和作品广场返回
-                  404；文档、关于、隐私页照常可看。
-                </small>
-              </span>
-            </label>
-          </div>
-          <div class="form-grid settings-grid">
-            <label class="field">
-              <span data-i18n="admin.settings.cooldown">投稿冷却（秒）</span>
-              <input
-                name="submissionCooldownSeconds"
-                type="number"
-                min="0"
-                max="3600"
-              />
-            </label>
-            <label class="field">
-              <span data-i18n="admin.settings.pageSize"
-                >作品广场默认显示个数</span
-              >
-              <input name="galleryPageSize" type="number" min="4" max="50" />
-            </label>
-            <label class="field">
-              <span data-i18n="admin.settings.recordingBytes">
-                绘画记录上限（字节）
-              </span>
-              <input
-                name="maxRecordingBytes"
-                type="number"
-                min="10000"
-                max="4194304"
-              />
-            </label>
-            <label class="field">
-              <span data-i18n="admin.settings.imageBytes">
-                图片文件上限（字节）
-              </span>
-              <input
-                name="maxImageBytes"
-                type="number"
-                min="100000"
-                max="5242880"
-              />
-            </label>
-          </div>
-        </div>
-        <div class="settings-copy">
-          <h2 class="settings-copy-title" data-i18n="admin.settings.group.site">
-            页面与画布
-          </h2>
-          <p class="field-help" data-i18n="admin.settings.group.siteHelp">
-            控制站点显示名称、页面宽度和新作品的逻辑画布尺寸；已有作品继续使用各自原始尺寸。
-          </p>
-          <div class="form-grid settings-grid">
-            <label class="field field-wide">
-              <span data-i18n="admin.settings.pageTitle">页面标题</span>
-              <input name="pageTitle" type="text" maxlength="60" />
-            </label>
-            <label class="field">
-              <span data-i18n="admin.settings.canvasWidth">
-                画布宽度（像素）
-              </span>
-              <input
-                name="canvasWidth"
-                type="number"
-                min="320"
-                max="1600"
-                required
-              />
-            </label>
-            <label class="field">
-              <span data-i18n="admin.settings.canvasHeight">
-                画布高度（像素）
-              </span>
-              <input
-                name="canvasHeight"
-                type="number"
-                min="240"
-                max="1200"
-                required
-              />
-            </label>
-            <label class="field field-wide">
-              <span data-i18n="admin.settings.pageWidth">页面宽度（像素）</span>
-              <input name="pageWidth" type="number" min="320" max="1920" />
-              <small
-                class="field-help"
-                data-i18n="admin.settings.pageWidthHelp"
-              >
-                控制页头、正文和页脚的最大宽度，可设置为 320–1920。
-              </small>
-            </label>
-            <label class="field">
-              <span data-i18n="admin.settings.defaultLocale">默认语言</span>
-              <select name="defaultLocale">
-                <option
-                  value="auto"
-                  data-i18n="admin.settings.defaultLocaleAuto"
-                >
-                  跟随浏览器
-                </option>
-                <option value="zh-CN">简体中文</option>
-                <option value="zh-TW">繁體中文</option>
-                <option value="en">English</option>
-              </select>
-              <small
-                class="field-help"
-                data-i18n="admin.settings.defaultLocaleHelp"
-              >
-                访客没有手动切换过语言时的界面语言：「跟随浏览器」按浏览器语言自动选择；访客自己选过语言后始终以访客的选择为准。
-              </small>
-            </label>
-          </div>
-        </div>
-        <div class="settings-copy">
-          <h2
-            class="settings-copy-title"
-            data-i18n="admin.settings.group.embed"
-          >
-            嵌入设置
-          </h2>
-          <p class="field-help" data-i18n="admin.settings.group.embedHelp">
-            控制哪些网站可以通过 iframe 嵌入 Doodlebook。
-          </p>
-          <div class="form-grid settings-grid">
-            <label class="field field-wide">
-              <span data-i18n="admin.settings.embedAllowedOrigins">
-                允许嵌入的域名
-              </span>
-              <textarea
-                name="embedAllowedOrigins"
-                rows="2"
-                maxlength="2048"
-                placeholder="https://example.com,https://www.example.com"
-                autocomplete="off"
-                spellcheck="false"></textarea>
-              <small
-                class="field-help"
-                data-i18n="admin.settings.embedAllowedOriginsHelp"
-              >
-                多个来源用逗号分隔并包含 https://；*
-                允许任意网站，留空仅允许本站嵌入。
-              </small>
-            </label>
-          </div>
-        </div>
-        <div class="settings-copy">
-          <h2
-            class="settings-copy-title"
-            data-i18n="admin.settings.group.theme"
-          >
-            外观
-          </h2>
-          <p class="field-help" data-i18n="admin.settings.group.themeHelp">
-            主色用于按钮、链接和焦点框；边线色用于卡片边框和分割线，按半透明渲染。其余颜色会自动适配。
-          </p>
-          <div class="form-grid settings-grid">
-            <label class="field">
-              <span data-i18n="admin.settings.accentColor">主色</span>
-              <input
-                name="accentColor"
-                type="text"
-                pattern="#[0-9a-fA-F]{6}"
-                minlength="7"
-                maxlength="7"
-                placeholder="#557694"
-                autocomplete="off"
-                spellcheck="false"
-              />
-            </label>
-            <label class="field">
-              <span data-i18n="admin.settings.borderColor">边线色</span>
-              <input
-                name="borderColor"
-                type="text"
-                pattern="#[0-9a-fA-F]{6}"
-                minlength="7"
-                maxlength="7"
-                placeholder="#546474"
-                autocomplete="off"
-                spellcheck="false"
-              />
-            </label>
-          </div>
-        </div>
-        <div class="settings-copy">
-          <h2 class="settings-copy-title" data-i18n="admin.settings.homeCopy">
-            首页文案
-          </h2>
-          <p class="field-help" data-i18n="admin.settings.homeCopyHelp">
-            表单会读取当前显示的内置文案，可直接修改并保存。
-          </p>
-          <div class="form-grid settings-grid">
-            <label class="field field-wide">
-              <span data-i18n="admin.settings.homeEyebrow">顶部标签</span>
-              <input name="homeEyebrow" type="text" maxlength="60" required />
-            </label>
-            <label class="field field-wide">
-              <span data-i18n="admin.settings.homeTitle">主标题</span>
-              <input name="homeTitle" type="text" maxlength="60" required />
-            </label>
-            <label class="field field-wide">
-              <span data-i18n="admin.settings.homeLead">首页介绍</span>
-              <input name="homeLead" type="text" maxlength="200" required />
-            </label>
-          </div>
-        </div>
-        <div class="settings-copy">
-          <h2
-            class="settings-copy-title"
-            data-i18n="admin.settings.galleryCopy"
-          >
-            作品广场文案
-          </h2>
-          <p class="field-help" data-i18n="admin.settings.galleryCopyHelp">
-            表单会读取当前显示的内置文案，可直接修改并保存。
-          </p>
-          <div class="form-grid settings-grid">
-            <label class="field">
-              <span data-i18n="admin.settings.galleryEyebrow">顶部标签</span>
-              <input
-                name="galleryEyebrow"
-                type="text"
-                maxlength="30"
-                required
-              />
-            </label>
-            <label class="field">
-              <span data-i18n="admin.settings.galleryHeading">主标题</span>
-              <input
-                name="galleryHeading"
-                type="text"
-                maxlength="60"
-                required
-              />
-            </label>
-            <label class="field field-wide">
-              <span data-i18n="admin.settings.galleryLead">页面介绍</span>
-              <input name="galleryLead" type="text" maxlength="160" required />
-            </label>
-            <label class="field">
-              <span data-i18n="admin.settings.galleryTitle">作品区标题</span>
-              <input name="galleryTitle" type="text" maxlength="60" required />
-            </label>
-            <label class="field">
-              <span data-i18n="admin.settings.galleryDescription">
-                作品区说明
-              </span>
-              <input
-                name="galleryDescription"
-                type="text"
-                maxlength="160"
-                required
-              />
-            </label>
-          </div>
-        </div>
-        <div class="settings-copy">
-          <h2 class="settings-copy-title" data-i18n="admin.pageCopy.title">
-            通用文案
-          </h2>
-          <p class="field-help" data-i18n="admin.pageCopy.help">
-            表单会读取当前显示的内置文案，可直接修改并保存。
-          </p>
-          <div class="settings-copy-groups">
-            {
-              pageCopyGroups.map((group) => (
-                <details class="settings-copy-group">
-                  <summary data-i18n={group.labelKey}>{group.labelKey}</summary>
-                  <div class="form-grid settings-grid">
-                    {group.keys.map((key) => {
-                      const field = PAGE_COPY_FIELDS[key];
-                      return (
-                        <label
-                          class:list={[
-                            "field",
-                            { "field-wide": field.multiline },
-                          ]}
-                        >
-                          <span data-i18n={key}>{key}</span>
-                          {field.multiline ? (
-                            <textarea
-                              name={`pageCopy.${key}`}
-                              rows="3"
-                              maxlength={field.maxLength}
-                              required
-                            />
-                          ) : (
-                            <input
-                              name={`pageCopy.${key}`}
-                              type="text"
-                              maxlength={field.maxLength}
-                              required
-                            />
-                          )}
-                        </label>
-                      );
-                    })}
-                  </div>
-                </details>
-              ))
-            }
-          </div>
-        </div>
-        <div class="publish-row">
-          <p class="form-status" data-admin-settings-message role="status"></p>
-          <button class="button" type="submit" data-i18n="admin.settings.save">
-            保存设置
-          </button>
-        </div>
-      </form>
-    </section>
-
-    <section class="admin-panel" data-admin-panel="backup" hidden>
-      <div class="admin-cleanup-row">
-        <div>
-          <strong data-i18n="admin.backup.exportTitle">导出备份</strong>
-          <p data-i18n="admin.backup.exportHelp">
-            把全部作品、留言、图片、绘画过程、点赞和设置打包成一个 JSON
-            文件下载，请妥善保存。
-          </p>
-        </div>
-        <a
-          class="button secondary-button"
-          href="/api/admin/backup/export"
-          download
-          data-i18n="admin.backup.export"
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-admin-tab="settings"
+          data-i18n="admin.tab.settings"
         >
-          下载备份
-        </a>
+          系统设置
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-admin-tab="logs"
+          data-i18n="admin.tab.logs"
+        >
+          操作日志
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-admin-tab="backup"
+          data-i18n="admin.tab.backup"
+        >
+          数据备份
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-admin-tab="about"
+          data-i18n="admin.tab.about"
+        >
+          关于
+        </button>
+      </nav>
+
+      <div class="admin-tab-links">
+        <a href="/embed" data-i18n="admin.tab.embed">嵌入</a>
+        <a href="/docs/admin" data-i18n="admin.tab.docs">帮助</a>
       </div>
-      <div class="admin-cleanup-row">
-        <div>
-          <strong data-i18n="admin.backup.importTitle">导入备份</strong>
-          <p data-i18n="admin.backup.importHelp">
-            从备份文件恢复作品和设置。ID 相同的作品会被覆盖，其他现有作品保留。
-          </p>
-        </div>
-        <div class="admin-backup-import">
-          <input
-            type="file"
-            accept="application/json,.json"
-            data-admin-backup-file
-            aria-label="Backup file"
-          />
+    </aside>
+
+    <div class="admin-main">
+      <section
+        class="admin-stats"
+        data-admin-stats
+        aria-label="数据概览"
+        data-i18n-attr="aria-label:admin.statsAria"
+      >
+        <article>
+          <span data-i18n="admin.stats.total">全部作品</span>
+          <strong data-admin-stat="total">—</strong>
+        </article>
+        <article>
+          <span data-i18n="admin.stats.today">今日新增</span>
+          <strong data-admin-stat="today">—</strong>
+        </article>
+        <article>
+          <span data-i18n="admin.stats.published">公开</span>
+          <strong data-admin-stat="published">—</strong>
+        </article>
+        <article>
+          <span data-i18n="admin.stats.hidden">隐藏</span>
+          <strong data-admin-stat="hidden">—</strong>
+        </article>
+        <article>
+          <span data-i18n="admin.stats.deleted">已删除</span>
+          <strong data-admin-stat="deleted">—</strong>
+        </article>
+      </section>
+
+      <section class="admin-panel" data-admin-panel="works">
+        <form class="admin-filters" id="admin-work-filters">
+          <label class="field">
+            <span data-i18n="admin.filter.status">状态</span>
+            <select name="status">
+              <option value="all" data-i18n="admin.filter.all">全部</option>
+              <option value="published" data-i18n="admin.status.published">
+                公开
+              </option>
+              <option value="hidden" data-i18n="admin.status.hidden"
+                >隐藏</option
+              >
+              <option value="deleted" data-i18n="admin.status.deleted">
+                已删除
+              </option>
+            </select>
+          </label>
+          <label class="field admin-search-field">
+            <span data-i18n="admin.filter.search">搜索标题、昵称或简介</span>
+            <input
+              name="q"
+              type="search"
+              placeholder="输入关键词"
+              data-i18n-attr="placeholder:admin.filter.searchPlaceholder"
+            />
+          </label>
+          <button
+            class="button secondary-button"
+            type="submit"
+            data-i18n="admin.filter.apply"
+          >
+            筛选
+          </button>
+        </form>
+        <p class="form-status" data-admin-works-message role="status"></p>
+        <div class="admin-works-list" data-admin-works-list></div>
+        <div class="load-more-row">
           <button
             type="button"
             class="button secondary-button"
-            data-admin-backup-import
-            data-i18n="admin.backup.import"
+            data-admin-works-more
+            data-i18n="gallery.loadMore"
+            hidden
           >
-            导入
+            加载更多
           </button>
         </div>
-      </div>
-      <p class="form-status" data-admin-backup-message role="status"></p>
-    </section>
+      </section>
 
-    <section class="admin-panel" data-admin-panel="logs" hidden>
-      <form class="admin-filters" id="admin-log-filters">
-        <label class="field">
-          <span data-i18n="admin.filter.logOperation">动作</span>
-          <select name="operation">
-            <option value="all" data-i18n="admin.filter.all">全部</option>
-            <option value="submit_work" data-i18n="admin.operation.submit_work">
-              提交作品
-            </option>
-            <option value="like_work" data-i18n="admin.operation.like_work">
-              点赞作品
-            </option>
-            <option value="admin_login" data-i18n="admin.operation.admin_login">
-              管理员登录
-            </option>
-            <option
-              value="admin_logout"
-              data-i18n="admin.operation.admin_logout"
+      <section class="admin-panel" data-admin-panel="settings" hidden>
+        <form class="settings-form" id="admin-settings-form">
+          <div class="settings-copy">
+            <h2
+              class="settings-copy-title"
+              data-i18n="admin.settings.group.submissions"
             >
-              管理员退出
-            </option>
-            <option value="admin_view" data-i18n="admin.operation.admin_view">
-              访问后台界面
-            </option>
-            <option
-              value="update_settings"
-              data-i18n="admin.operation.update_settings"
+              投稿与限制
+            </h2>
+            <p
+              class="field-help"
+              data-i18n="admin.settings.group.submissionsHelp"
             >
-              更新设置
-            </option>
-            <option value="update_work" data-i18n="admin.operation.update_work">
-              更新作品
-            </option>
-            <option
-              value="change_status"
-              data-i18n="admin.operation.change_status"
+              控制访客投稿、冷却时间以及作品记录和图片大小。
+            </p>
+            <div class="settings-toggle-grid">
+              <label class="check-field">
+                <input name="submissionEnabled" type="checkbox" />
+                <span>
+                  <strong data-i18n="admin.settings.submissions"
+                    >开放投稿</strong
+                  >
+                  <small data-i18n="admin.settings.submissionsHelp">
+                    关闭后访客暂时无法发布新作品。
+                  </small>
+                </span>
+              </label>
+              <label class="check-field">
+                <input name="turnstileEnabled" type="checkbox" />
+                <span>
+                  <strong data-i18n="admin.settings.turnstile">
+                    启用 Turnstile
+                  </strong>
+                  <small data-i18n="admin.settings.turnstileHelp">
+                    提交时必须通过 Cloudflare Turnstile 服务端验证。
+                  </small>
+                </span>
+              </label>
+              <label class="check-field">
+                <input name="standaloneSiteEnabled" type="checkbox" />
+                <span>
+                  <strong data-i18n="admin.settings.standaloneSite">
+                    独立站点页面
+                  </strong>
+                  <small data-i18n="admin.settings.standaloneSiteHelp">
+                    默认关闭：只提供嵌入视图，首页和作品广场返回
+                    404；文档、关于、隐私页照常可看。
+                  </small>
+                </span>
+              </label>
+            </div>
+            <div class="form-grid settings-grid">
+              <label class="field">
+                <span data-i18n="admin.settings.cooldown">投稿冷却（秒）</span>
+                <input
+                  name="submissionCooldownSeconds"
+                  type="number"
+                  min="0"
+                  max="3600"
+                />
+              </label>
+              <label class="field">
+                <span data-i18n="admin.settings.pageSize"
+                  >作品广场默认显示个数</span
+                >
+                <input name="galleryPageSize" type="number" min="4" max="50" />
+              </label>
+              <label class="field">
+                <span data-i18n="admin.settings.maxDescriptionLength"
+                  >留言字数上限</span
+                >
+                <input
+                  name="maxDescriptionLength"
+                  type="number"
+                  min="10"
+                  max="2000"
+                />
+              </label>
+              <label class="field">
+                <span data-i18n="admin.settings.recordingBytes">
+                  绘画记录上限（字节）
+                </span>
+                <input
+                  name="maxRecordingBytes"
+                  type="number"
+                  min="10000"
+                  max="4194304"
+                />
+              </label>
+              <label class="field">
+                <span data-i18n="admin.settings.imageBytes">
+                  图片文件上限（字节）
+                </span>
+                <input
+                  name="maxImageBytes"
+                  type="number"
+                  min="100000"
+                  max="5242880"
+                />
+              </label>
+            </div>
+          </div>
+          <div class="settings-copy">
+            <h2
+              class="settings-copy-title"
+              data-i18n="admin.settings.group.site"
             >
-              修改状态
-            </option>
-            <option
-              value="restore_work"
-              data-i18n="admin.operation.restore_work"
+              页面与画布
+            </h2>
+            <p class="field-help" data-i18n="admin.settings.group.siteHelp">
+              控制站点显示名称、页面宽度和新作品的逻辑画布尺寸；已有作品继续使用各自原始尺寸。
+            </p>
+            <div class="form-grid settings-grid">
+              <label class="field field-wide">
+                <span data-i18n="admin.settings.pageTitle">页面标题</span>
+                <input name="pageTitle" type="text" maxlength="60" />
+              </label>
+              <label class="field">
+                <span data-i18n="admin.settings.canvasWidth">
+                  画布宽度（像素）
+                </span>
+                <input
+                  name="canvasWidth"
+                  type="number"
+                  min="320"
+                  max="1600"
+                  required
+                />
+              </label>
+              <label class="field">
+                <span data-i18n="admin.settings.canvasHeight">
+                  画布高度（像素）
+                </span>
+                <input
+                  name="canvasHeight"
+                  type="number"
+                  min="240"
+                  max="1200"
+                  required
+                />
+              </label>
+              <label class="field field-wide">
+                <span data-i18n="admin.settings.pageWidth"
+                  >页面宽度（像素）</span
+                >
+                <input name="pageWidth" type="number" min="320" max="1920" />
+                <small
+                  class="field-help"
+                  data-i18n="admin.settings.pageWidthHelp"
+                >
+                  控制页头、正文和页脚的最大宽度，可设置为 320–1920。
+                </small>
+              </label>
+              <label class="field">
+                <span data-i18n="admin.settings.defaultLocale">默认语言</span>
+                <select name="defaultLocale">
+                  <option
+                    value="auto"
+                    data-i18n="admin.settings.defaultLocaleAuto"
+                  >
+                    跟随浏览器
+                  </option>
+                  <option value="zh-CN">简体中文</option>
+                  <option value="zh-TW">繁體中文</option>
+                  <option value="en">English</option>
+                </select>
+                <small
+                  class="field-help"
+                  data-i18n="admin.settings.defaultLocaleHelp"
+                >
+                  访客没有手动切换过语言时的界面语言：「跟随浏览器」按浏览器语言自动选择；访客自己选过语言后始终以访客的选择为准。
+                </small>
+              </label>
+            </div>
+          </div>
+          <div class="settings-copy">
+            <h2
+              class="settings-copy-title"
+              data-i18n="admin.settings.group.embed"
             >
-              恢复作品
-            </option>
-            <option value="view_email" data-i18n="admin.operation.view_email">
-              查看邮箱
-            </option>
-            <option
-              value="backup_export"
-              data-i18n="admin.operation.backup_export"
+              嵌入设置
+            </h2>
+            <p class="field-help" data-i18n="admin.settings.group.embedHelp">
+              控制哪些网站可以通过 iframe 嵌入 Doodlebook。
+            </p>
+            <div class="form-grid settings-grid">
+              <label class="field field-wide">
+                <span data-i18n="admin.settings.embedAllowedOrigins">
+                  允许嵌入的域名
+                </span>
+                <textarea
+                  name="embedAllowedOrigins"
+                  rows="2"
+                  maxlength="2048"
+                  placeholder="https://example.com,https://www.example.com"
+                  autocomplete="off"
+                  spellcheck="false"></textarea>
+                <small
+                  class="field-help"
+                  data-i18n="admin.settings.embedAllowedOriginsHelp"
+                >
+                  多个来源用逗号分隔并包含 https://；*
+                  允许任意网站，留空仅允许本站嵌入。
+                </small>
+              </label>
+            </div>
+          </div>
+          <div class="settings-copy">
+            <h2
+              class="settings-copy-title"
+              data-i18n="admin.settings.group.theme"
             >
-              导出备份
-            </option>
-            <option
-              value="backup_import"
-              data-i18n="admin.operation.backup_import"
+              外观
+            </h2>
+            <p class="field-help" data-i18n="admin.settings.group.themeHelp">
+              主色用于按钮、链接和焦点框；边线色用于卡片边框和分割线，按半透明渲染。其余颜色会自动适配。
+            </p>
+            <div class="form-grid settings-grid">
+              <label class="field">
+                <span data-i18n="admin.settings.accentColor">主色</span>
+                <input
+                  name="accentColor"
+                  type="text"
+                  pattern="#[0-9a-fA-F]{6}"
+                  minlength="7"
+                  maxlength="7"
+                  placeholder="#557694"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </label>
+              <label class="field">
+                <span data-i18n="admin.settings.borderColor">边线色</span>
+                <input
+                  name="borderColor"
+                  type="text"
+                  pattern="#[0-9a-fA-F]{6}"
+                  minlength="7"
+                  maxlength="7"
+                  placeholder="#546474"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </label>
+            </div>
+          </div>
+          <div class="settings-copy">
+            <h2 class="settings-copy-title" data-i18n="admin.settings.homeCopy">
+              首页文案
+            </h2>
+            <p class="field-help" data-i18n="admin.settings.homeCopyHelp">
+              表单会读取当前显示的内置文案，可直接修改并保存。
+            </p>
+            <div class="form-grid settings-grid">
+              <label class="field field-wide">
+                <span data-i18n="admin.settings.homeEyebrow">顶部标签</span>
+                <input name="homeEyebrow" type="text" maxlength="60" required />
+              </label>
+              <label class="field field-wide">
+                <span data-i18n="admin.settings.homeTitle">主标题</span>
+                <input name="homeTitle" type="text" maxlength="60" required />
+              </label>
+              <label class="field field-wide">
+                <span data-i18n="admin.settings.homeLead">首页介绍</span>
+                <input name="homeLead" type="text" maxlength="200" required />
+              </label>
+            </div>
+          </div>
+          <div class="settings-copy">
+            <h2
+              class="settings-copy-title"
+              data-i18n="admin.settings.galleryCopy"
             >
-              导入备份
-            </option>
-            <option value="logs_export" data-i18n="admin.operation.logs_export">
-              导出日志
-            </option>
-            <option
-              value="cleanup_pending"
-              data-i18n="admin.operation.cleanup_pending"
+              作品广场文案
+            </h2>
+            <p class="field-help" data-i18n="admin.settings.galleryCopyHelp">
+              表单会读取当前显示的内置文案，可直接修改并保存。
+            </p>
+            <div class="form-grid settings-grid">
+              <label class="field">
+                <span data-i18n="admin.settings.galleryEyebrow">顶部标签</span>
+                <input
+                  name="galleryEyebrow"
+                  type="text"
+                  maxlength="30"
+                  required
+                />
+              </label>
+              <label class="field">
+                <span data-i18n="admin.settings.galleryHeading">主标题</span>
+                <input
+                  name="galleryHeading"
+                  type="text"
+                  maxlength="60"
+                  required
+                />
+              </label>
+              <label class="field field-wide">
+                <span data-i18n="admin.settings.galleryLead">页面介绍</span>
+                <input
+                  name="galleryLead"
+                  type="text"
+                  maxlength="160"
+                  required
+                />
+              </label>
+              <label class="field">
+                <span data-i18n="admin.settings.galleryTitle">作品区标题</span>
+                <input
+                  name="galleryTitle"
+                  type="text"
+                  maxlength="60"
+                  required
+                />
+              </label>
+              <label class="field">
+                <span data-i18n="admin.settings.galleryDescription">
+                  作品区说明
+                </span>
+                <input
+                  name="galleryDescription"
+                  type="text"
+                  maxlength="160"
+                  required
+                />
+              </label>
+            </div>
+          </div>
+          <div class="settings-copy">
+            <h2 class="settings-copy-title" data-i18n="admin.pageCopy.title">
+              通用文案
+            </h2>
+            <p class="field-help" data-i18n="admin.pageCopy.help">
+              表单会读取当前显示的内置文案，可直接修改并保存。
+            </p>
+            <div class="settings-copy-groups">
+              {
+                pageCopyGroups.map((group) => (
+                  <details class="settings-copy-group">
+                    <summary data-i18n={group.labelKey}>
+                      {group.labelKey}
+                    </summary>
+                    <div class="form-grid settings-grid">
+                      {group.keys.map((key) => {
+                        const field = PAGE_COPY_FIELDS[key];
+                        return (
+                          <label
+                            class:list={[
+                              "field",
+                              { "field-wide": field.multiline },
+                            ]}
+                          >
+                            <span data-i18n={key}>{key}</span>
+                            {field.multiline ? (
+                              <textarea
+                                name={`pageCopy.${key}`}
+                                rows="3"
+                                maxlength={field.maxLength}
+                                required
+                              />
+                            ) : (
+                              <input
+                                name={`pageCopy.${key}`}
+                                type="text"
+                                maxlength={field.maxLength}
+                                required
+                              />
+                            )}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </details>
+                ))
+              }
+            </div>
+          </div>
+          <div class="publish-row">
+            <p class="form-status" data-admin-settings-message role="status">
+            </p>
+            <button
+              class="button"
+              type="submit"
+              data-i18n="admin.settings.save"
             >
-              文件清理
-            </option>
-          </select>
-        </label>
-        <label class="field admin-search-field">
-          <span data-i18n="admin.filter.logQuery">
-            关键词（IP / 浏览器 / 操作者）
-          </span>
-          <input
-            name="q"
-            type="search"
-            placeholder="例如 IP、浏览器或操作者"
-            data-i18n-attr="placeholder:admin.filter.logQueryPlaceholder"
-          />
-        </label>
-        <label class="field">
-          <span data-i18n="admin.filter.logRange">时间范围</span>
-          <select name="range">
-            <option value="all" data-i18n="admin.filter.rangeAll">
-              全部时间
-            </option>
-            <option value="24h" data-i18n="admin.filter.range24h">
-              最近 24 小时
-            </option>
-            <option value="3d" data-i18n="admin.filter.range3d">
-              最近 3 天
-            </option>
-            <option value="7d" data-i18n="admin.filter.range7d">
-              最近一周
-            </option>
-            <option value="30d" data-i18n="admin.filter.range30d">
-              最近一个月
-            </option>
-          </select>
-        </label>
-        <button
-          class="button secondary-button"
-          type="submit"
-          data-i18n="admin.filter.apply"
-        >
-          筛选
-        </button>
-        <button
-          class="button secondary-button"
-          type="button"
-          data-admin-logs-export
-          data-i18n="admin.log.export"
-        >
-          导出 CSV
-        </button>
-      </form>
-      <p class="form-status" data-admin-logs-message role="status"></p>
-      <div class="admin-cleanup-row">
-        <p data-i18n="admin.cleanup.help">
-          R2 清理失败的任务会保留在操作日志中，可在这里重试。
-        </p>
-        <button
-          class="button secondary-button"
-          type="button"
-          data-admin-cleanup-retry
-          data-i18n="admin.cleanup.retry"
-        >
-          重试清理
-        </button>
-      </div>
-      <p class="form-status" data-admin-cleanup-message role="status"></p>
-      <div class="admin-logs-list" data-admin-logs-list></div>
-      <div class="load-more-row">
-        <button
-          class="button secondary-button"
-          type="button"
-          data-admin-logs-more
-          data-i18n="gallery.loadMore"
-          hidden
-        >
-          加载更多
-        </button>
-      </div>
-    </section>
+              保存设置
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="admin-panel" data-admin-panel="backup" hidden>
+        <div class="admin-cleanup-row">
+          <div>
+            <strong data-i18n="admin.backup.exportTitle">导出备份</strong>
+            <p data-i18n="admin.backup.exportHelp">
+              把全部作品、留言、图片、绘画过程、点赞和设置打包成一个 JSON
+              文件下载，请妥善保存。
+            </p>
+          </div>
+          <a
+            class="button secondary-button"
+            href="/api/admin/backup/export"
+            download
+            data-i18n="admin.backup.export"
+          >
+            下载备份
+          </a>
+        </div>
+        <div class="admin-cleanup-row">
+          <div>
+            <strong data-i18n="admin.backup.importTitle">导入备份</strong>
+            <p data-i18n="admin.backup.importHelp">
+              从备份文件恢复作品和设置。ID
+              相同的作品会被覆盖，其他现有作品保留。
+            </p>
+          </div>
+          <div class="admin-backup-import">
+            <input
+              type="file"
+              accept="application/json,.json"
+              data-admin-backup-file
+              aria-label="Backup file"
+            />
+            <button
+              type="button"
+              class="button secondary-button"
+              data-admin-backup-import
+              data-i18n="admin.backup.import"
+            >
+              导入
+            </button>
+          </div>
+        </div>
+        <p class="form-status" data-admin-backup-message role="status"></p>
+      </section>
+
+      <section class="admin-panel admin-about" data-admin-panel="about" hidden>
+        <section class="about-section">
+          <h2 data-i18n="about.projectHeading">这个项目</h2>
+          <p data-i18n="about.projectBody">
+            Doodlebook
+            是一个在线涂鸦画板加留言墙：不用注册，打开就能画，发布时会保存完整绘画过程，之后任何人都可以回放它被画出来的每一步。画板只有一套通用主题，可以嵌进任何网页，明色暗色彩色背景都能用。整个站点可以直接部署在自己的
+            Cloudflare 账号上。
+          </p>
+          <p class="docs-repo">
+            <span data-i18n="docs.repoLabel">项目源码</span>
+            <a
+              href="https://github.com/bosichong/doodlebook"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              github.com/bosichong/doodlebook
+            </a>
+          </p>
+        </section>
+
+        <section class="about-section">
+          <h2 data-i18n="about.authorHeading">关于作者</h2>
+          <p data-i18n="about.authorBody">
+            我是
+            J.sky，一个喜欢折腾技术和博客的独立开发者。平时写写代码、读读书，偶尔打打游戏、遛遛狗，把一些奇怪的想法和生活点滴记在碎言博客上。这个画板就是用碎言博客的角落搭起来的小玩具。
+          </p>
+          <ul class="about-links">
+            <li>
+              <a href="https://suiyan.cc/" target="_blank" rel="noopener">
+                <span data-i18n="about.linkBlog">碎言博客</span>
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://github.com/bosichong"
+                target="_blank"
+                rel="noopener"
+              >
+                GitHub
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://mastodon.social/@J_sky"
+                target="_blank"
+                rel="noopener"
+              >
+                Mastodon
+              </a>
+            </li>
+            <li>
+              <a href="mailto:285911@gmail.com">285911@gmail.com</a>
+            </li>
+          </ul>
+        </section>
+
+        <section class="about-section about-sponsor">
+          <div class="about-sponsor-copy">
+            <h2 data-i18n="about.sponsorHeading">赞赏支持</h2>
+            <p data-i18n="about.sponsorBody">
+              如果这个小站点让你觉得有趣，欢迎请我喝杯咖啡，或者给我家那位四脚吞金兽续点口粮。你的每一分打赏，都在阻止我转行去送外卖。大恩不言谢，祝你代码永无报错，摸鱼不被抓包！
+            </p>
+            <p class="about-sponsor-hint" data-i18n="about.sponsorHint">
+              扫码赞赏，金额随意
+            </p>
+          </div>
+          <figure class="about-sponsor-figure">
+            <img
+              src="/images/reward.jpg"
+              alt="赞赏码"
+              data-i18n-attr="alt:about.sponsorAlt"
+              width="510"
+              height="510"
+              loading="lazy"
+            />
+          </figure>
+        </section>
+
+        <section class="about-section about-changelog" id="changelog">
+          <h2 data-i18n="about.versionHeading">版本与更新记录</h2>
+          <p data-i18n="about.versionLead">
+            当前运行的版本和主要更新内容。每次发布新版本会在这里补充记录。
+          </p>
+          <p class="about-version-current">
+            <span data-i18n="about.versionCurrent">当前版本</span>
+            <code>v{__APP_VERSION__}</code>
+          </p>
+          {
+            changelogLocales.map((locale) => (
+              <div class="about-changelog-list" data-locale-only={locale}>
+                {CHANGELOG.map((entry) => (
+                  <article class="about-changelog-entry">
+                    <h3>
+                      <code>v{entry.version}</code>
+                      <time datetime={entry.date}>{entry.date}</time>
+                    </h3>
+                    <ul>
+                      {entry.changes[locale].map((change) => (
+                        <li>{change}</li>
+                      ))}
+                    </ul>
+                  </article>
+                ))}
+              </div>
+            ))
+          }
+        </section>
+      </section>
+
+      <section class="admin-panel" data-admin-panel="logs" hidden>
+        <form class="admin-filters" id="admin-log-filters">
+          <label class="field">
+            <span data-i18n="admin.filter.logOperation">动作</span>
+            <select name="operation">
+              <option value="all" data-i18n="admin.filter.all">全部</option>
+              <option
+                value="submit_work"
+                data-i18n="admin.operation.submit_work"
+              >
+                提交作品
+              </option>
+              <option value="like_work" data-i18n="admin.operation.like_work">
+                点赞作品
+              </option>
+              <option
+                value="admin_login"
+                data-i18n="admin.operation.admin_login"
+              >
+                管理员登录
+              </option>
+              <option
+                value="admin_logout"
+                data-i18n="admin.operation.admin_logout"
+              >
+                管理员退出
+              </option>
+              <option value="admin_view" data-i18n="admin.operation.admin_view">
+                访问后台界面
+              </option>
+              <option
+                value="update_settings"
+                data-i18n="admin.operation.update_settings"
+              >
+                更新设置
+              </option>
+              <option
+                value="update_work"
+                data-i18n="admin.operation.update_work"
+              >
+                更新作品
+              </option>
+              <option
+                value="change_status"
+                data-i18n="admin.operation.change_status"
+              >
+                修改状态
+              </option>
+              <option
+                value="restore_work"
+                data-i18n="admin.operation.restore_work"
+              >
+                恢复作品
+              </option>
+              <option value="view_email" data-i18n="admin.operation.view_email">
+                查看邮箱
+              </option>
+              <option
+                value="backup_export"
+                data-i18n="admin.operation.backup_export"
+              >
+                导出备份
+              </option>
+              <option
+                value="backup_import"
+                data-i18n="admin.operation.backup_import"
+              >
+                导入备份
+              </option>
+              <option
+                value="logs_export"
+                data-i18n="admin.operation.logs_export"
+              >
+                导出日志
+              </option>
+              <option
+                value="cleanup_pending"
+                data-i18n="admin.operation.cleanup_pending"
+              >
+                文件清理
+              </option>
+            </select>
+          </label>
+          <label class="field admin-search-field">
+            <span data-i18n="admin.filter.logQuery">
+              关键词（IP / 浏览器 / 操作者）
+            </span>
+            <input
+              name="q"
+              type="search"
+              placeholder="例如 IP、浏览器或操作者"
+              data-i18n-attr="placeholder:admin.filter.logQueryPlaceholder"
+            />
+          </label>
+          <label class="field">
+            <span data-i18n="admin.filter.logRange">时间范围</span>
+            <select name="range">
+              <option value="all" data-i18n="admin.filter.rangeAll">
+                全部时间
+              </option>
+              <option value="24h" data-i18n="admin.filter.range24h">
+                最近 24 小时
+              </option>
+              <option value="3d" data-i18n="admin.filter.range3d">
+                最近 3 天
+              </option>
+              <option value="7d" data-i18n="admin.filter.range7d">
+                最近一周
+              </option>
+              <option value="30d" data-i18n="admin.filter.range30d">
+                最近一个月
+              </option>
+            </select>
+          </label>
+          <button
+            class="button secondary-button"
+            type="submit"
+            data-i18n="admin.filter.apply"
+          >
+            筛选
+          </button>
+          <button
+            class="button secondary-button"
+            type="button"
+            data-admin-logs-export
+            data-i18n="admin.log.export"
+          >
+            导出 CSV
+          </button>
+        </form>
+        <p class="form-status" data-admin-logs-message role="status"></p>
+        <div class="admin-cleanup-row">
+          <p data-i18n="admin.cleanup.help">
+            R2 清理失败的任务会保留在操作日志中，可在这里重试。
+          </p>
+          <button
+            class="button secondary-button"
+            type="button"
+            data-admin-cleanup-retry
+            data-i18n="admin.cleanup.retry"
+          >
+            重试清理
+          </button>
+        </div>
+        <p class="form-status" data-admin-cleanup-message role="status"></p>
+        <div class="admin-logs-list" data-admin-logs-list></div>
+        <div class="load-more-row">
+          <button
+            class="button secondary-button"
+            type="button"
+            data-admin-logs-more
+            data-i18n="gallery.loadMore"
+            hidden
+          >
+            加载更多
+          </button>
+        </div>
+      </section>
+    </div>
 
     <dialog class="confirm-dialog edit-dialog" data-admin-edit-dialog>
       <form id="admin-edit-form">
@@ -724,11 +879,11 @@ const pageCopyGroups: Array<{
         <div class="form-grid">
           <label class="field field-wide">
             <span data-i18n="form.nickname">昵称</span>
-            <input name="nickname" type="text" maxlength="30" required />
+            <input name="nickname" type="text" maxlength="20" required />
           </label>
           <label class="field field-wide">
             <span data-i18n="form.description">留言</span>
-            <textarea name="description" rows="4" maxlength="300"></textarea>
+            <textarea name="description" rows="4" maxlength="500"></textarea>
           </label>
           <label class="field field-wide">
             <span data-i18n="form.website">网址</span>

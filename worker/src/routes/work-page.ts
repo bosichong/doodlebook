@@ -118,7 +118,7 @@ export const handleWorkPage = async (
     return fetchNotFoundPage(request, env);
   }
 
-  const work = workRowToPublic(workRow, env, request);
+  const work = await workRowToPublic(workRow, env, request);
   const settings = await getSettings(env);
   const workUrl = `${getAppOrigin(env, request)}/works/${work.id}`;
   const html = injectWorkMetadata(

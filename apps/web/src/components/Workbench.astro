@@ -200,7 +200,7 @@ const colorNameKeys: Record<string, string> = {
         <input
           name="nickname"
           type="text"
-          maxlength="30"
+          maxlength="20"
           autocomplete="nickname"
           placeholder="如何称呼你"
           data-i18n-attr="placeholder:form.nicknamePlaceholder"
@@ -211,7 +211,7 @@ const colorNameKeys: Record<string, string> = {
       <label class="field">
         <span>
           <span data-i18n="form.email">邮箱</span>
-          <strong aria-hidden="true">*</strong>
+          <small data-i18n="form.emailOptional">选填 · 不会公开</small>
         </span>
         <input
           name="email"
@@ -220,7 +220,6 @@ const colorNameKeys: Record<string, string> = {
           autocomplete="email"
           placeholder="仅用于后续联系，不会公开展示"
           data-i18n-attr="placeholder:form.emailPlaceholder"
-          required
         />
       </label>
 
@@ -245,7 +244,7 @@ const colorNameKeys: Record<string, string> = {
         <textarea
           name="description"
           rows="3"
-          maxlength="300"
+          maxlength="500"
           placeholder="写下一句想留下的话（可选）"
           data-i18n-attr="placeholder:form.descriptionPlaceholder"></textarea>
       </label>

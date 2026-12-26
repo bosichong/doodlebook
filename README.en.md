@@ -22,6 +22,7 @@ Source code: <https://github.com/bosichong/doodlebook>
 - Publishing generates only the PNG original and a 480 px WebP thumbnail.
 - Responsive masonry grid, cursor pagination, standalone work detail page, autoplay replay and comment area.
 - Works can be liked from the list and the detail page; each IP counts once per work.
+- The gallery and detail page show a round author avatar: works with an email load a Gravatar-compatible avatar from the email hash (cravatar.cn, automatic fallback), while works without an email get a coloured initial avatar from the nickname. Email is now optional.
 - Publishing has no title field — nickname and message are the work content.
 - The Worker injects per-work Open Graph / Twitter Card metadata without requiring crawlers to run JavaScript.
 - Cloudflare D1 metadata, R2 files, AES-GCM email encryption, server-side Turnstile verification.
@@ -135,22 +136,22 @@ pnpm check           # format, lint, types, tests, build
 
 ## Pages
 
-| Path                  | Description                                                |
-| --------------------- | ---------------------------------------------------------- |
-| `/`                   | Drawing workbench and gallery                              |
-| `/gallery`            | Full masonry gallery                                       |
-| `/docs`               | Visitor help documentation (user docs)                     |
-| `/docs/admin`         | Install, deployment, embedding and admin docs (admin docs) |
-| `/works/:id`          | Work detail, share actions and replay                      |
-| `/embed`              | Signed-in embed config and code generator page             |
-| `/embed?mode=full`    | Workbench + guestbook embed mode                           |
-| `/embed?mode=canvas`  | Canvas-only embed mode                                     |
-| `/embed?mode=gallery` | Guestbook-only embed mode                                  |
-| `/embed-test`         | In-repo iframe / postMessage integration test page         |
-| `/admin`              | Admin panel (Access-protected in production, open locally) |
-| `/admin/login`        | Admin username/password login                              |
-| `/privacy`            | Privacy notes                                              |
-| `/about`              | About the project, author and sponsorship                  |
+| Path                  | Description                                                            |
+| --------------------- | ---------------------------------------------------------------------- |
+| `/`                   | Drawing workbench and gallery                                          |
+| `/gallery`            | Full masonry gallery                                                   |
+| `/docs`               | Visitor help documentation (user docs)                                 |
+| `/docs/admin`         | Install, deployment, embedding and admin docs (admin docs)             |
+| `/works/:id`          | Work detail, share actions and replay                                  |
+| `/embed`              | Signed-in embed config and code generator page                         |
+| `/embed?mode=full`    | Workbench + guestbook embed mode                                       |
+| `/embed?mode=canvas`  | Canvas-only embed mode                                                 |
+| `/embed?mode=gallery` | Guestbook-only embed mode                                              |
+| `/embed-test`         | In-repo iframe / postMessage integration test page                     |
+| `/admin`              | Admin panel (Access-protected in production, open locally)             |
+| `/admin/login`        | Admin username/password login                                          |
+| `/privacy`            | Privacy notes                                                          |
+| `/about`              | Board site intro (project, author and changelog live in Admin → About) |
 
 ## API
 
@@ -238,7 +239,7 @@ Every tip helps keep me from moonlighting as a delivery rider. Thanks a million,
 
 ![Sponsor QR code](./apps/web/public/images/reward.jpg)
 
-The corresponding page on the site is `/about`.
+The corresponding place on the site is the admin “About” panel.
 
 ## Docs
 

@@ -140,6 +140,7 @@ const getPublicConfig = async (env: Env): Promise<PublicConfig> => {
     cooldownMs: settings.submissionCooldownMs,
     maxRecordingBytes: settings.maxRecordingBytes,
     maxImageBytes: settings.maxImageBytes,
+    maxDescriptionLength: settings.maxDescriptionLength,
     galleryPageSize: settings.galleryPageSize,
     canvasWidth: settings.canvasWidth,
     canvasHeight: settings.canvasHeight,
@@ -422,7 +423,7 @@ const createPublicWorkRoute = async (
   const cookie = await createCooldownCookie(request, env);
 
   return success<{ work: PublicWork }>(
-    { work: workRowToPublic(row, env, request) },
+    { work: await workRowToPublic(row, env, request) },
     {
       status: 201,
       headers: {
@@ -609,9 +610,12 @@ export const handlePublicApi = async (
     if (!work) {
       return failure(404, "WORK_NOT_FOUND", "Work not found.");
     }
-    return success<PublicWorkView>(workRowToPublicView(work, env, request), {
-      headers: { "cache-control": "no-store" },
-    });
+    return success<PublicWorkView>(
+      await workRowToPublicView(work, env, request),
+      {
+        headers: { "cache-control": "no-store" },
+      },
+    );
   }
 
   return null;

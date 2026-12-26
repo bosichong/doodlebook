@@ -1,12 +1,18 @@
 export const PROJECT_NAME = "Doodlebook";
 export const PROJECT_TAGLINE = "Draw a little. Leave a memory.";
 
+export const MESSAGE_LENGTH_LIMIT = {
+  min: 10,
+  max: 2000,
+  default: 500,
+} as const;
+
 export const LIMITS = {
-  nickname: 30,
+  nickname: 20,
   email: 254,
   website: 254,
   title: 40,
-  description: 300,
+  description: MESSAGE_LENGTH_LIMIT.default,
 } as const;
 
 export const PAGE_COPY_FIELDS = {
@@ -81,6 +87,8 @@ export const normalizeWorkFields = (
 
 export interface WorkValidationOptions {
   emailRequired?: boolean;
+  nicknameMaxLength?: number;
+  descriptionMaxLength?: number;
 }
 
 export const validateWorkFields = (
@@ -88,20 +96,23 @@ export const validateWorkFields = (
   options: WorkValidationOptions = {},
 ): WorkFieldErrors => {
   const errors: WorkFieldErrors = {};
-  const emailRequired = options.emailRequired !== false;
+  const emailRequired = options.emailRequired === true;
+  const nicknameMaxLength = options.nicknameMaxLength ?? LIMITS.nickname;
+  const descriptionMaxLength =
+    options.descriptionMaxLength ?? LIMITS.description;
 
   if (fields.nickname.length === 0) {
     errors.nickname = "Nickname is required.";
-  } else if (characterLength(fields.nickname) > LIMITS.nickname) {
-    errors.nickname = `Nickname must be at most ${LIMITS.nickname} characters.`;
+  } else if (characterLength(fields.nickname) > nicknameMaxLength) {
+    errors.nickname = `Nickname must be at most ${nicknameMaxLength} characters.`;
   }
 
   if (characterLength(fields.title) > LIMITS.title) {
     errors.title = `Title must be at most ${LIMITS.title} characters.`;
   }
 
-  if (characterLength(fields.description) > LIMITS.description) {
-    errors.description = `Description must be at most ${LIMITS.description} characters.`;
+  if (characterLength(fields.description) > descriptionMaxLength) {
+    errors.description = `Message must be at most ${descriptionMaxLength} characters.`;
   }
 
   if (fields.email.length === 0 && emailRequired) {

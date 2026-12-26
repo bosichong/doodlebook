@@ -9,23 +9,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <p class="lead" data-i18n="docs.userLead">
       访客需要知道的一切：怎么画、怎么发布、怎么回放、点赞和分享，以及常见问题。
     </p>
-    <div class="docs-hero-actions">
-      <a
-        class="button"
-        href="/docs"
-        aria-current="page"
-        data-i18n="docs.navUser"
-      >
-        用户文档
-      </a>
-      <a
-        class="button secondary-button"
-        href="/docs/admin"
-        data-i18n="docs.navAdmin"
-      >
-        管理员文档
-      </a>
-    </div>
   </section>
 
   <div class="docs-layout">
@@ -94,9 +77,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <section class="docs-section" id="docs-tips">
         <p class="docs-section-index" aria-hidden="true">02 / TIPS</p>
         <h2 data-i18n="docs.tipsHeading">常见问题</h2>
-        <p data-i18n="docs.tipsLead">
-          部署和使用时最常见的问题通常来自投稿开关、人机验证、嵌入白名单或上传大小。
-        </p>
+        <p data-i18n="docs.userTipsLead">使用画板时最常遇到的问题。</p>
 
         <div class="docs-faq-list">
           <details>
@@ -104,7 +85,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
               访客提示“投稿暂未开放”
             </summary>
             <p data-i18n="docs.tipSubmissionsBody">
-              在管理后台的系统设置中启用投稿，并检查访客冷却时间。
+              站点暂时关闭了投稿，稍后再来试试。
             </p>
           </details>
           <details>
@@ -112,23 +93,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
               发布时提示文件过大
             </summary>
             <p data-i18n="docs.tipUploadBody">
-              减少笔迹数量，或在系统设置中提高绘画记录和图片上限；这些限制仍受
-              Worker 请求大小影响。
+              减少笔迹数量再发布，或者稍后重试。
             </p>
           </details>
         </div>
       </section>
-
-      <p class="docs-repo">
-        <span data-i18n="docs.repoLabel">项目源码</span>
-        <a
-          href="https://github.com/bosichong/doodlebook"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          github.com/bosichong/doodlebook
-        </a>
-      </p>
     </div>
   </div>
 </BaseLayout>

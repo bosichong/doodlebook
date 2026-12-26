@@ -9,6 +9,7 @@ import {
   decryptEmail,
   encryptEmail,
   getCooldownStatus,
+  md5Hex,
   readCookie,
 } from "../../worker/src/security/crypto";
 import { authenticateAdmin } from "../../worker/src/security/access";
@@ -126,6 +127,12 @@ describe("Worker security primitives", () => {
       "person@example.com",
     );
     await expect(decryptEmail(encrypted, "wrong-secret")).rejects.toThrow();
+  });
+
+  it("computes Gravatar-compatible MD5 email hashes", () => {
+    expect(md5Hex("")).toBe("d41d8cd98f00b204e9800998ecf8427e");
+    expect(md5Hex("test@example.com")).toBe("55502f40dc8b7c769880b10874abc9d0");
+    expect(md5Hex("你好@example.com")).toMatch(/^[0-9a-f]{32}$/u);
   });
 
   it("enforces signed per-visitor submission cooldown", async () => {

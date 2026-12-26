@@ -2,6 +2,7 @@ import type { PublicWorkView } from "@doodlebook/data-model";
 import type { ReplayEngine, ReplayUpdate } from "@doodlebook/replay-engine";
 import { copyText } from "@doodlebook/share-card";
 import { fetchRecording, fetchWork } from "./api";
+import { createAvatar } from "./avatar";
 import {
   formatDateTime,
   formatDuration,
@@ -32,6 +33,7 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
   const likeButton = required<HTMLButtonElement>(root, "[data-detail-like]");
   const likeCount = required<HTMLElement>(root, "[data-detail-like-count]");
   const nickname = required<HTMLElement>(root, "#work-message-nickname");
+  const avatar = required<HTMLElement>(root, "#work-avatar");
   const description = required<HTMLElement>(root, "#work-description");
   const website = required<HTMLAnchorElement>(root, "#work-website");
   const websiteRow = required<HTMLElement>(root, "[data-work-website-row]");
@@ -193,6 +195,7 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
     document.title = `${displayTitle} — ${titleBrand}`;
     title.textContent = displayTitle;
     nickname.textContent = work.nickname;
+    avatar.replaceChildren(createAvatar(work));
     description.textContent = work.description || t("detail.noDescription");
     websiteRow.hidden = !work.website;
     if (work.website) {

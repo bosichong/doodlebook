@@ -45,14 +45,26 @@ describe("shared project constants", () => {
     expect(errors.website).toBeTruthy();
   });
 
-  it("requires email but allows an empty website", () => {
-    const requiredEmail = validateWorkFields({
+  it("treats email as optional by default and allows an empty website", () => {
+    const noEmail = validateWorkFields({
       nickname: "Author",
       email: "",
       website: "",
       title: "",
       description: "",
     });
+    expect(noEmail).toEqual({});
+
+    const requiredEmail = validateWorkFields(
+      {
+        nickname: "Author",
+        email: "",
+        website: "",
+        title: "",
+        description: "",
+      },
+      { emailRequired: true },
+    );
     expect(requiredEmail.email).toBe("Email is required.");
     expect(requiredEmail.website).toBeUndefined();
 
@@ -64,6 +76,44 @@ describe("shared project constants", () => {
       description: "",
     });
     expect(valid).toEqual({});
+  });
+
+  it("enforces the fixed nickname length and configurable description limit", () => {
+    const longNickname = validateWorkFields({
+      nickname: "a".repeat(21),
+      email: "",
+      website: "",
+      title: "",
+      description: "",
+    });
+    expect(longNickname.nickname).toBe(
+      "Nickname must be at most 20 characters.",
+    );
+
+    const defaultDescription = validateWorkFields({
+      nickname: "Author",
+      email: "",
+      website: "",
+      title: "",
+      description: "b".repeat(501),
+    });
+    expect(defaultDescription.description).toBe(
+      "Message must be at most 500 characters.",
+    );
+
+    const customDescription = validateWorkFields(
+      {
+        nickname: "Author",
+        email: "",
+        website: "",
+        title: "",
+        description: "b".repeat(51),
+      },
+      { descriptionMaxLength: 50 },
+    );
+    expect(customDescription.description).toBe(
+      "Message must be at most 50 characters.",
+    );
   });
 
   it("round-trips opaque pagination cursors", () => {

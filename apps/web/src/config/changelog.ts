@@ -9,6 +9,36 @@ export interface ChangelogEntry {
 // 新版本加在最上面；版本号与根目录 package.json 保持一致。
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.5.0",
+    date: "2026-12-26",
+    changes: {
+      "zh-CN": [
+        "后台改为两栏管理系统布局：左侧导航栏 + 右侧内容面板，手机端自动改为上下堆叠",
+        "帮助文档按前台/后台分开：/docs 只展示访客画图帮助，管理员文档只从后台侧栏「帮助」进入",
+        "关于页分开：前台 /about 只介绍画板站点与站点页面；项目介绍、作者、赞赏支持与版本更新记录移到后台「关于」标签页",
+        "作品支持作者头像：填写邮箱的投稿展示 Gravatar/Cravatar 头像，没有邮箱或加载失败时回退昵称首字母头像",
+        "邮箱改为选填，新增「留言字数上限」设置（10–2000，默认 500，迁移 0009），前台留言框同步限制",
+        "页脚只保留版本号，更新提示的「查看更新内容」直接跳到后台更新记录",
+      ],
+      en: [
+        "Reworked admin into a two-column layout: fixed sidebar navigation plus a content panel, stacking on mobile",
+        "Split help docs by audience: /docs shows visitor drawing help only, admin docs are reachable from the admin sidebar Help link",
+        "Split the About page: /about now describes the board site and its pages; project, author, sponsorship and changelog moved to the admin About tab",
+        "Works now show author avatars: submissions with an email use Gravatar/Cravatar, falling back to a nickname-initial avatar without an email or on load failure",
+        "Email is now optional; added a message length limit setting (10–2000, default 500, migration 0009) applied to the composer as well",
+        "Footer shows only the version number, and the update notice link jumps straight to the admin changelog",
+      ],
+      "zh-TW": [
+        "後台改為兩欄管理系統版型：左側導覽列 + 右側內容面板，手機端自動改為上下堆疊",
+        "說明文件依前台／後台分開：/docs 只顯示訪客畫圖說明，管理員文件只從後台側欄「說明」進入",
+        "關於頁分開：前台 /about 只介紹畫板站點與站點頁面；專案介紹、作者、贊助支持與版本更新紀錄移到後台「關於」標籤頁",
+        "作品支援作者頭像：填寫信箱的投稿顯示 Gravatar/Cravatar 頭像，沒有信箱或載入失敗時回退暱稱首字頭像",
+        "信箱改為選填，新增「留言字數上限」設定（10–2000，預設 500，遷移 0009），前台留言框同步限制",
+        "頁尾只保留版本號，更新提示的「檢視更新內容」直接跳到後台更新紀錄",
+      ],
+    },
+  },
+  {
     version: "0.4.1",
     date: "2026-12-26",
     changes: {

@@ -88,9 +88,9 @@ const messages = {
     "form.description": "Message",
     "form.descriptionPlaceholder": "Leave a message (optional)",
     "form.email": "Email",
-    "form.emailOptional": "required · never public",
+    "form.emailOptional": "optional · never public",
     "form.emailPlaceholder": "Only for future contact; never shown publicly",
-    "form.emailRequiredNote": "required · never public",
+    "form.emailRequiredNote": "optional · never public",
     "form.website": "Website",
     "form.websiteOptional": "optional",
     "form.websitePlaceholder": "https://example.com",
@@ -158,9 +158,9 @@ const messages = {
     "duration.seconds": "{seconds} sec",
     "duration.minutes": "{minutes} min {seconds} sec",
     "validation.nicknameRequired": "Nickname is required.",
-    "validation.nicknameLength": "Nickname must be at most 30 characters.",
+    "validation.nicknameLength": "Nickname must be at most 20 characters.",
     "validation.titleLength": "Title must be at most 40 characters.",
-    "validation.descriptionLength": "Message must be at most 300 characters.",
+    "validation.descriptionLength": "Message must be at most {max} characters.",
     "validation.emailInvalid": "Enter a valid email address.",
     "validation.emailRequired": "Email is required.",
     "validation.websiteInvalid": "Enter a valid http or https website.",
@@ -260,6 +260,7 @@ const messages = {
       "Off by default: only embed views are served; the standalone home and gallery pages return 404. Docs, about and privacy stay reachable.",
     "admin.settings.cooldown": "Submission cooldown (seconds)",
     "admin.settings.pageSize": "Works shown in gallery",
+    "admin.settings.maxDescriptionLength": "Message character limit",
     "admin.settings.recordingBytes": "Recording limit (bytes)",
     "admin.settings.imageBytes": "Image file limit (bytes)",
     "admin.settings.canvasWidth": "Canvas width (px)",
@@ -348,6 +349,7 @@ const messages = {
       "A help guide deployed with the project, covering local setup, embedding in another site, everyday publishing and replay, and admin maintenance.",
     "docs.navUser": "User guide",
     "docs.navAdmin": "Admin guide",
+    "docs.backAdmin": "Back to admin",
     "docs.repoLabel": "Source code",
     "docs.userHeading": "Using Doodlebook",
     "docs.userLead":
@@ -478,7 +480,7 @@ const messages = {
       "Supports mouse, touch, and pen input. Switch tools, colours, and brush sizes, then undo, redo, or clear the canvas.",
     "docs.usePublishHeading": "Write and publish",
     "docs.usePublishBody":
-      "Enter a nickname and required email, with optional message and website fields. Email is encrypted and never shown publicly.",
+      "Enter a nickname, optional email, and optional message and website fields. Email is encrypted and never shown publicly; works with an email show a Gravatar-style avatar, otherwise the nickname initial.",
     "docs.useReplayHeading": "Replay and like",
     "docs.useReplayBody":
       "Each work keeps its full drawing process. Pause, seek, and play at 0.5×–4× speed; each visitor can like a work once.",
@@ -514,15 +516,15 @@ const messages = {
     "docs.tipsHeading": "Troubleshooting",
     "docs.tipsLead":
       "Common deployment and usage issues usually involve submissions, human verification, embed origins, or upload limits.",
+    "docs.userTipsLead": "The questions visitors run into most often.",
     "docs.tipSubmissionsHeading": "Visitors see “Submissions closed”",
     "docs.tipSubmissionsBody":
-      "Enable submissions in Admin settings and check the visitor cooldown.",
+      "The site has submissions paused right now — come back a bit later.",
     "docs.tipEmbedHeading": "The embedded board does not appear",
     "docs.tipEmbedBody":
       "Check that the host allows scripts and frames, and confirm the allowed embed origins in Admin settings include the host site origin.",
     "docs.tipUploadHeading": "Publishing reports that a file is too large",
-    "docs.tipUploadBody":
-      "Reduce the number of strokes or increase recording and image limits in settings, while keeping Worker request limits in mind.",
+    "docs.tipUploadBody": "Try fewer strokes, or publish again a little later.",
     "docs.tipSecurityHeading":
       "Historical emails cannot be viewed after restore",
     "docs.tipSecurityBody":
@@ -531,6 +533,14 @@ const messages = {
     "about.heading": "About Doodlebook",
     "about.lead":
       "A little board for quick doodles and short notes. Draw something, leave a message, and watch how it was drawn.",
+    "about.siteHeading": "This board",
+    "about.siteBody":
+      "Doodlebook is a small online drawing board: open the page and start drawing, then add a nickname and a short message to publish. Every stroke is recorded, so anyone can replay how a work was drawn, and like or share it. Works show up in the gallery, and the board can also be embedded into other websites.",
+    "about.siteNavHeading": "Pages on this site",
+    "about.siteNavBoard": "Drawing board",
+    "about.siteNavGallery": "Gallery",
+    "about.siteNavDocs": "Help",
+    "about.siteNavPrivacy": "Privacy",
     "about.projectHeading": "The project",
     "about.projectBody":
       "Doodlebook is an online drawing board and message wall: no sign-up needed, just start drawing. Every published work keeps its full drawing process, so anyone can replay it stroke by stroke. One universal theme works on light, dark, and colorful pages, and it can be embedded in any website. The whole site can be deployed on your own Cloudflare account.",
@@ -557,7 +567,7 @@ const messages = {
       "After publishing, the nickname, message, artwork, replay, and publication time are visible to all visitors.",
     "privacy.savedHeading": "What we store",
     "privacy.savedBody":
-      "The required email is encrypted at the application layer and never appears publicly or in drafts. Submission and like limits store only a temporary keyed IP hash, never the raw IP. Submission, like and admin audit logs record the visitor IP address and browser User-Agent; they are visible only in the admin panel.",
+      "The email, when provided, is encrypted at the application layer and never appears publicly or in drafts. Submission and like limits store only a temporary keyed IP hash, never the raw IP. Submission, like and admin audit logs record the visitor IP address and browser User-Agent; they are visible only in the admin panel.",
     "privacy.anonymousHeading": "Anonymous drawing",
     "privacy.anonymousBody":
       "Doodlebook does not require registration. Coordinates and events stay in your browser while drawing and are uploaded only when you publish.",
@@ -713,9 +723,9 @@ const messages = {
     "form.description": "留言",
     "form.descriptionPlaceholder": "写下一句想留下的话（可选）",
     "form.email": "邮箱",
-    "form.emailOptional": "必填 · 不会公开",
+    "form.emailOptional": "选填 · 不会公开",
     "form.emailPlaceholder": "仅用于后续联系，不会公开展示",
-    "form.emailRequiredNote": "必填 · 不会公开",
+    "form.emailRequiredNote": "选填 · 不会公开",
     "form.website": "网址",
     "form.websiteOptional": "选填",
     "form.websitePlaceholder": "https://example.com",
@@ -780,9 +790,9 @@ const messages = {
     "duration.seconds": "{seconds} 秒",
     "duration.minutes": "{minutes} 分 {seconds} 秒",
     "validation.nicknameRequired": "请填写昵称。",
-    "validation.nicknameLength": "昵称最多 30 个字符。",
+    "validation.nicknameLength": "昵称最多 20 个字符。",
     "validation.titleLength": "标题最多 40 个字符。",
-    "validation.descriptionLength": "留言最多 300 个字符。",
+    "validation.descriptionLength": "留言最多 {max} 个字符。",
     "validation.emailInvalid": "请输入有效的邮箱地址。",
     "validation.emailRequired": "请填写邮箱。",
     "validation.websiteInvalid": "请输入有效的 http 或 https 网址。",
@@ -879,6 +889,7 @@ const messages = {
       "默认关闭：只提供嵌入视图，首页和作品广场返回 404；文档、关于、隐私页照常可看。",
     "admin.settings.cooldown": "投稿冷却（秒）",
     "admin.settings.pageSize": "作品广场默认显示个数",
+    "admin.settings.maxDescriptionLength": "留言字数上限",
     "admin.settings.recordingBytes": "绘画记录上限（字节）",
     "admin.settings.imageBytes": "图片文件上限（字节）",
     "admin.settings.canvasWidth": "画布宽度（像素）",
@@ -963,6 +974,7 @@ const messages = {
       "一份随项目一起部署的帮助文档，覆盖本地安装、嵌入已有网站、访客使用和后台日常维护。",
     "docs.navUser": "用户文档",
     "docs.navAdmin": "管理员文档",
+    "docs.backAdmin": "返回管理后台",
     "docs.repoLabel": "项目源码",
     "docs.userHeading": "使用帮助",
     "docs.userLead":
@@ -1086,7 +1098,7 @@ const messages = {
       "支持鼠标、触屏和触控笔；可切换工具、颜色与粗细，并使用撤销、重做和清空画布。",
     "docs.usePublishHeading": "填写并发布",
     "docs.usePublishBody":
-      "填写昵称和必填邮箱，可选留言与个人网址。邮箱加密保存，不会出现在公开页面。",
+      "填写昵称、可选邮箱、可选留言与个人网址。邮箱加密保存，不会出现在公开页面；填写了邮箱的作品会尝试用邮箱获取 Gravatar 头像，没填则使用昵称首字母头像。",
     "docs.useReplayHeading": "回放与点赞",
     "docs.useReplayBody":
       "作品详情保留完整绘画过程，可暂停、跳转进度和使用 0.5×–4× 倍速；每位访客可点赞一次。",
@@ -1122,15 +1134,14 @@ const messages = {
     "docs.tipsHeading": "常见问题",
     "docs.tipsLead":
       "部署和使用时最常见的问题通常来自投稿开关、人机验证、嵌入来源或上传大小。",
+    "docs.userTipsLead": "使用画板时最常遇到的问题。",
     "docs.tipSubmissionsHeading": "访客提示“投稿暂未开放”",
-    "docs.tipSubmissionsBody":
-      "在管理后台的系统设置中启用投稿，并检查访客冷却时间。",
+    "docs.tipSubmissionsBody": "站点暂时关闭了投稿，稍后再来试试。",
     "docs.tipEmbedHeading": "嵌入后画板没有显示",
     "docs.tipEmbedBody":
       "检查宿主页面是否允许脚本和 iframe，并确认管理后台中的允许嵌入域名包含宿主站点来源。",
     "docs.tipUploadHeading": "发布时提示文件过大",
-    "docs.tipUploadBody":
-      "减少笔迹数量，或在系统设置中提高绘画记录和图片上限，同时留意 Worker 的请求大小限制。",
+    "docs.tipUploadBody": "减少笔迹数量再发布，或者稍后重试。",
     "docs.tipSecurityHeading": "恢复备份后看不到历史邮箱",
     "docs.tipSecurityBody":
       "邮箱在备份中保持密文。恢复环境必须继续使用导出时同一份 EMAIL_ENCRYPTION_KEY。",
@@ -1138,6 +1149,14 @@ const messages = {
     "about.heading": "关于 Doodlebook",
     "about.lead":
       "一个随手涂鸦、留下留言的小画板。画一幅画，写一句话，看看它是怎么被画出来的。",
+    "about.siteHeading": "这个画板",
+    "about.siteBody":
+      "这里是 Doodlebook 在线画板：打开就能画，写下昵称和一句留言就能发布。每一笔都会被记录下来，之后谁都能回放它是怎么画出来的，也能点赞和分享。作品会出现在作品广场，画板还可以嵌进其他网站。",
+    "about.siteNavHeading": "站点页面",
+    "about.siteNavBoard": "画板",
+    "about.siteNavGallery": "作品广场",
+    "about.siteNavDocs": "使用帮助",
+    "about.siteNavPrivacy": "隐私说明",
     "about.projectHeading": "这个项目",
     "about.projectBody":
       "Doodlebook 是一个在线涂鸦画板加留言墙：不用注册，打开就能画；发布时会保存完整绘画过程，之后任何人都可以回放它被画出来的每一步。画板只有一套通用主题，可以嵌进任何网页，明色暗色彩色背景都能用。整个站点可以直接部署在自己的 Cloudflare 账号上。",
@@ -1164,7 +1183,7 @@ const messages = {
       "发布后，昵称、留言、作品图片、绘画回放和发布时间会对所有访客可见。",
     "privacy.savedHeading": "我们保存什么",
     "privacy.savedBody":
-      "邮箱以应用层加密形式存储，不会公开或进入草稿。投稿与点赞限流只保存临时的密钥哈希 IP；投稿、点赞和管理后台的审计日志会记录访客 IP 地址与浏览器 User-Agent，仅在后台可见。",
+      "邮箱填写后会以应用层加密形式存储，不会公开或进入草稿。投稿与点赞限流只保存临时的密钥哈希 IP；投稿、点赞和管理后台的审计日志会记录访客 IP 地址与浏览器 User-Agent，仅在后台可见。",
     "privacy.anonymousHeading": "匿名创作",
     "privacy.anonymousBody":
       "Doodlebook 不要求注册。绘画过程中，坐标与事件只保存在当前浏览器；只有在提交作品时才上传到服务器。",
@@ -1311,9 +1330,9 @@ const messages = {
     "form.description": "留言",
     "form.descriptionPlaceholder": "寫下一句想留下的話（選填）",
     "form.email": "電子郵件",
-    "form.emailOptional": "必填 · 不會公開",
+    "form.emailOptional": "選填 · 不會公開",
     "form.emailPlaceholder": "僅用於後續聯絡，不會公開顯示",
-    "form.emailRequiredNote": "必填 · 不會公開",
+    "form.emailRequiredNote": "選填 · 不會公開",
     "form.website": "網址",
     "form.websiteOptional": "選填",
     "form.websitePlaceholder": "https://example.com",
@@ -1378,9 +1397,9 @@ const messages = {
     "duration.seconds": "{seconds} 秒",
     "duration.minutes": "{minutes} 分 {seconds} 秒",
     "validation.nicknameRequired": "請填寫暱稱。",
-    "validation.nicknameLength": "暱稱最多 30 個字元。",
+    "validation.nicknameLength": "暱稱最多 20 個字元。",
     "validation.titleLength": "標題最多 40 個字元。",
-    "validation.descriptionLength": "留言最多 300 個字元。",
+    "validation.descriptionLength": "留言最多 {max} 個字元。",
     "validation.emailInvalid": "請輸入有效的電子郵件地址。",
     "validation.emailRequired": "請填寫電子郵件。",
     "validation.websiteInvalid": "請輸入有效的 http 或 https 網址。",
@@ -1477,6 +1496,7 @@ const messages = {
       "預設關閉：只提供嵌入檢視，首頁和作品廣場返回 404；文件、關於、隱私頁照常可看。",
     "admin.settings.cooldown": "投稿冷卻（秒）",
     "admin.settings.pageSize": "作品廣場預設顯示個數",
+    "admin.settings.maxDescriptionLength": "留言字數上限",
     "admin.settings.recordingBytes": "繪畫紀錄上限（位元組）",
     "admin.settings.imageBytes": "圖片檔案上限（位元組）",
     "admin.settings.canvasWidth": "畫布寬度（像素）",
@@ -1561,6 +1581,7 @@ const messages = {
       "一份隨專案一起部署的說明文件，涵蓋本機安裝、嵌入既有網站、訪客使用和後台日常維護。",
     "docs.navUser": "使用者文件",
     "docs.navAdmin": "管理員文件",
+    "docs.backAdmin": "返回管理後台",
     "docs.repoLabel": "專案原始碼",
     "docs.userHeading": "使用說明",
     "docs.userLead":
@@ -1684,7 +1705,7 @@ const messages = {
       "支援滑鼠、觸控和觸控筆；可切換工具、顏色與粗細，並使用復原、重做和清除畫布。",
     "docs.usePublishHeading": "填寫並發布",
     "docs.usePublishBody":
-      "填寫暱稱和必填電子郵件，可選留言與個人網址。電子郵件加密儲存，不會出現在公開頁面。",
+      "填寫暱稱、選填電子郵件、選填留言與個人網址。電子郵件加密儲存，不會出現在公開頁面；填寫了電子郵件的作品會嘗試用電子郵件取得 Gravatar 頭像，沒填則使用暱稱首字母頭像。",
     "docs.useReplayHeading": "回放與按讚",
     "docs.useReplayBody":
       "作品詳情保留完整繪畫過程，可暫停、跳轉進度和使用 0.5×–4× 倍速；每位訪客可按讚一次。",
@@ -1720,15 +1741,14 @@ const messages = {
     "docs.tipsHeading": "常見問題",
     "docs.tipsLead":
       "部署和使用時最常見的問題通常來自投稿開關、人機驗證、嵌入來源或上傳大小。",
+    "docs.userTipsLead": "使用畫板時最常遇到的問題。",
     "docs.tipSubmissionsHeading": "訪客提示「投稿暫未開放」",
-    "docs.tipSubmissionsBody":
-      "在管理後台的系統設定中啟用投稿，並檢查訪客冷卻時間。",
+    "docs.tipSubmissionsBody": "站點暫時關閉了投稿，稍後再來試試。",
     "docs.tipEmbedHeading": "嵌入後畫板沒有顯示",
     "docs.tipEmbedBody":
       "檢查宿主頁面是否允許指令碼和 iframe，並確認管理後台中的允許嵌入網域包含宿主網站來源。",
     "docs.tipUploadHeading": "發布時提示檔案過大",
-    "docs.tipUploadBody":
-      "減少筆跡數量，或在系統設定中提高繪畫紀錄和圖片上限，同時留意 Worker 的請求大小限制。",
+    "docs.tipUploadBody": "減少筆跡數量再發佈，或者稍後重試。",
     "docs.tipSecurityHeading": "還原備份後看不到歷史電子郵件",
     "docs.tipSecurityBody":
       "電子郵件在備份中保持密文。還原環境必須繼續使用匯出時同一份 EMAIL_ENCRYPTION_KEY。",
@@ -1736,6 +1756,14 @@ const messages = {
     "about.heading": "關於 Doodlebook",
     "about.lead":
       "一個隨手塗鴉、留下留言的小畫板。畫一幅畫，寫一句話，看看它是怎麼被畫出來的。",
+    "about.siteHeading": "這個畫板",
+    "about.siteBody":
+      "這裡是 Doodlebook 線上畫板：打開就能畫，寫下暱稱和一句留言就能發佈。每一筆都會被記錄下來，之後誰都能重播它是怎麼畫出來的，也能按讚和分享。作品會出現在作品廣場，畫板還可以嵌入其他網站。",
+    "about.siteNavHeading": "站點頁面",
+    "about.siteNavBoard": "畫板",
+    "about.siteNavGallery": "作品廣場",
+    "about.siteNavDocs": "使用說明",
+    "about.siteNavPrivacy": "隱私說明",
     "about.projectHeading": "這個專案",
     "about.projectBody":
       "Doodlebook 是一個線上塗鴉畫板加留言牆：不用註冊，打開就能畫；發佈時會保存完整繪畫過程，之後任何人都可以回放它被畫出來的每一步。畫板只有一套通用主題，可以嵌進任何網頁，明色暗色彩色背景都能用。整個站點可以直接部署在自己的 Cloudflare 帳號上。",
@@ -1762,7 +1790,7 @@ const messages = {
       "發布後，暱稱、留言、作品圖片、繪畫回放和發布時間會對所有訪客可見。",
     "privacy.savedHeading": "我們儲存什麼",
     "privacy.savedBody":
-      "電子郵件以應用層加密形式保存，不會公開或進入草稿。投稿與按讚限流只保存暫時的密鑰雜湊 IP；投稿、按讚和管理後台的審計日誌會記錄訪客 IP 位址與瀏覽器 User-Agent，僅在後台可見。",
+      "電子郵件填寫後會以應用層加密形式保存，不會公開或進入草稿。投稿與按讚限流只保存暫時的密鑰雜湊 IP；投稿、按讚和管理後台的審計日誌會記錄訪客 IP 位址與瀏覽器 User-Agent，僅在後台可見。",
     "privacy.anonymousHeading": "匿名創作",
     "privacy.anonymousBody":
       "Doodlebook 不要求註冊。繪畫過程中，座標與事件只儲存在目前瀏覽器；只有在提交作品時才上傳到伺服器。",

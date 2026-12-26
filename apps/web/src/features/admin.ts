@@ -68,6 +68,7 @@ const formatLogValue = (value: unknown): string => {
 
 const localizeFieldErrors = (
   errors: ReturnType<typeof validateWorkFields>,
+  descriptionMaxLength = 500,
 ): string[] =>
   Object.keys(errors).map((field) => {
     if (field === "nickname") {
@@ -83,7 +84,7 @@ const localizeFieldErrors = (
       return t("validation.titleLength");
     }
     if (field === "description") {
-      return t("validation.descriptionLength");
+      return t("validation.descriptionLength", { max: descriptionMaxLength });
     }
     return t("validation.controlCharacters");
   });
@@ -113,6 +114,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     "[data-admin-works-message]",
   );
   const settingsForm = required<HTMLFormElement>(root, "#admin-settings-form");
+  let loadedSettings: SystemSettings | null = null;
   const settingsMessage = required<HTMLElement>(
     root,
     "[data-admin-settings-message]",
@@ -214,6 +216,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     ) as HTMLInputElement;
     nicknameInput.value = work.nickname;
     descriptionInput.value = work.description;
+    descriptionInput.maxLength = loadedSettings?.maxDescriptionLength ?? 500;
     websiteInput.value = work.website;
     if (editMessage) {
       editMessage.textContent = "";
@@ -381,6 +384,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
   };
 
   const fillSettings = (settings: SystemSettings): void => {
+    loadedSettings = settings;
     const setValue = (name: string, value: unknown): void => {
       const field = settingsForm.elements.namedItem(
         name,
@@ -402,6 +406,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     setValue("submissionCooldownSeconds", settings.submissionCooldownMs / 1000);
     setValue("maxRecordingBytes", settings.maxRecordingBytes);
     setValue("maxImageBytes", settings.maxImageBytes);
+    setValue("maxDescriptionLength", settings.maxDescriptionLength);
     setValue("galleryPageSize", settings.galleryPageSize);
     setValue("canvasWidth", settings.canvasWidth);
     setValue("canvasHeight", settings.canvasHeight);
@@ -663,6 +668,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
           Number(data.get("submissionCooldownSeconds")) * 1000,
         maxRecordingBytes: Number(data.get("maxRecordingBytes")),
         maxImageBytes: Number(data.get("maxImageBytes")),
+        maxDescriptionLength: Number(data.get("maxDescriptionLength")),
         galleryPageSize: Number(data.get("galleryPageSize")),
         canvasWidth: Number(data.get("canvasWidth")),
         canvasHeight: Number(data.get("canvasHeight")),
@@ -773,10 +779,17 @@ export const mountAdmin = (root: HTMLElement | null): void => {
       website: data.get("website"),
       email: "",
     });
-    const errors = validateWorkFields(fields, { emailRequired: false });
+    const descriptionMaxLength = loadedSettings?.maxDescriptionLength ?? 500;
+    const errors = validateWorkFields(fields, {
+      emailRequired: false,
+      descriptionMaxLength,
+    });
     if (Object.keys(errors).length > 0) {
       if (editMessage) {
-        editMessage.textContent = localizeFieldErrors(errors).join(" ");
+        editMessage.textContent = localizeFieldErrors(
+          errors,
+          descriptionMaxLength,
+        ).join(" ");
       }
       return;
     }
@@ -805,7 +818,22 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     ?.querySelector<HTMLButtonElement>("[data-admin-edit-cancel]")
     ?.addEventListener("click", () => editDialog.close());
 
-  void logAdminView(location.pathname, "works").catch(() => undefined);
+  const initialHash = location.hash.replace(/^#/u, "");
+  const hashTargetsAbout =
+    initialHash === "about" || initialHash === "changelog";
+  if (hashTargetsAbout) {
+    activateTab("about");
+    if (initialHash === "changelog") {
+      requestAnimationFrame(() => {
+        document.getElementById("changelog")?.scrollIntoView();
+      });
+    }
+  }
+
+  void logAdminView(
+    location.pathname,
+    hashTargetsAbout ? "about" : "works",
+  ).catch(() => undefined);
   void Promise.all([refreshStats(), loadWorks(true)]).catch(
     (error: unknown) => {
       worksMessage.textContent = showGlobalError(error);

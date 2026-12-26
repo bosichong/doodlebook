@@ -168,6 +168,7 @@ const parseSettingsUpdate = (
       | "submissionCooldownMs"
       | "maxRecordingBytes"
       | "maxImageBytes"
+      | "maxDescriptionLength"
       | "galleryPageSize"
       | "canvasWidth"
       | "canvasHeight"
@@ -189,6 +190,11 @@ const parseSettingsUpdate = (
       key: "maxImageBytes",
       min: 100_000,
       max: 5 * 1024 * 1024,
+    },
+    {
+      key: "maxDescriptionLength",
+      min: 10,
+      max: 2000,
     },
     {
       key: "galleryPageSize",
@@ -437,6 +443,7 @@ const updateWorkMultipart = async (
   admin: AdminIdentity,
   work: WorkRow,
 ): Promise<Response> => {
+  const settings = await getSettings(env);
   const body = await readRequestBodyBytes(request, MAX_ADMIN_WORK_FORM_BYTES);
   if (body === "too-large") {
     return failure(
@@ -466,7 +473,10 @@ const updateWorkMultipart = async (
     description: formData.get("description") ?? work.description,
     email: "",
   });
-  const fieldErrors = validateWorkFields(fields, { emailRequired: false });
+  const fieldErrors = validateWorkFields(fields, {
+    emailRequired: false,
+    descriptionMaxLength: settings.maxDescriptionLength,
+  });
   if (Object.keys(fieldErrors).length > 0) {
     return failure(400, "VALIDATION_ERROR", "Work fields are invalid.", {
       fields: fieldErrors,
@@ -509,7 +519,9 @@ const updateWorkMultipart = async (
     },
   });
   const updated = await getWorkById(env, work.id);
-  return success<AdminWork>(workRowToAdmin(updated ?? work, env, request));
+  return success<AdminWork>(
+    await workRowToAdmin(updated ?? work, env, request),
+  );
 };
 
 const handleWorkAction = async (
@@ -603,7 +615,9 @@ const handleWorkAction = async (
     }
   }
   const updated = await getWorkById(env, work.id);
-  return success<AdminWork>(workRowToAdmin(updated ?? work, env, request));
+  return success<AdminWork>(
+    await workRowToAdmin(updated ?? work, env, request),
+  );
 };
 
 const retryPendingCleanup = async (
