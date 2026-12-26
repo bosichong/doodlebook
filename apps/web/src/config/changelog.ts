@@ -9,6 +9,24 @@ export interface ChangelogEntry {
 // 新版本加在最上面；版本号与根目录 package.json 保持一致。
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.4.1",
+    date: "2026-12-26",
+    changes: {
+      "zh-CN": [
+        "三份 README 开头增加项目源码仓库地址",
+        "帮助文档页面（/docs 与 /docs/admin）底部增加「项目源码」链接",
+      ],
+      en: [
+        "All three READMEs now link to the source repository at the top",
+        'Help pages (/docs and /docs/admin) now have a "Source code" link at the bottom',
+      ],
+      "zh-TW": [
+        "三份 README 開頭新增專案原始碼倉庫網址",
+        "說明文件頁面（/docs 與 /docs/admin）底部新增「專案原始碼」連結",
+      ],
+    },
+  },
+  {
     version: "0.4.0",
     date: "2026-12-26",
     changes: {

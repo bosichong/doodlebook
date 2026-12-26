@@ -348,6 +348,7 @@ const messages = {
       "A help guide deployed with the project, covering local setup, embedding in another site, everyday publishing and replay, and admin maintenance.",
     "docs.navUser": "User guide",
     "docs.navAdmin": "Admin guide",
+    "docs.repoLabel": "Source code",
     "docs.userHeading": "Using Doodlebook",
     "docs.userLead":
       "Everything visitors need: how to draw, publish, replay, like and share, plus answers to common questions.",
@@ -962,6 +963,7 @@ const messages = {
       "一份随项目一起部署的帮助文档，覆盖本地安装、嵌入已有网站、访客使用和后台日常维护。",
     "docs.navUser": "用户文档",
     "docs.navAdmin": "管理员文档",
+    "docs.repoLabel": "项目源码",
     "docs.userHeading": "使用帮助",
     "docs.userLead":
       "访客需要知道的一切：怎么画、怎么发布、怎么回放、点赞和分享，以及常见问题。",
@@ -1559,6 +1561,7 @@ const messages = {
       "一份隨專案一起部署的說明文件，涵蓋本機安裝、嵌入既有網站、訪客使用和後台日常維護。",
     "docs.navUser": "使用者文件",
     "docs.navAdmin": "管理員文件",
+    "docs.repoLabel": "專案原始碼",
     "docs.userHeading": "使用說明",
     "docs.userLead":
       "訪客需要知道的一切：怎麼畫、怎麼發佈、怎麼回放、按讚和分享，以及常見問題。",

@@ -9,6 +9,8 @@ Doodlebook 是一个轻量级在线绘画与回放留言簿。访客可以在固
 项目保留 Cloudflare Workers 的无服务器部署方式，也支持通过 Docker 或 Node.js 部署到自己
 的服务器；本地开发、自托管生产和 Cloudflare 生产使用相互独立的数据。
 
+项目源码：<https://github.com/bosichong/doodlebook>
+
 ## 功能
 
 - 逻辑画布默认 640 × 480，可在后台修改；鼠标、触屏与触控笔统一使用 Pointer Events。手指可作画，手写笔支持压感（压力改变线宽）和基础手掌误触防护。

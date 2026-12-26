@@ -8,6 +8,8 @@ Doodlebook is a lightweight online drawing and replay guestbook. Visitors draw o
 
 The project keeps the serverless Cloudflare Workers deployment and also supports self-hosting with Docker or Node.js; local development, self-hosted production and Cloudflare production use separate data.
 
+Source code: <https://github.com/bosichong/doodlebook>
+
 ## Features
 
 - Logical canvas defaults to 640 × 480 and is configurable in the admin panel; mouse, touch and stylus all use Pointer Events. Fingers can draw, and a stylus supports pressure (pressure changes stroke width) with basic palm rejection.
