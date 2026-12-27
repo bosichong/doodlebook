@@ -30,8 +30,7 @@
           ? 1100
           : 1200;
 
-    const source = new URL("/embed", embedOrigin);
-    source.searchParams.set("mode", mode);
+    const source = new URL(`/embed/${mode}`, embedOrigin);
     if (window.location.origin !== "null") {
       source.searchParams.set("host", window.location.origin);
     }

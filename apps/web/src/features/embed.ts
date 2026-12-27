@@ -1,4 +1,3 @@
-import { mountEmbedBuilder } from "./embed-builder";
 import { normalizeEmbedTheme, systemHostTheme } from "./embed-theme";
 import { mountGallery } from "./gallery";
 import { getSiteConfig } from "./site-config";
@@ -35,51 +34,40 @@ export const mountEmbed = async (): Promise<void> => {
     requestedMode === "gallery" ||
     requestedMode === "canvas"
       ? requestedMode
-      : "builder";
-  const builderSection = document.querySelector<HTMLElement>(
-    "[data-embed-builder]",
-  );
+      : "full";
 
   document.documentElement.dataset.embedMode = mode;
 
-  if (mode !== "builder") {
-    // 嵌入页透明底，只切文字/边线深浅：后台「嵌入颜色适配」说了算（默认亮色）；
-    // 设置读不到时退回访问者系统的深浅。
-    document.documentElement.dataset.embedHostTheme = systemHostTheme();
-    try {
-      const configured = normalizeEmbedTheme(
-        (await getSiteConfig()).embedTheme,
-      );
-      if (configured) {
-        document.documentElement.dataset.embedHostTheme = configured;
-      }
-    } catch {
-      // 设置读取失败：保留系统深浅兜底。
+  // 嵌入页透明底，只切文字/边线深浅：后台「嵌入颜色适配」说了算（默认亮色）；
+  // 设置读不到时退回访问者系统的深浅。
+  document.documentElement.dataset.embedHostTheme = systemHostTheme();
+  try {
+    const configured = normalizeEmbedTheme(
+      (await getSiteConfig()).embedTheme,
+    );
+    if (configured) {
+      document.documentElement.dataset.embedHostTheme = configured;
     }
+  } catch {
+    // 设置读取失败：保留系统深浅兜底。
   }
 
-  if (mode === "builder") {
-    if (builderSection) {
-      mountEmbedBuilder(builderSection);
-    }
-  } else {
-    const workbench = document.querySelector<HTMLElement>("[data-workbench]");
-    const galleryRoot = document.querySelector<HTMLElement>("[data-gallery]");
+  const workbench = document.querySelector<HTMLElement>("[data-workbench]");
+  const galleryRoot = document.querySelector<HTMLElement>("[data-gallery]");
 
-    if (mode === "full" || mode === "canvas") {
-      void mountWorkbench(workbench ?? null);
-    }
-    const gallery =
-      mode === "canvas"
-        ? { reload: async () => {} }
-        : mountGallery(galleryRoot ?? null, {
-            ...(mode === "gallery" ? {} : { limit: 8 }),
-          });
-
-    workbench?.addEventListener("doodlebook:published", () => {
-      void gallery.reload();
-    });
+  if (mode === "full" || mode === "canvas") {
+    void mountWorkbench(workbench ?? null);
   }
+  const gallery =
+    mode === "canvas"
+      ? { reload: async () => {} }
+      : mountGallery(galleryRoot ?? null, {
+          ...(mode === "gallery" ? {} : { limit: 8 }),
+        });
+
+  workbench?.addEventListener("doodlebook:published", () => {
+    void gallery.reload();
+  });
 
   const explicitHostOrigin = normalizeOrigin(params.get("host"));
   const referrerOrigin = normalizeOrigin(document.referrer);

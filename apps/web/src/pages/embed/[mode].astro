@@ -1,0 +1,32 @@
+---
+import Gallery from "../../components/Gallery.astro";
+import Workbench from "../../components/Workbench.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export function getStaticPaths() {
+  return [
+    { params: { mode: "full" } },
+    { params: { mode: "canvas" } },
+    { params: { mode: "gallery" } },
+  ];
+}
+
+const { mode } = Astro.params;
+---
+
+<BaseLayout
+  title="Embed"
+  titleKey="meta.embed"
+  description="将 Doodlebook 绘画与作品广场嵌入到独立网站或博客。"
+  minimal
+>
+  {mode === "full" && <Workbench embed />}
+  {mode === "gallery" && <Gallery titleKey="gallery.heading" compact />}
+  {mode === "canvas" && <Workbench embed />}
+</BaseLayout>
+
+<script>
+  import { mountEmbed } from "../../features/embed";
+
+  mountEmbed();
+</script>

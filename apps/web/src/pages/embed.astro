@@ -1,12 +1,5 @@
 ---
-import Gallery from "../components/Gallery.astro";
-import Workbench from "../components/Workbench.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-
-const params = new URLSearchParams(Astro.url.search);
-const mode = params.get("mode");
-const isBuilder = mode === null || mode === "builder";
-const embedMode = !isBuilder ? mode : "full";
 ---
 
 <BaseLayout
@@ -15,129 +8,71 @@ const embedMode = !isBuilder ? mode : "full";
   description="将 Doodlebook 绘画与作品广场嵌入到独立网站或博客。"
   minimal
 >
-  {
-    isBuilder ? (
-      <section class="embed-builder" data-embed-builder>
-        <a class="embed-admin-back" href="/admin" data-i18n="admin.back">
-          返回管理后台
-        </a>
-        <div class="embed-builder-heading">
-          <p class="eyebrow" data-i18n="embedBuilder.eyebrow">
-            EMBED
-          </p>
-          <h1 data-i18n="embedBuilder.heading">把画板嵌入你的网站。</h1>
-          <p class="lead" data-i18n="embedBuilder.lead">
-            选择一个模式，复制一段代码，就能在博客或网站里使用画板和留言墙。
-          </p>
-        </div>
+  <section class="embed-builder" data-embed-builder>
+    <a class="embed-admin-back" href="/admin" data-i18n="admin.back">
+      返回管理后台
+    </a>
+    <div class="embed-builder-heading">
+      <p class="eyebrow" data-i18n="embedBuilder.eyebrow">
+        EMBED
+      </p>
+      <h1 data-i18n="embedBuilder.heading">把画板嵌入你的网站。</h1>
+      <p class="lead" data-i18n="embedBuilder.lead">
+        选择一个模式，复制一段代码，就能在博客或网站里使用画板和留言墙。
+      </p>
+    </div>
 
-        <div class="embed-builder-panel">
-          <div class="embed-builder-options">
-            <label class="field">
-              <span data-i18n="embedBuilder.mode">显示内容</span>
-              <select data-embed-mode-select>
-                <option value="full" data-i18n="embedBuilder.modeFull">
-                  画板 + 留言墙
-                </option>
-                <option value="canvas" data-i18n="embedBuilder.modeCanvas">
-                  仅画板
-                </option>
-                <option value="gallery" data-i18n="embedBuilder.modeGallery">
-                  仅留言墙
-                </option>
-              </select>
-              <small class="field-help" data-embed-mode-help />
-            </label>
+    <div class="embed-builder-panel">
+      <div class="embed-builder-options">
+        <label class="field">
+          <span data-i18n="embedBuilder.mode">显示内容</span>
+          <select data-embed-mode-select>
+            <option value="full" data-i18n="embedBuilder.modeFull">
+              画板 + 留言墙
+            </option>
+            <option value="canvas" data-i18n="embedBuilder.modeCanvas">
+              仅画板
+            </option>
+            <option value="gallery" data-i18n="embedBuilder.modeGallery">
+              仅留言墙
+            </option>
+          </select>
+          <small class="field-help" data-embed-mode-help />
+        </label>
 
-            <button class="button" type="button" data-embed-copy>
-              <span data-i18n="embedBuilder.copy">复制嵌入代码</span>
-            </button>
-            <p
-              class="form-status embed-builder-status"
-              data-embed-copy-status
-              role="status"
-              aria-live="polite"
-            ></p>
-          </div>
+        <button class="button" type="button" data-embed-copy>
+          <span data-i18n="embedBuilder.copy">复制嵌入代码</span>
+        </button>
+        <p
+          class="form-status embed-builder-status"
+          data-embed-copy-status
+          role="status"
+          aria-live="polite"
+        ></p>
+      </div>
 
-          <label class="field embed-code-field">
-            <span data-i18n="embedBuilder.code">嵌入代码</span>
-            <textarea data-embed-code rows="7" readonly spellcheck="false" />
-          </label>
-        </div>
+      <label class="field embed-code-field">
+        <span data-i18n="embedBuilder.code">嵌入代码</span>
+        <textarea data-embed-code rows="7" readonly spellcheck="false"
+        ></textarea>
+      </label>
+    </div>
 
-        <div class="embed-builder-points">
-          <p data-i18n="embedBuilder.pointScript">
-            只需一段脚本，无需自行创建 iframe。
-          </p>
-          <p data-i18n="embedBuilder.pointHeight">会按内容自动调整高度。</p>
-          <p data-i18n="embedBuilder.pointTheme">自动适配深浅背景和主题。</p>
-        </div>
-
-        <section class="embed-preview" aria-labelledby="embed-preview-title">
-          <div class="embed-preview-heading">
-            <h2 id="embed-preview-title" data-i18n="embedBuilder.preview">
-              嵌入效果预览
-            </h2>
-            <div
-              class="embed-preview-tabs"
-              role="tablist"
-              aria-label="嵌入预览模式"
-              data-i18n-attr="aria-label:embedBuilder.previewTabsAria"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected="true"
-                data-embed-preview-mode="full"
-                data-i18n="embedBuilder.modeFull"
-              >
-                画板 + 留言墙
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected="false"
-                data-embed-preview-mode="canvas"
-                data-i18n="embedBuilder.modeCanvas"
-              >
-                仅画板
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected="false"
-                data-embed-preview-mode="gallery"
-                data-i18n="embedBuilder.modeGallery"
-              >
-                仅留言墙
-              </button>
-            </div>
-          </div>
-          <div class="embed-preview-frame">
-            <iframe
-              data-embed-preview-frame
-              title="Doodlebook embed preview"
-              data-i18n-attr="title:embedBuilder.previewFrameTitle"
-              allow="clipboard-write"
-            />
-          </div>
-        </section>
-      </section>
-    ) : (
-      <>
-        {embedMode === "full" && <Workbench embed />}
-        {embedMode === "gallery" && (
-          <Gallery titleKey="gallery.heading" compact />
-        )}
-        {embedMode === "canvas" && <Workbench embed />}
-      </>
-    )
-  }
+    <div class="embed-builder-points">
+      <p data-i18n="embedBuilder.pointScript">
+        只需一段脚本，无需自行创建 iframe。
+      </p>
+      <p data-i18n="embedBuilder.pointHeight">会按内容自动调整高度。</p>
+      <p data-i18n="embedBuilder.pointTheme">自动适配深浅背景和主题。</p>
+    </div>
+  </section>
 </BaseLayout>
 
 <script>
-  import { mountEmbed } from "../features/embed";
+  import { mountEmbedBuilder } from "../features/embed-builder";
 
-  mountEmbed();
+  const builder = document.querySelector("[data-embed-builder]");
+  if (builder) {
+    mountEmbedBuilder(builder);
+  }
 </script>
