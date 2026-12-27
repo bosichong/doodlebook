@@ -29,9 +29,7 @@ const withAbsoluteUrl = (request: Request): Request => {
     // Relative URL: rebuild with an absolute one from forwarded headers.
     const headers = asHeaders(request);
     const host =
-      headers.get("x-forwarded-host") ??
-      headers.get("host") ??
-      "vercel.app";
+      headers.get("x-forwarded-host") ?? headers.get("host") ?? "vercel.app";
     const url = new URL(request.url, `https://${host}`);
     return new Request(url, request);
   }
