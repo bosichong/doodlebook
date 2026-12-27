@@ -105,7 +105,7 @@ Astro 開發伺服器監聽 `http://127.0.0.1:4321`，並將 `/api`、`/media` �
 | 方式                | 指令 / 入口                    | 儲存                         | 適用場景              |
 | ------------------- | ------------------------------ | ---------------------------- | --------------------- |
 | Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2           | 免維運、自動擴展      |
-| Vercel + MongoDB    | 連接專案到 Vercel               | MongoDB Atlas（文件+GridFS） | 免維運、自動擴展      |
+| Vercel + MongoDB    | 連接專案到 Vercel              | MongoDB Atlas（文件+GridFS） | 免維運、自動擴展      |
 | Netlify + MongoDB   | 連接專案到 Netlify             | MongoDB Atlas（文件+GridFS） | 不用 Cloudflare 帳號  |
 | 自有伺服器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data`     | VPS、獨立伺服器、NAS  |
 | Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本機目錄          | 不用容器的 Linux 主機 |
@@ -202,13 +202,13 @@ cd doodlebook
 
 3. 專案設定 → Environment Variables 裡配置（`PUBLIC_APP_URL` 必須選 **Config** 類型——帶 `PUBLIC_` 框架前綴的變數不能用 Secret）：
 
-   | 變數                   | 說明                                                          |
-   | ---------------------- | ------------------------------------------------------------- |
-   | `MONGO_URI`            | Atlas 連線字串（`mongodb+srv://user:***@cluster.mongodb.net`）  |
-   | `PUBLIC_APP_URL`       | 最終 https 位址（Config 類型）                                |
-   | `ADMIN_USERNAME`       | 管理後台使用者名（預設 `admin`）                                |
-   | `ADMIN_PASSWORD`       | 後台密碼（`openssl rand -base64 24` 生成）                    |
-   | `EMAIL_ENCRYPTION_KEY` | 電子郵件加密金鑰（`openssl rand -base64 32` 生成，收稿後不要換）  |
+   | 變數                   | 說明                                                             |
+   | ---------------------- | ---------------------------------------------------------------- |
+   | `MONGO_URI`            | Atlas 連線字串（`mongodb+srv://user:***@cluster.mongodb.net`）   |
+   | `PUBLIC_APP_URL`       | 最終 https 位址（Config 類型）                                   |
+   | `ADMIN_USERNAME`       | 管理後台使用者名（預設 `admin`）                                 |
+   | `ADMIN_PASSWORD`       | 後台密碼（`openssl rand -base64 24` 生成）                       |
+   | `EMAIL_ENCRYPTION_KEY` | 電子郵件加密金鑰（`openssl rand -base64 32` 生成，收稿後不要換） |
 
 4. 新增自訂網域：Domains → Add Domain → 輸入網域 → Vercel 給出 DNS 記錄指引——在網域 DNS 商（Cloudflare 等）把 CNAME 指向 Vercel 給的 `xxx.vercel-dns-017.com`，代理狀態保持「僅 DNS」。生效後存取 `https://你的網域/api/health` 確認 `database`、`storage`、`configuration` 都是 `ok`，再到 `/admin/login` 登入。
 

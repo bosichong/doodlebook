@@ -202,13 +202,13 @@ cd doodlebook
 
 3. 项目设置 → Environment Variables 里配置（`PUBLIC_APP_URL` 必须选 **Config** 类型——带 `PUBLIC_` 框架前缀的变量不能用 Secret）：
 
-   | 变量                   | 说明                                                          |
-   | ---------------------- | ------------------------------------------------------------- |
-   | `MONGO_URI`            | Atlas 连接串（`mongodb+srv://user:***@cluster.mongodb.net`）  |
-   | `PUBLIC_APP_URL`       | 最终 https 地址（Config 类型）                                |
-   | `ADMIN_USERNAME`       | 管理后台用户名（默认 `admin`）                                |
-   | `ADMIN_PASSWORD`       | 后台密码（`openssl rand -base64 24` 生成）                    |
-   | `EMAIL_ENCRYPTION_KEY` | 邮箱加密密钥（`openssl rand -base64 32` 生成，收稿后不要换）  |
+   | 变量                   | 说明                                                         |
+   | ---------------------- | ------------------------------------------------------------ |
+   | `MONGO_URI`            | Atlas 连接串（`mongodb+srv://user:***@cluster.mongodb.net`） |
+   | `PUBLIC_APP_URL`       | 最终 https 地址（Config 类型）                               |
+   | `ADMIN_USERNAME`       | 管理后台用户名（默认 `admin`）                               |
+   | `ADMIN_PASSWORD`       | 后台密码（`openssl rand -base64 24` 生成）                   |
+   | `EMAIL_ENCRYPTION_KEY` | 邮箱加密密钥（`openssl rand -base64 32` 生成，收稿后不要换） |
 
 4. 添加自定义域名：Domains → Add Domain → 输入域名 → Vercel 给出 DNS 记录指引——在域名 DNS 商（Cloudflare 等）把 CNAME 指向 Vercel 给的 `xxx.vercel-dns-017.com`，代理状态保持「仅 DNS」。生效后访问 `https://你的域名/api/health` 确认 `database`、`storage`、`configuration` 都是 `ok`，再到 `/admin/login` 登录。
 

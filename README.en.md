@@ -201,13 +201,13 @@ Same origin as the Netlify option (shared worker core + MongoDB Atlas + GridFS),
 
 3. Configure environment variables (Project settings → Environment Variables). `PUBLIC_APP_URL` must be **Config** type — variables with a `PUBLIC_` framework prefix cannot be saved as Secret:
 
-   | Variable              | Type   | Notes                                                |
-   | --------------------- | ------ | ---------------------------------------------------- |
-   | `MONGO_URI`           | Secret | Atlas connection string (`mongodb+srv://user:***@…`) |
-   | `PUBLIC_APP_URL`      | Config | final https address                                  |
-   | `ADMIN_USERNAME`      | Secret | admin username (default `admin`)                     |
-   | `ADMIN_PASSWORD`      | Secret | admin password (`openssl rand -base64 24`)          |
-   | `EMAIL_ENCRYPTION_KEY`| Secret | email encryption key (`openssl rand -base64 32`, never swap after receiving submissions) |
+   | Variable               | Type   | Notes                                                                                    |
+   | ---------------------- | ------ | ---------------------------------------------------------------------------------------- |
+   | `MONGO_URI`            | Secret | Atlas connection string (`mongodb+srv://user:***@…`)                                     |
+   | `PUBLIC_APP_URL`       | Config | final https address                                                                      |
+   | `ADMIN_USERNAME`       | Secret | admin username (default `admin`)                                                         |
+   | `ADMIN_PASSWORD`       | Secret | admin password (`openssl rand -base64 24`)                                               |
+   | `EMAIL_ENCRYPTION_KEY` | Secret | email encryption key (`openssl rand -base64 32`, never swap after receiving submissions) |
 
 4. Add a custom domain: Domains → Add Domain → enter the domain → Vercel prints DNS instructions — point the CNAME at the `xxx.vercel-dns-017.com` value Vercel gives you (one per project) in your DNS provider (Cloudflare etc.), proxy status "DNS only". Once live, check `https://your-domain/api/health` reports `"status":"ok"`, then log in at `/admin/login`.
 

@@ -10,6 +10,10 @@ export default [
       "**/coverage/**",
       "**/playwright-report/**",
       "**/test-results/**",
+      // Generated bundle outputs (regenerated at build time; committed to the
+      // repo only so Vercel can detect the api/ function).
+      "api/**",
+      ".netlify-functions/**",
     ],
   },
   {

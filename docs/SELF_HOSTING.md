@@ -12,7 +12,7 @@ SQLite 持久化 D1 数据、文件系统持久化 R2 对象，适合部署在�
 | ------------------ | ------------------------------------ | ------------------------ |
 | Docker Compose     | 推荐；VPS、NAS、支持 Docker 的云主机 | 命名卷 `doodlebook-data` |
 | Node.js + systemd  | 已有 Node 24 运行环境，不使用容器    | `DATA_DIR` 目录          |
-| Cloudflare Workers | 无服务器、最低运维成本               | Cloudflare D1 + R2      |
+| Cloudflare Workers | 无服务器、最低运维成本               | Cloudflare D1 + R2       |
 | Vercel Functions   | 免运维、自动扩展                     | MongoDB Atlas + GridFS   |
 | Netlify Functions  | 不用 Cloudflare 账号、免运维         | MongoDB Atlas + GridFS   |
 

@@ -7,7 +7,7 @@ Doodlebook 支持多种正式生产方式，它们使用同一份 Worker 请求�
 | 平台                | 命令 / 入口                    | 存储                           | 适用场景                             |
 | ------------------- | ------------------------------ | ------------------------------ | ------------------------------------ |
 | Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2             | 免运维、自动扩展                     |
-| Vercel + MongoDB    | 连接仓库到 Vercel               | MongoDB Atlas（文档 + GridFS） | 免运维、自动扩展                     |
+| Vercel + MongoDB    | 连接仓库到 Vercel              | MongoDB Atlas（文档 + GridFS） | 免运维、自动扩展                     |
 | Netlify + MongoDB   | 连接仓库到 Netlify             | MongoDB Atlas（文档 + GridFS） | 不用 Cloudflare 账号、不想维护服务器 |
 | 自有服务器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data`       | VPS、独服、NAS、支持 Docker 的云主机 |
 | Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录            | 不使用容器的 Linux 主机              |
@@ -362,13 +362,13 @@ Serverless Functions`。生成脚本幂等，每次构建重新生成。
 
 4. **配置环境变量**（项目设置 → Environment Variables）：
 
-   | 变量                   | 类型   | 说明                                              |
-   | ---------------------- | ------ | ------------------------------------------------- |
-   | `MONGO_URI`            | Secret | Atlas 连接串（`mongodb+srv://user:***@…`）        |
-   | `PUBLIC_APP_URL`      | Config | 最终 https 地址                                   |
-   | `ADMIN_USERNAME`       | Secret | 管理后台用户名（默认 `admin`）                     |
-   | `ADMIN_PASSWORD`       | Secret | 后台密码（第 2 步生成）                            |
-   | `EMAIL_ENCRYPTION_KEY` | Secret | 邮箱加密密钥（第 2 步生成，收稿后不要换）          |
+   | 变量                   | 类型   | 说明                                       |
+   | ---------------------- | ------ | ------------------------------------------ |
+   | `MONGO_URI`            | Secret | Atlas 连接串（`mongodb+srv://user:***@…`） |
+   | `PUBLIC_APP_URL`       | Config | 最终 https 地址                            |
+   | `ADMIN_USERNAME`       | Secret | 管理后台用户名（默认 `admin`）             |
+   | `ADMIN_PASSWORD`       | Secret | 后台密码（第 2 步生成）                    |
+   | `EMAIL_ENCRYPTION_KEY` | Secret | 邮箱加密密钥（第 2 步生成，收稿后不要换）  |
 
    **`PUBLIC_APP_URL` 必须选 Config 类型**：带 `PUBLIC_` 框架前缀的变量不能用
    Secret 保存（Vercel 平台限制，保存会被直接拒绝）。可选变量同 Netlify 一节。
