@@ -24,6 +24,7 @@ import {
   updateAdminSettings,
 } from "./api";
 import { formatDateTime } from "./format";
+import { withImageRetry } from "./image";
 import {
   PAGE_COPY_FIELDS,
   normalizeWorkFields,
@@ -235,6 +236,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     thumbnail.loading = "lazy";
     thumbnail.width = 120;
     thumbnail.height = 90;
+    withImageRetry(thumbnail);
 
     const main = document.createElement("div");
     main.className = "admin-work-main";

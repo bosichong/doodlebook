@@ -2,6 +2,7 @@ import type { PublicWork, PublicWorkView } from "@doodlebook/data-model";
 import { createAvatar } from "./avatar";
 import { fetchWorks } from "./api";
 import { formatDate } from "./format";
+import { withImageRetry } from "./image";
 import { t } from "./i18n";
 import { bindLikeButton, createLikeHeart } from "./like-button";
 
@@ -41,6 +42,7 @@ const createCard = (work: PublicWorkView): HTMLElement => {
   image.loading = "lazy";
   image.decoding = "async";
   image.alt = t("gallery.alt", { author: work.nickname });
+  withImageRetry(image);
 
   const replayBadge = document.createElement("span");
   replayBadge.className = "replay-badge";
