@@ -25,6 +25,7 @@
     "typecheck": "pnpm -r --if-present typecheck && pnpm typecheck:tests && pnpm typecheck:netlify",
     "typecheck:tests": "tsc -p tests/tsconfig.json --noEmit",
     "typecheck:netlify": "tsc -p worker/netlify/tsconfig.json --noEmit",
+    "typecheck:vercel": "tsc -p worker/vercel/tsconfig.json --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

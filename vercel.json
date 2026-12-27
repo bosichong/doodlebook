@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "pnpm build && node scripts/bundle-vercel-function.mjs",
+  "outputDirectory": "apps/web/dist",
+  "functions": {
+    "api/server.js": {
+      "includeFiles": "apps/web/dist/**"
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/server" }]
+}
