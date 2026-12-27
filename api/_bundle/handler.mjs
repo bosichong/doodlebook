@@ -37557,22 +37557,29 @@ var createNetlifyEnv = async () => {
 };
 
 // worker/vercel/entry.ts
+var asHeaders = (request) => {
+  if (request.headers && typeof request.headers.get === "function") {
+    return request.headers;
+  }
+  return new Headers(request.headers);
+};
 var withAbsoluteUrl = (request) => {
   try {
     new URL(request.url);
     return request;
   } catch {
-    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "vercel.app";
+    const headers = asHeaders(request);
+    const host = headers.get("x-forwarded-host") ?? headers.get("host") ?? "vercel.app";
     const url = new URL(request.url, `https://${host}`);
     return new Request(url, request);
   }
 };
 var withClientIp = (request) => {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const headers = asHeaders(request);
+  const ip = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   if (!ip) {
     return request;
   }
-  const headers = new Headers(request.headers);
   headers.set("cf-connecting-ip", ip);
   headers.set("x-forwarded-for", ip);
   return new Request(request, { headers });

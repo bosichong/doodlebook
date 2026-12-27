@@ -12,15 +12,25 @@ import { createNetlifyEnv } from "../netlify/env.ts";
 // 2. Vercel sets x-forwarded-for; copy the first address to the header the
 //    Worker code trusts (cf-connecting-ip) so a client cannot spoof its IP via
 //    a forged X-Forwarded-For.
+const asHeaders = (request: Request): Headers => {
+  // Vercel's Node runtime can hand the handler a Request whose headers are
+  // a plain object rather than a Headers instance; wrap defensively.
+  if (request.headers && typeof request.headers.get === "function") {
+    return request.headers;
+  }
+  return new Headers(request.headers as unknown as Record<string, string>);
+};
+
 const withAbsoluteUrl = (request: Request): Request => {
   try {
     new URL(request.url);
     return request;
   } catch {
     // Relative URL: rebuild with an absolute one from forwarded headers.
+    const headers = asHeaders(request);
     const host =
-      request.headers.get("x-forwarded-host") ??
-      request.headers.get("host") ??
+      headers.get("x-forwarded-host") ??
+      headers.get("host") ??
       "vercel.app";
     const url = new URL(request.url, `https://${host}`);
     return new Request(url, request);
@@ -28,11 +38,11 @@ const withAbsoluteUrl = (request: Request): Request => {
 };
 
 const withClientIp = (request: Request): Request => {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const headers = asHeaders(request);
+  const ip = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   if (!ip) {
     return request;
   }
-  const headers = new Headers(request.headers);
   headers.set("cf-connecting-ip", ip);
   headers.set("x-forwarded-for", ip);
   return new Request(request, { headers });
