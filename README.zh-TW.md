@@ -6,8 +6,8 @@
 
 Doodlebook 是一個輕量的線上繪畫與回放留言簿。訪客可以在固定畫布上繪畫、復原和重做，填寫留言、暱稱、電子郵件與選填的個人網址後立即公開；其他人可以按讚，並以 0.5×–4× 速度回放創作過程。
 
-專案保留 Cloudflare Workers 的無伺服器部署方式，也支援 Netlify + MongoDB Atlas、Docker 或
-Node.js 部署；本機開發與各託管平台的生產環境使用彼此獨立的資料。
+專案保留 Cloudflare Workers 的無伺服器部署方式，也支援 Vercel、Netlify + MongoDB Atlas、Docker 或
+Node.js 部署；本地開發、各自託管平台的生產環境使用相互獨立的資料。
 
 專案原始碼：<https://github.com/bosichong/doodlebook>
 
@@ -42,7 +42,7 @@ Node.js 部署；本機開發與各託管平台的生產環境使用彼此獨立
 - 原生 HTML Canvas 2D、Pointer Events、IndexedDB、Clipboard API
 - Cloudflare Workers + Workers Static Assets
 - Cloudflare D1 + R2 + Turnstile + Access
-- 可選部署後端：Netlify Functions + MongoDB Atlas（文件 + GridFS）
+- 可選部署後端：Vercel Functions、Netlify Functions + MongoDB Atlas（文件 + GridFS）
 - pnpm workspace
 - Vitest + Playwright
 - ESLint + Prettier
@@ -100,11 +100,12 @@ Astro 開發伺服器監聽 `http://127.0.0.1:4321`，並將 `/api`、`/media` �
 
 ## 生產部署
 
-四種正式執行方式，資料彼此獨立：
+五種正式執行方式，資料彼此獨立：
 
 | 方式                | 指令 / 入口                    | 儲存                         | 適用場景              |
 | ------------------- | ------------------------------ | ---------------------------- | --------------------- |
 | Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2           | 免維運、自動擴展      |
+| Vercel + MongoDB    | 連接專案到 Vercel               | MongoDB Atlas（文件+GridFS） | 免維運、自動擴展      |
 | Netlify + MongoDB   | 連接專案到 Netlify             | MongoDB Atlas（文件+GridFS） | 不用 Cloudflare 帳號  |
 | 自有伺服器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data`     | VPS、獨立伺服器、NAS  |
 | Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本機目錄          | 不用容器的 Linux 主機 |
@@ -191,7 +192,31 @@ cd doodlebook
 
 限制：Netlify 函式請求/回應緩衝上限 6 MB，備份匯出/匯入和超大的投稿要控制在這個範圍內（Cloudflare 和自架更寬鬆）。想不註冊 Netlify 先在本地驗證這套：`docker run -d --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7`，然後 `MONGO_URI=mongodb://127.0.0.1:27077 PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development pnpm netlify:local`（監聽 8788）。
 
-### 方案三：Docker 自架（自有伺服器 / NAS）
+### 方案三：Vercel + MongoDB Atlas
+
+與 Netlify 方案同源（共用 worker 核心 + MongoDB Atlas + GridFS），只換託管平台：靜態頁面 + 單一 Node.js 函式（`api/server.js`）承擔全部路由，`vercel.json` 的 rewrites 將全站轉發到函式。專案裡已帶 `vercel.json`、`worker/vercel/entry.ts` 和打包腳本，連上專案即可。
+
+1. 在 [cloud.mongodb.com](https://cloud.mongodb.com) 建立 Atlas 叢集（與 Netlify 方案第 1 步相同：M0 免費、資料庫使用者、Network Access 放開 `0.0.0.0/0`），複製連線字串。
+
+2. 在 Vercel 控制台 Add New → Project → Import an existing project → GitHub → 選 Doodlebook 專案。建置指令（含函式預打包）、發佈目錄、函式配置都由 `vercel.json` 決定，不用在介面改。
+
+3. 專案設定 → Environment Variables 裡配置（`PUBLIC_APP_URL` 必須選 **Config** 類型——帶 `PUBLIC_` 框架前綴的變數不能用 Secret）：
+
+   | 變數                   | 說明                                                          |
+   | ---------------------- | ------------------------------------------------------------- |
+   | `MONGO_URI`            | Atlas 連線字串（`mongodb+srv://user:***@cluster.mongodb.net`）  |
+   | `PUBLIC_APP_URL`       | 最終 https 位址（Config 類型）                                |
+   | `ADMIN_USERNAME`       | 管理後台使用者名（預設 `admin`）                                |
+   | `ADMIN_PASSWORD`       | 後台密碼（`openssl rand -base64 24` 生成）                    |
+   | `EMAIL_ENCRYPTION_KEY` | 電子郵件加密金鑰（`openssl rand -base64 32` 生成，收稿後不要換）  |
+
+4. 新增自訂網域：Domains → Add Domain → 輸入網域 → Vercel 給出 DNS 記錄指引——在網域 DNS 商（Cloudflare 等）把 CNAME 指向 Vercel 給的 `xxx.vercel-dns-017.com`，代理狀態保持「僅 DNS」。生效後存取 `https://你的網域/api/health` 確認 `database`、`storage`、`configuration` 都是 `ok`，再到 `/admin/login` 登入。
+
+5. 更新：`git push` 即可，Vercel 自動重建並部署，Atlas 和 GridFS 裡的資料不動。
+
+踩坑說明（函式預打包、相對 URL、命名方法匯出等）見 [部署文件](./docs/DEPLOYMENT.md) 的 Vercel 一節。
+
+### 方案四：Docker 自架（自有伺服器 / NAS）
 
 1. 在伺服器上 clone 專案並準備環境變數（只需要 Docker Engine + Compose v2，本機不必裝 Node/pnpm）：
 

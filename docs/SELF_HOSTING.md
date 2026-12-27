@@ -1,9 +1,9 @@
 # Self-hosted deployment
 
-Doodlebook 除 Cloudflare Workers 外，也提供通用的 Node.js 生产运行时，以及 Netlify +
+Doodlebook 除 Cloudflare Workers 外，也提供通用的 Node.js 生产运行时，以及 Vercel、Netlify +
 MongoDB Atlas 的托管方案。它们使用同一份 `worker/src/index.ts` 请求处理代码：自托管用
 SQLite 持久化 D1 数据、文件系统持久化 R2 对象，适合部署在自己的 VPS、裸金属服务器或支持
-持久卷的 Docker 平台；Netlify 方案把同样两张表换成 MongoDB Atlas 文档 + GridFS
+持久卷的 Docker 平台；Vercel / Netlify 方案把同样两张表换成 MongoDB Atlas 文档 + GridFS
 （见 [DEPLOYMENT.md](./DEPLOYMENT.md)）。
 
 ## 部署方式
@@ -12,14 +12,16 @@ SQLite 持久化 D1 数据、文件系统持久化 R2 对象，适合部署在�
 | ------------------ | ------------------------------------ | ------------------------ |
 | Docker Compose     | 推荐；VPS、NAS、支持 Docker 的云主机 | 命名卷 `doodlebook-data` |
 | Node.js + systemd  | 已有 Node 24 运行环境，不使用容器    | `DATA_DIR` 目录          |
-| Cloudflare Workers | 无服务器、最低运维成本               | Cloudflare D1 + R2       |
+| Cloudflare Workers | 无服务器、最低运维成本               | Cloudflare D1 + R2      |
+| Vercel Functions   | 免运维、自动扩展                     | MongoDB Atlas + GridFS   |
 | Netlify Functions  | 不用 Cloudflare 账号、免运维         | MongoDB Atlas + GridFS   |
 
-与 Cloudflare、Netlify 和本地开发相互隔离：
+与 Cloudflare、Vercel、Netlify 和本地开发相互隔离：
 
 - 本地开发：`.wrangler/dev/`
 - Docker 生产：命名卷 `doodlebook-data` 挂载到容器 `/data`
 - Cloudflare 生产：远程 D1/R2
+- Vercel 生产：MongoDB Atlas 库（`MONGO_DB`，默认 `doodlebook`）
 - Netlify 生产：MongoDB Atlas 库（`MONGO_DB`，默认 `doodlebook`）
 
 几套数据不会自动同步。

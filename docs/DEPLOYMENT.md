@@ -7,6 +7,7 @@ Doodlebook 支持多种正式生产方式，它们使用同一份 Worker 请求�
 | 平台                | 命令 / 入口                    | 存储                           | 适用场景                             |
 | ------------------- | ------------------------------ | ------------------------------ | ------------------------------------ |
 | Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2             | 免运维、自动扩展                     |
+| Vercel + MongoDB    | 连接仓库到 Vercel               | MongoDB Atlas（文档 + GridFS） | 免运维、自动扩展                     |
 | Netlify + MongoDB   | 连接仓库到 Netlify             | MongoDB Atlas（文档 + GridFS） | 不用 Cloudflare 账号、不想维护服务器 |
 | 自有服务器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data`       | VPS、独服、NAS、支持 Docker 的云主机 |
 | Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录            | 不使用容器的 Linux 主机              |
@@ -23,6 +24,7 @@ Doodlebook 支持多种正式生产方式，它们使用同一份 Worker 请求�
 | 本地部署        | `pnpm local:start`             | `.wrangler/dev/doodlebook.sqlite` | `.wrangler/dev/r2/`  | 否           |
 | Cloudflare 生产 | `pnpm deploy:production`       | Cloudflare 远程 D1                | Cloudflare 远程 R2   | 否           |
 | Netlify 生产    | `git push`（Netlify 自动构建） | MongoDB Atlas 库 `MONGO_DB`       | GridFS（同库）       | 否           |
+| Vercel 生产     | `git push`（Vercel 自动构建）  | MongoDB Atlas 库 `MONGO_DB`       | GridFS（同库）       | 否           |
 | Docker 生产     | `docker compose up -d --build` | 卷 `doodlebook-data`              | 卷 `doodlebook-data` | 否           |
 
 本地模式使用 Node SQLite 与文件系统适配器，不使用 Cloudflare 凭据；生产部署显式使用
@@ -294,6 +296,104 @@ NETLIFY_SMOKE_BASE=http://127.0.0.1:8788 ./node_modules/.bin/vitest run tests/in
 统计、邮箱解密、设置修改、隐藏恢复、日志检索与导出、备份导出→删除→导入、错误响应。
 注意：`db.dropDatabase()` 会连索引一起删掉，重置测试库后要重启服务（或重新部署）
 让 `ensureMongoIndexes` 重建。
+
+## Vercel + MongoDB Atlas
+
+与 Netlify 方案同源：共用同一份 `worker/src/index.ts` 和 MongoDB Atlas + GridFS 存储实现
+（`worker/netlify/mongo-store.ts`、`worker/netlify/mongo-object-store.ts`），只换托管平台。
+静态页面由 Vercel 托管，接口跑一个 Node.js 函数（`api/server.js`），`vercel.json` 的
+rewrites 把全站请求转发到函数，函数用 `includeFiles` 把 `apps/web/dist` 一并带进
+部署包（`/works/:id` 的 Open Graph 注入和 404 页需要它）。
+
+### 架构
+
+```
+vercel.json ──rewrites──> api/server.js（构建期生成）
+                            └─ worker/vercel/entry.ts（env 接线 + Vercel 怪癖处理）
+                                 └─ worker/src/index.ts（与 Cloudflare/Netlify 同一核心）
+                                      └─ worker/netlify/*（MongoDB + GridFS 存储实现）
+```
+
+入口 `worker/vercel/entry.ts` 处理三个 Vercel 特有的怪癖：
+
+- **相对 URL**：rewrites 转发的请求 `request.url` 可能是相对路径（如 `/api/config`），
+  Worker 核心的 `new URL(request.url)` 会抛 `ERR_INVALID_URL`；入口用
+  `x-forwarded-host` / `host` 头重建绝对 URL（归一化放在 try 外，catch 块里也要解析 URL）。
+- **plain-object headers**：Vercel Node 运行时会传 plain object 而非 `Headers` 实例，
+  入口用 `asHeaders` 防御包装（`typeof headers.get === "function"` 否则 `new Headers(...)`）。
+- **客户端 IP**：Vercel 写 `x-forwarded-for`，入口取首个地址写入 Worker 信任的
+  `cf-connecting-ip`，防止伪造 X-Forwarded-For 欺骗限流和点赞去重。
+
+### 函数入口的生成与提交
+
+`vercel.json` 的构建命令是 `pnpm build && node scripts/bundle-vercel-function.mjs`：
+esbuild 把 `worker/vercel/entry.ts` 连同 `@doodlebook/data-model`、`mongodb` 等依赖打成
+单文件 `api/_bundle/handler.mjs`（platform node、format esm、target node24；CJS 依赖
+通过 banner 注入 `createRequire`），再生成入口 `api/server.js`。
+
+**生成的 `api/server.js` 和 `api/_bundle/handler.mjs` 必须提交进仓库**：Vercel 靠克隆
+仓库扫描 `api/` 目录发现函数，被 gitignore 的生成文件检测不到，构建会报
+`[unused_function] The pattern "api/server.js" defined in functions doesn't match any
+Serverless Functions`。生成脚本幂等，每次构建重新生成。
+
+`api/server.js` 导出**命名 HTTP 方法**（GET/POST/PUT/DELETE/PATCH/HEAD/OPTIONS），
+不导 default export：Vercel 的 Node 运行时把 bare default export 当旧式
+`(req, res) => void` 签名处理，返回的 Response 被直接忽略——函数不报错但 hang 到
+300 秒超时。导出命名方法才会启用 fetch 风格 API。
+
+### 首次部署
+
+1. **建 Atlas 集群**：与 Netlify 方案第 1 步完全相同（M0 免费、数据库用户
+   `Read and write to any database`、Network Access 放开 `0.0.0.0/0`），复制连接串。
+
+2. **生成两个密钥**（本地执行）：
+
+   ```bash
+   openssl rand -base64 24   # ADMIN_PASSWORD
+   openssl rand -base64 32   # EMAIL_ENCRYPTION_KEY
+   ```
+
+   `EMAIL_ENCRYPTION_KEY` 开始收稿后不要再换，否则已存的邮箱解不开。
+
+3. **导入仓库到 Vercel**：vercel.com → Add New → Project → Import an existing
+   project → GitHub → 选 `doodlebook` 仓库。构建设置从 `vercel.json` 自动读好：
+   构建命令（含函数预打包）、发布目录 `apps/web/dist`、函数 `api/server.js`
+   （`includeFiles: apps/web/dist/**`）和 rewrites。
+
+4. **配置环境变量**（项目设置 → Environment Variables）：
+
+   | 变量                   | 类型   | 说明                                              |
+   | ---------------------- | ------ | ------------------------------------------------- |
+   | `MONGO_URI`            | Secret | Atlas 连接串（`mongodb+srv://user:***@…`）        |
+   | `PUBLIC_APP_URL`      | Config | 最终 https 地址                                   |
+   | `ADMIN_USERNAME`       | Secret | 管理后台用户名（默认 `admin`）                     |
+   | `ADMIN_PASSWORD`       | Secret | 后台密码（第 2 步生成）                            |
+   | `EMAIL_ENCRYPTION_KEY` | Secret | 邮箱加密密钥（第 2 步生成，收稿后不要换）          |
+
+   **`PUBLIC_APP_URL` 必须选 Config 类型**：带 `PUBLIC_` 框架前缀的变量不能用
+   Secret 保存（Vercel 平台限制，保存会被直接拒绝）。可选变量同 Netlify 一节。
+
+5. **添加自定义域名**：Domains → Add Domain → 输入域名 → Vercel 给出 DNS 记录
+   指引：在域名 DNS 商（Cloudflare 等）把 CNAME 指向 Vercel 给的
+   `xxx.vercel-dns-017.com`（每个项目一个专属值），代理状态保持「仅 DNS」（不要开
+   灰云代理，Vercel 会接管 SSL）。生效后验证 `https://你的域名/api/health` 返回
+   `"status":"ok"`，再到 `/admin/login` 登录。
+
+### 后续更新
+
+`git push` 即可，Vercel 自动重建并部署；Atlas 和 GridFS 里的数据不动。新版本若改了
+`worker/vercel/entry.ts` 或打包脚本，`api/server.js` 与 `api/_bundle/handler.mjs`
+会在构建命令里自动重新生成（但记得提交）。
+
+### 已知坑（按发现顺序）
+
+- `[unused_function]`：`api/server.js` 被 gitignore → 生成文件提交进仓库。
+- `ERR_INVALID_URL … input: '/api/config'`：rewrites 转发相对 URL → 入口重建绝对 URL。
+- `request.headers.get is not a function`：运行时传 plain-object headers → `asHeaders` 包装。
+- `WARN: default export returned a Response` → 函数 hang 300s 超时：default export 被当
+  旧式 `(req, res) => void` 签名 → 只导出命名 HTTP 方法，不导 default。
+- `PUBLIC_APP_URL` 保存被拒（Discard Changes 弹窗）：`PUBLIC_` 前缀变量必须用
+  Config 类型，不能用 Secret。
 
 ## Cloudflare 附加说明
 

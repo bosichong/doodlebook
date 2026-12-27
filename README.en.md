@@ -6,7 +6,7 @@ Languages: [简体中文](./README.md) | [English](./README.en.md) | [繁體中�
 
 Doodlebook is a lightweight online drawing and replay guestbook. Visitors draw on a fixed canvas, undo and redo, then publish immediately with a message, nickname, email and optional personal website; others can like works and replay the whole drawing process at 0.5×–4× speed.
 
-The project keeps the serverless Cloudflare Workers deployment and also supports Netlify + MongoDB Atlas, Docker or Node.js; local development and each hosted production environment use separate data.
+The project keeps the serverless Cloudflare Workers deployment and also supports Vercel, Netlify + MongoDB Atlas, Docker or Node.js; local development and each hosted production environment use separate data.
 
 Source code: <https://github.com/bosichong/doodlebook>
 
@@ -41,7 +41,7 @@ Source code: <https://github.com/bosichong/doodlebook>
 - Native HTML Canvas 2D, Pointer Events, IndexedDB, Clipboard API
 - Cloudflare Workers + Workers Static Assets
 - Cloudflare D1 + R2 + Turnstile + Access
-- Alternative backend: Netlify Functions + MongoDB Atlas (documents + GridFS)
+- Alternative backends: Vercel Functions, Netlify Functions + MongoDB Atlas (documents + GridFS)
 - pnpm workspace
 - Vitest + Playwright
 - ESLint + Prettier
@@ -99,11 +99,12 @@ The Astro dev server listens on `http://127.0.0.1:4321` and proxies `/api` and `
 
 ## Production deployment
 
-Four ways to run for real, each with independent data:
+Five ways to run for real, each with independent data:
 
 | Method                  | Command / entry                | Storage                  | Best for                       |
 | ----------------------- | ------------------------------ | ------------------------ | ------------------------------ |
 | Cloudflare Workers      | `pnpm deploy:production`       | Cloudflare D1 + R2       | Zero ops, auto scaling         |
+| Vercel + MongoDB        | connect the repo to Vercel     | MongoDB Atlas + GridFS   | Zero ops, auto scaling         |
 | Netlify + MongoDB       | connect the repo to Netlify    | MongoDB Atlas + GridFS   | No Cloudflare account needed   |
 | Self-hosted with Docker | `docker compose up -d --build` | Volume `doodlebook-data` | VPS, dedicated servers, NAS    |
 | Node.js + systemd       | `pnpm start:server`            | Local `DATA_DIR`         | Linux hosts without containers |
@@ -190,7 +191,31 @@ For when you have no Cloudflare account (or R2 activation fails) and do not want
 
 Limits: Netlify functions buffer requests and responses up to 6 MB, so backup export/import and very large submissions must stay under that (Cloudflare and self-hosting are roomier). To try this path locally without a Netlify account: `docker run -d --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7`, then `MONGO_URI=mongodb://127.0.0.1:27077 PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development pnpm netlify:local` (listens on 8788).
 
-### Option 3: Docker self-hosting (your own server / NAS)
+### Option 3: Vercel + MongoDB Atlas
+
+Same origin as the Netlify option (shared worker core + MongoDB Atlas + GridFS), only the hosting platform changes: static pages plus a single Node.js function (`api/server.js`) serving every route, with `vercel.json` rewrites forwarding the whole site to the function. `vercel.json`, `worker/vercel/entry.ts` and the bundling script ship in the repo, so connecting the repository is enough.
+
+1. Create an Atlas cluster at [cloud.mongodb.com](https://cloud.mongodb.com) (same as Netlify option step 1: M0 free tier, database user, Network Access open to `0.0.0.0/0`) and copy the connection string.
+
+2. In the Vercel dashboard: Add New → Project → Import an existing project → GitHub → pick the Doodlebook repository. The build command (including function pre-bundling), publish directory and function config all come from `vercel.json`.
+
+3. Configure environment variables (Project settings → Environment Variables). `PUBLIC_APP_URL` must be **Config** type — variables with a `PUBLIC_` framework prefix cannot be saved as Secret:
+
+   | Variable              | Type   | Notes                                                |
+   | --------------------- | ------ | ---------------------------------------------------- |
+   | `MONGO_URI`           | Secret | Atlas connection string (`mongodb+srv://user:***@…`) |
+   | `PUBLIC_APP_URL`      | Config | final https address                                  |
+   | `ADMIN_USERNAME`      | Secret | admin username (default `admin`)                     |
+   | `ADMIN_PASSWORD`      | Secret | admin password (`openssl rand -base64 24`)          |
+   | `EMAIL_ENCRYPTION_KEY`| Secret | email encryption key (`openssl rand -base64 32`, never swap after receiving submissions) |
+
+4. Add a custom domain: Domains → Add Domain → enter the domain → Vercel prints DNS instructions — point the CNAME at the `xxx.vercel-dns-017.com` value Vercel gives you (one per project) in your DNS provider (Cloudflare etc.), proxy status "DNS only". Once live, check `https://your-domain/api/health` reports `"status":"ok"`, then log in at `/admin/login`.
+
+5. Updates are just `git push`: Vercel rebuilds and redeploys, data in Atlas and GridFS stays untouched.
+
+Pitfalls (function pre-bundling, relative URLs, named method exports) are documented in the Vercel section of [the deployment doc](./docs/DEPLOYMENT.md).
+
+### Option 4: Docker self-hosting (your own server / NAS)
 
 1. Clone the repo on the server and prepare environment variables (only Docker Engine + Compose v2 required, no local Node/pnpm needed):
 

@@ -21,10 +21,10 @@ Cloudflare Worker
 
 `worker/src/index.ts` 里的路由与服务不直接绑定具体平台：`worker/src/platform/` 定义
 `DataStore`（行式数据接口）与 `ObjectStore`（对象接口）两套接口，Cloudflare 用
-`d1-store.ts` + `r2-store.ts` 实现，Netlify 用 `worker/netlify/mongo-store.ts`（MongoDB
-文档）+ `mongo-object-store.ts`（GridFS）实现，由 `getDataStore(env)` / `getObjectStore(env)`
-按 `env.STORE` / `env.OBJECT_STORE` 选择，缺省回落 D1/R2。自托管（SQLite + 文件系统）在
-`worker/dev-data.mjs` 里模拟同样的 D1/R2 绑定。
+`d1-store.ts` + `r2-store.ts` 实现，Netlify / Vercel 用 `worker/netlify/mongo-store.ts`
+（MongoDB 文档）+ `mongo-object-store.ts`（GridFS）实现，由 `getDataStore(env)` /
+`getObjectStore(env)` 按 `env.STORE` / `env.OBJECT_STORE` 选择，缺省回落 D1/R2。
+自托管（SQLite + 文件系统）在 `worker/dev-data.mjs` 里模拟同样的 D1/R2 绑定。
 
 ```text
 Netlify Functions v2 (netlify/functions/server.ts, 路由见 worker/netlify/routes.ts)
@@ -32,9 +32,15 @@ Netlify Functions v2 (netlify/functions/server.ts, 路由见 worker/netlify/rout
   |-- STORE -> worker/netlify/mongo-store.ts   (works / work_likes / audit_logs / ...)
   |-- OBJECT_STORE -> worker/netlify/mongo-object-store.ts (GridFS)
   `-- ASSETS -> worker/netlify/asset-fetcher.ts (打包进函数的 apps/web/dist)
+
+Vercel Functions (api/server.js, 构建期由 scripts/bundle-vercel-function.mjs
+  从 worker/vercel/entry.ts 生成; 全站 rewrites 转发到函数)
+  `-- 同一核心 + 同一 MongoDB/GridFS 存储实现, 入口负责 Vercel 怪癖
+     (相对 URL 重建 / headers 防御包装 / 客户端 IP 提取)
 ```
 
-详见 [DEPLOYMENT.md](./DEPLOYMENT.md) 的 Netlify + MongoDB Atlas 章节。
+详见 [DEPLOYMENT.md](./DEPLOYMENT.md) 的 Netlify + MongoDB Atlas 和
+Vercel + MongoDB Atlas 章节。
 
 ## 为什么不用 @astrojs/cloudflare
 
