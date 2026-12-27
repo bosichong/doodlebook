@@ -40,6 +40,15 @@ const required = <T extends Element>(root: ParentNode, selector: string): T => {
   return element;
 };
 
+// 上传前 gzip 压缩绘画记录：此类高度重复的 JSON 通常可压缩 70% 以上，
+// 大小限制按压缩后的字节数判定
+const gzipJson = async (json: string): Promise<ArrayBuffer> => {
+  const stream = new Blob([json])
+    .stream()
+    .pipeThrough(new CompressionStream("gzip"));
+  return await new Response(stream).arrayBuffer();
+};
+
 const formatErrorDetails = (
   error: ApiError,
   descriptionMaxLength: number,
@@ -519,11 +528,10 @@ export const mountWorkbench = async (
         canvas.height,
         480,
       );
-      const recordingBytes = new TextEncoder().encode(
-        JSON.stringify(recording),
-      ).byteLength;
+      const recordingJson = JSON.stringify(recording);
+      const compressedRecording = await gzipJson(recordingJson);
 
-      if (recordingBytes > config.maxRecordingBytes) {
+      if (compressedRecording.byteLength > config.maxRecordingBytes) {
         throw new ApiError(
           413,
           "RECORDING_TOO_LARGE",
@@ -537,7 +545,11 @@ export const mountWorkbench = async (
       }
       formData.set("original", original, "original.png");
       formData.set("thumbnail", thumbnail, "thumbnail.webp");
-      formData.set("recording", JSON.stringify(recording));
+      formData.set(
+        "recording",
+        new Blob([compressedRecording], { type: "application/gzip" }),
+        "recording.json.gz",
+      );
       if (config.turnstileEnabled) {
         const token = turnstile?.getToken() ?? "";
         if (!token) {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { gzipSync } from "node:zlib";
 import worker from "../../worker/src/index";
 import type {
   AdminStats,
@@ -384,6 +385,89 @@ describe("Worker API integration", () => {
     }>(recordingResponse);
     expect(returned.snapshots).toHaveLength(0);
     expect(r2.objects.size).toBe(3);
+  });
+
+  it("accepts gzip-compressed recordings and enforces the limit on compressed bytes", async () => {
+    const { env } = createTestWorkerContext();
+    const { canvas } = createRecording();
+
+    // 原始 JSON 超过 2 MB 上限，但高度重复的内容 gzip 后远小于上限
+    const points = Array.from({ length: 60_000 }, (_, index) => ({
+      x: (index % 1000) / 1000,
+      y: ((index / 1000) | 0) / 1000,
+      time: index,
+      pressure: 0.5,
+    }));
+    const recording = {
+      version: 1,
+      canvas,
+      duration: points.length,
+      events: [
+        {
+          type: "stroke_start",
+          time: 0,
+          strokeId: "stroke-1",
+          tool: "pen",
+          color: "#1a73e8",
+          size: 3,
+          point: points[0] ?? { x: 0, y: 0, time: 0, pressure: 0.5 },
+          historyFrom: 0,
+          historyTo: 0,
+        },
+        {
+          type: "stroke_points",
+          time: points.length,
+          strokeId: "stroke-1",
+          points,
+          historyFrom: 0,
+          historyTo: 0,
+        },
+      ],
+      snapshots: [],
+    };
+
+    const json = JSON.stringify(recording);
+    const rawBytes = new TextEncoder().encode(json).byteLength;
+    const compressed = gzipSync(json);
+    expect(rawBytes).toBeGreaterThan(2 * 1024 * 1024);
+    expect(compressed.byteLength).toBeLessThan(2 * 1024 * 1024);
+
+    const form = createWorkFormData();
+    form.set(
+      "recording",
+      new Blob([compressed], { type: "application/gzip" }),
+      "recording.json.gz",
+    );
+    const response = await worker.fetch(
+      new Request("https://draw.example/api/works", {
+        method: "POST",
+        body: form,
+        headers: { "cf-connecting-ip": "203.0.113.10" },
+      }),
+      env,
+    );
+    expect(response.status).toBe(201);
+
+    // 未压缩且超限的文件仍被拒绝
+    const oversized = createWorkFormData();
+    oversized.set(
+      "recording",
+      new Blob([new TextEncoder().encode(json)], { type: "application/json" }),
+      "recording.json",
+    );
+    const rejected = await worker.fetch(
+      new Request("https://draw.example/api/works", {
+        method: "POST",
+        body: oversized,
+        headers: { "cf-connecting-ip": "203.0.113.10" },
+      }),
+      env,
+    );
+    expect(rejected.status).toBe(400);
+    await expect(rejected.json()).resolves.toMatchObject({
+      ok: false,
+      error: { code: "VALIDATION_ERROR" },
+    });
   });
 
   it("supports cursor pagination for published works", async () => {
