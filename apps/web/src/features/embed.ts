@@ -39,10 +39,6 @@ export const mountEmbed = async (): Promise<void> => {
   const builderSection = document.querySelector<HTMLElement>(
     "[data-embed-builder]",
   );
-  const fullSection = document.querySelector<HTMLElement>("[data-embed-full]");
-  const gallerySection = document.querySelector<HTMLElement>(
-    "[data-embed-gallery]",
-  );
 
   document.documentElement.dataset.embedMode = mode;
 
@@ -62,25 +58,13 @@ export const mountEmbed = async (): Promise<void> => {
     }
   }
 
-  if (builderSection) {
-    builderSection.hidden = mode !== "builder";
-  }
-  if (fullSection) {
-    fullSection.hidden = mode === "gallery" || mode === "builder";
-  }
-  if (gallerySection) {
-    gallerySection.hidden = mode === "builder" || mode === "canvas";
-  }
-
   if (mode === "builder") {
     if (builderSection) {
       mountEmbedBuilder(builderSection);
     }
   } else {
-    const workbench =
-      fullSection?.querySelector<HTMLElement>("[data-workbench]");
-    const galleryRoot =
-      gallerySection?.querySelector<HTMLElement>("[data-gallery]");
+    const workbench = document.querySelector<HTMLElement>("[data-workbench]");
+    const galleryRoot = document.querySelector<HTMLElement>("[data-gallery]");
 
     if (mode === "full" || mode === "canvas") {
       void mountWorkbench(workbench ?? null);

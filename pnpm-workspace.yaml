@@ -7,3 +7,16 @@ allowBuilds:
   esbuild: true
 
 verifyDepsBeforeRun: false
+
+supportedArchitectures:
+  os:
+    - current
+    - linux
+  cpu:
+    - current
+    - wasm32
+  libc:
+    - current
+    - glibc
+overrides:
+  "@astrojs/compiler-binding-linux-x64-gnu": "npm:@astrojs/compiler-binding-wasm32-wasi@0.5.3"
