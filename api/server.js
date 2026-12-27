@@ -15,4 +15,3 @@ export const DELETE = serve;
 export const PATCH = serve;
 export const HEAD = serve;
 export const OPTIONS = serve;
-export default serve;
