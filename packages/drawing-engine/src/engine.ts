@@ -40,6 +40,8 @@ export interface DrawingEngineOptions {
 const clamp = (value: number, minimum: number, maximum: number): number =>
   Math.min(maximum, Math.max(minimum, value));
 
+const round4 = (value: number): number => Math.round(value * 10000) / 10000;
+
 const clonePoint = (point: RecordedPoint): RecordedPoint => ({ ...point });
 
 const cloneEvent = (event: DrawingEvent): DrawingEvent => {
@@ -194,10 +196,11 @@ export class DrawingEngine {
     time: number,
   ): RecordedPoint {
     return {
-      x: clamp(input.x, 0, 1),
-      y: clamp(input.y, 0, 1),
+      // 4 位小数足以覆盖亚像素级精度，同时大幅减小绘画记录的 JSON 体积
+      x: round4(clamp(input.x, 0, 1)),
+      y: round4(clamp(input.y, 0, 1)),
       time,
-      pressure: clamp(input.pressure, 0, 1),
+      pressure: round4(clamp(input.pressure, 0, 1)),
     };
   }
 
