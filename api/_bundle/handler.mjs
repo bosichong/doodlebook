@@ -37557,6 +37557,16 @@ var createNetlifyEnv = async () => {
 };
 
 // worker/vercel/entry.ts
+var withAbsoluteUrl = (request) => {
+  try {
+    new URL(request.url);
+    return request;
+  } catch {
+    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "vercel.app";
+    const url = new URL(request.url, `https://${host}`);
+    return new Request(url, request);
+  }
+};
 var withClientIp = (request) => {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   if (!ip) {
@@ -37570,7 +37580,7 @@ var withClientIp = (request) => {
 var entry_default = async (request) => {
   try {
     const env = await createNetlifyEnv();
-    return await src_default.fetch(withClientIp(request), env);
+    return await src_default.fetch(withClientIp(withAbsoluteUrl(request)), env);
   } catch (error) {
     console.error(
       JSON.stringify({

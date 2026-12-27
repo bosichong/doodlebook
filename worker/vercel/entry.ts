@@ -3,9 +3,30 @@ import { createNetlifyEnv } from "../netlify/env.ts";
 
 // Vercel Functions v2-style entry (Node.js runtime). Same worker core as the
 // Cloudflare Worker and the Netlify function; only the env wiring differs.
-// Vercel sets x-forwarded-for; copy the first address to the header the
-// Worker code trusts (cf-connecting-ip) so a client cannot spoof its IP via
-// a forged X-Forwarded-For.
+//
+// Two Vercel quirks handled here:
+// 1. Requests forwarded through rewrites can arrive with a RELATIVE url
+//    (e.g. "/api/config"); the Worker core calls new URL(request.url), which
+//    throws on relative input. Rebuild the Request with an absolute URL built
+//    from the forwarded host headers.
+// 2. Vercel sets x-forwarded-for; copy the first address to the header the
+//    Worker code trusts (cf-connecting-ip) so a client cannot spoof its IP via
+//    a forged X-Forwarded-For.
+const withAbsoluteUrl = (request: Request): Request => {
+  try {
+    new URL(request.url);
+    return request;
+  } catch {
+    // Relative URL: rebuild with an absolute one from forwarded headers.
+    const host =
+      request.headers.get("x-forwarded-host") ??
+      request.headers.get("host") ??
+      "vercel.app";
+    const url = new URL(request.url, `https://${host}`);
+    return new Request(url, request);
+  }
+};
+
 const withClientIp = (request: Request): Request => {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   if (!ip) {
@@ -20,7 +41,7 @@ const withClientIp = (request: Request): Request => {
 export default async (request: Request): Promise<Response> => {
   try {
     const env = await createNetlifyEnv();
-    return await worker.fetch(withClientIp(request), env);
+    return await worker.fetch(withClientIp(withAbsoluteUrl(request)), env);
   } catch (error) {
     console.error(
       JSON.stringify({
