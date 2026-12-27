@@ -37578,14 +37578,21 @@ var withClientIp = (request) => {
   return new Request(request, { headers });
 };
 var entry_default = async (request) => {
+  request = withAbsoluteUrl(request);
   try {
     const env = await createNetlifyEnv();
-    return await src_default.fetch(withClientIp(withAbsoluteUrl(request)), env);
+    return await src_default.fetch(withClientIp(request), env);
   } catch (error) {
     console.error(
       JSON.stringify({
         event: "vercel_function_failed",
-        path: new URL(request.url).pathname,
+        path: (() => {
+          try {
+            return new URL(request.url).pathname;
+          } catch {
+            return request.url;
+          }
+        })(),
         message: error instanceof Error ? error.message : String(error)
       })
     );

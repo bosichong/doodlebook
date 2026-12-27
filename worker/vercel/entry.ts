@@ -39,14 +39,22 @@ const withClientIp = (request: Request): Request => {
 };
 
 export default async (request: Request): Promise<Response> => {
+  // Normalize before the try so the catch block below can also parse the URL.
+  request = withAbsoluteUrl(request);
   try {
     const env = await createNetlifyEnv();
-    return await worker.fetch(withClientIp(withAbsoluteUrl(request)), env);
+    return await worker.fetch(withClientIp(request), env);
   } catch (error) {
     console.error(
       JSON.stringify({
         event: "vercel_function_failed",
-        path: new URL(request.url).pathname,
+        path: (() => {
+          try {
+            return new URL(request.url).pathname;
+          } catch {
+            return request.url;
+          }
+        })(),
         message: error instanceof Error ? error.message : String(error),
       }),
     );
