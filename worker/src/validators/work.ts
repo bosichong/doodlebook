@@ -53,7 +53,7 @@ const readFileBytes = async (
   file: File,
   maximumBytes: number,
   label: string,
-): Promise<Uint8Array | string> => {
+): Promise<Uint8Array<ArrayBuffer> | string> => {
   if (file.size <= 0) {
     return `${label} is empty.`;
   }
@@ -81,20 +81,25 @@ const concatBytes = (chunks: Uint8Array[]): Uint8Array => {
 
 // 解压 gzip 绘画记录，超过 maxBytes 视为解压炸弹
 const decompressGzip = async (
-  bytes: Uint8Array,
+  bytes: Uint8Array<ArrayBuffer>,
   maxBytes: number,
 ): Promise<string | null> => {
   const stream = new Blob([bytes])
     .stream()
     .pipeThrough(new DecompressionStream("gzip"));
+  const reader = stream.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
-  for await (const chunk of stream) {
-    total += chunk.byteLength;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done || !value) {
+      break;
+    }
+    total += value.byteLength;
     if (total > maxBytes) {
       return null;
     }
-    chunks.push(chunk);
+    chunks.push(value);
   }
   return new TextDecoder().decode(concatBytes(chunks));
 };
