@@ -124,7 +124,8 @@ test("draws, undoes, redoes, and confirms clear", async ({ page }) => {
   await page.locator('[data-action="clear"]').click();
   await expect(page.locator("[data-clear-dialog]")).toBeVisible();
   await page.locator('[data-clear-confirm="true"]').click();
-  await expect(undo).toBeEnabled();
+  await expect(undo).toBeDisabled();
+  await expect(redo).toBeDisabled();
 });
 
 test("shows black and white with a grid color picker", async ({ page }) => {

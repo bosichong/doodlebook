@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   projectRecordingState,
   validateRecording,
+  type Recording,
 } from "../../packages/data-model/src";
 import {
   BASE_PEN_COLORS,
   COLOR_PALETTE_COLORS,
   DrawingEngine,
-  DEFAULT_ERASER_SIZE,
   DEFAULT_PEN_COLOR,
   DEFAULT_PEN_SIZE,
   renderStrokeToContext,
@@ -24,7 +24,7 @@ describe("DrawingEngine history and recording", () => {
     expect(COLOR_PALETTE_COLORS).not.toContain(BASE_PEN_COLORS[1]);
   });
 
-  it("records brush, eraser, undo, redo, and clear with consistent replay state", () => {
+  it("clears the canvas and restarts the recording from scratch", () => {
     const visible = new FakeCanvas(800, 600, "visible");
     const { factory } = createFakeCanvasFactory();
     let now = 0;
@@ -46,78 +46,102 @@ describe("DrawingEngine history and recording", () => {
       },
     );
     now = 20;
-    engine.appendPoints([
-      { x: 0.25, y: 0.22, pressure: 0.6 },
-      { x: 0.5, y: 0.4, pressure: 0.8 },
-    ]);
+    engine.appendPoints([{ x: 0.5, y: 0.4, pressure: 0.8 }]);
     now = 30;
     engine.endStroke();
+    expect(engine.canUndo).toBe(true);
 
     now = 40;
+    engine.clear();
+    expect(engine.canUndo).toBe(false);
+    expect(engine.canRedo).toBe(false);
+    expect(engine.getReplayState().operations).toHaveLength(0);
+    expect(engine.getRecording().events).toHaveLength(0);
+
+    now = 60;
     engine.beginStroke(
       { x: 0.2, y: 0.7, pressure: 0.5 },
-      {
-        tool: "eraser",
-        color: DEFAULT_PEN_COLOR,
-        size: DEFAULT_ERASER_SIZE,
-      },
-    );
-    now = 50;
-    engine.appendPoints([{ x: 0.6, y: 0.3, pressure: 0.5 }]);
-    now = 60;
-    engine.endStroke();
-
-    now = 70;
-    expect(engine.undo()).toBe(true);
-    expect(engine.canRedo).toBe(true);
-
-    now = 80;
-    engine.beginStroke(
-      { x: 0.7, y: 0.2, pressure: 0.4 },
       {
         tool: "pen",
         color: "#e4572e",
         size: 8,
       },
     );
-    now = 90;
-    engine.appendPoints([{ x: 0.8, y: 0.6, pressure: 0.4 }]);
-    now = 100;
+    now = 70;
+    engine.appendPoints([{ x: 0.6, y: 0.3, pressure: 0.5 }]);
+    now = 80;
     engine.endStroke();
 
-    now = 110;
-    engine.undo();
-    now = 120;
-    engine.redo();
-    now = 130;
-    engine.clear();
-    now = 140;
-    engine.undo();
-
     const recording = engine.getRecording();
-    expect(recording.events.map((event) => event.type)).toEqual(
-      expect.arrayContaining([
-        "stroke_start",
-        "stroke_points",
-        "stroke_end",
-        "undo",
-        "redo",
-        "clear",
-      ]),
-    );
+    expect(recording.events.map((event) => event.type)).toEqual([
+      "stroke_start",
+      "stroke_points",
+      "stroke_end",
+    ]);
+    expect(recording.events[0]?.time).toBe(20);
     expect(validateRecording(recording).valid).toBe(true);
 
     const projected = projectRecordingState(recording);
     const actual = engine.getReplayState();
     expect(projected).toEqual(actual);
-    expect(actual.cursor).toBe(2);
-    expect(actual.operations).toHaveLength(3);
-    expect(actual.operations[1]).toMatchObject({
+    expect(actual.cursor).toBe(1);
+    expect(actual.operations).toHaveLength(1);
+    expect(actual.operations[0]).toMatchObject({
       kind: "stroke",
       tool: "pen",
       color: "#e4572e",
       size: 8,
     });
+  });
+
+  it("still replays legacy recordings that contain clear events", () => {
+    const recording = {
+      version: 1,
+      canvas: { width: 800, height: 600 },
+      duration: 50,
+      events: [
+        {
+          type: "stroke_start",
+          time: 10,
+          strokeId: "s1",
+          tool: "pen",
+          color: "#000000",
+          size: 4,
+          point: { x: 0.1, y: 0.1, time: 10, pressure: 0.5 },
+          historyFrom: 0,
+          historyTo: 0,
+        },
+        {
+          type: "stroke_end",
+          time: 20,
+          strokeId: "s1",
+          historyFrom: 0,
+          historyTo: 1,
+        },
+        {
+          type: "clear",
+          time: 30,
+          operationId: "c1",
+          historyFrom: 1,
+          historyTo: 2,
+        },
+      ],
+      snapshots: [],
+    } satisfies Recording;
+
+    const state = projectRecordingState(recording);
+    expect(state.cursor).toBe(2);
+    expect(state.operations).toEqual([
+      {
+        kind: "stroke",
+        id: "s1",
+        tool: "pen",
+        color: "#000000",
+        size: 4,
+        points: [{ x: 0.1, y: 0.1, time: 10, pressure: 0.5 }],
+      },
+      { kind: "clear", id: "c1" },
+    ]);
   });
 
   it("cancels a live stroke without leaving events behind", () => {

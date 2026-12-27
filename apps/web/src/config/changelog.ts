@@ -9,6 +9,24 @@ export interface ChangelogEntry {
 // 新版本加在最上面；版本号与根目录 package.json 保持一致。
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.5.1",
+    date: "2026-12-27",
+    changes: {
+      "zh-CN": [
+        "清空按钮改为完全清空：画布上的全部内容与过程都会被删除，记录从头开始，清空后无法撤销",
+        "嵌入 iframe 页面隐藏滚动条，避免内容宽度来回抖动",
+      ],
+      en: [
+        "The clear button now fully resets the canvas: everything drawn and its recorded process are erased, replay starts from scratch, and clearing can no longer be undone",
+        "Embedded pages hide scrollbars inside iframes to avoid width jitter",
+      ],
+      "zh-TW": [
+        "清空按鈕改為完全清空：畫布上的全部內容與過程都會被刪除，記錄從頭開始，清空後無法復原",
+        "嵌入 iframe 頁面隱藏捲動條，避免內容寬度來回抖動",
+      ],
+    },
+  },
+  {
     version: "0.5.0",
     date: "2026-12-26",
     changes: {

@@ -381,27 +381,7 @@ export class DrawingEngine {
   }
 
   clear(): void {
-    if (this.state.liveStroke) {
-      this.endStroke();
-    }
-
-    const historyFrom = this.state.cursor;
-    const operationId = this.createId();
-    this.state.operations.splice(this.state.cursor);
-    this.state.operations.push({
-      kind: "clear",
-      id: operationId,
-    });
-    this.state.cursor = this.state.operations.length;
-    this.emit({
-      type: "clear",
-      time: this.currentTime(),
-      operationId,
-      historyFrom,
-      historyTo: this.state.cursor,
-    });
-    this.render();
-    this.notifyChange();
+    this.reset();
   }
 
   reset(): void {

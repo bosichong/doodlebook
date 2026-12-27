@@ -2341,6 +2341,17 @@ body:has(.admin-app) main {
   -webkit-touch-callout: none;
 }
 
+/* 嵌入 iframe 里不显示滚动条：滚动条出现会让内容变窄 → 高度变高 →
+   高度回传后滚动条消失 → 内容变矮，来回抖动，宿主里看到一条常驻滚动条。
+   隐藏滚动条（宽度归零）既消除宽度回流，又保留内容超长时的可滚动兜底。 */
+html[data-embed-mode]:not([data-embed-mode="builder"]) {
+  scrollbar-width: none;
+}
+
+html[data-embed-mode]:not([data-embed-mode="builder"])::-webkit-scrollbar {
+  display: none;
+}
+
 .embed-body input,
 .embed-body textarea,
 .embed-body select {
