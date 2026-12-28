@@ -107,9 +107,8 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
           <label class="speed-control">
             <span data-i18n="replay.speed">速度</span>
             <select id="replay-speed">
-              <option value="0.5">0.5×</option>
-              <option value="1">1×</option>
-              <option value="2" selected>2×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
               <option value="4">4×</option>
             </select>
           </label>
@@ -178,13 +177,55 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
             data-work-action="share"
             data-i18n="detail.share"
           >
-            分享
+            分享链接
+          </button>
+          <button
+            class="small-button"
+            type="button"
+            data-work-action="share-code"
+            data-i18n="detail.shareCode"
+          >
+            分享代码
           </button>
         </div>
         <p class="form-status" data-detail-message role="status"></p>
       </section>
     </article>
   </div>
+
+  <dialog class="confirm-dialog share-code-dialog" data-share-code-dialog>
+    <form method="dialog">
+      <p class="eyebrow" data-i18n="shareCode.eyebrow">分享代码</p>
+      <h2 data-i18n="shareCode.heading">粘贴到任何支持 HTML 的地方</h2>
+      <p class="share-code-hint" data-i18n="shareCode.hint">
+        复制下面的代码，粘贴到博客、markdown 文档或其他支持 HTML
+        的位置即可。回放画面会随页面宽度自动缩放。
+      </p>
+      <label class="speed-control share-code-speed">
+        <span data-i18n="replay.speed">速度</span>
+        <select id="share-code-speed">
+          <option value="1">1×</option>
+          <option value="2" selected>2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+      <pre class="share-code-block" data-share-code-block></pre>
+      <p class="form-status" data-share-code-message role="status"></p>
+      <div class="share-code-actions">
+        <button
+          class="small-button"
+          type="button"
+          data-share-code-copy
+          data-i18n="shareCode.copy"
+        >
+          复制代码
+        </button>
+        <button class="text-button" type="submit" data-i18n="shareCode.close">
+          关闭
+        </button>
+      </div>
+    </form>
+  </dialog>
 </BaseLayout>
 
 <script>

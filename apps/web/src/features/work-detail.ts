@@ -1,4 +1,4 @@
-import type { PublicWorkView } from "@doodlebook/data-model";
+import type { PlaybackSpeed, PublicWorkView } from "@doodlebook/data-model";
 import type { ReplayEngine, ReplayUpdate } from "@doodlebook/replay-engine";
 import { copyText } from "@doodlebook/share-card";
 import { fetchRecording, fetchWork } from "./api";
@@ -22,6 +22,38 @@ const required = <T extends Element>(root: ParentNode, selector: string): T => {
   }
   return element;
 };
+
+const escapeHtml = (value: string): string =>
+  value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+
+// 分享代码：纯 iframe，粘贴到任何支持 HTML 的地方（博客、markdown 文档）。
+// 宽高全走 CSS（100% 宽 + max-width + aspect-ratio），随视口缩放，不撑爆页面。
+const buildShareCode = (
+  workId: string,
+  nickname: string,
+  speed: string,
+): string => {
+  const origin = location.origin;
+  return `<iframe
+  src="${origin}/embed/replay?work=${workId}&speed=${speed}"
+  title="Doodlebook 回放：${escapeHtml(nickname)}"
+  style="width:100%;max-width:800px;aspect-ratio:800/600;height:auto;border:0;display:block;margin:0 auto"
+  loading="lazy"
+  allow="clipboard-write">
+</iframe>`;
+};
+
+// UI 显示倍速 → 实际播放倍速：下拉只留 1/2/4，实际播放 2/4/6
+const actualSpeedFromDisplay = (value: string): PlaybackSpeed | null =>
+  value === "1" ? 2 : value === "2" ? 4 : value === "4" ? 6 : null;
+
+const displayFromActualSpeed = (speed: number): string =>
+  speed === 4 ? "2" : speed === 6 ? "4" : "1";
 
 export const mountWorkDetail = (root: HTMLElement | null): void => {
   if (!root) {
@@ -162,6 +194,55 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
       );
     });
 
+  // 分享代码对话框在 [data-work-detail] 之外，从 document 查询
+  const shareCodeDialog = document.querySelector<HTMLDialogElement>(
+    "[data-share-code-dialog]",
+  );
+  const shareCodeBlock = document.querySelector<HTMLElement>(
+    "[data-share-code-block]",
+  );
+  const shareCodeSpeed =
+    document.querySelector<HTMLSelectElement>("#share-code-speed");
+  const shareCodeMessage = document.querySelector<HTMLElement>(
+    "[data-share-code-message]",
+  );
+
+  const renderShareCode = (): void => {
+    if (!work || !shareCodeBlock || !shareCodeSpeed) {
+      return;
+    }
+    shareCodeBlock.textContent = buildShareCode(
+      work.id,
+      work.nickname,
+      shareCodeSpeed.value,
+    );
+  };
+
+  root
+    .querySelector<HTMLButtonElement>('[data-work-action="share-code"]')
+    ?.addEventListener("click", () => {
+      if (!work) {
+        return;
+      }
+      renderShareCode();
+      shareCodeDialog?.showModal();
+    });
+
+  shareCodeSpeed?.addEventListener("change", renderShareCode);
+
+  document
+    .querySelector<HTMLButtonElement>("[data-share-code-copy]")
+    ?.addEventListener("click", async () => {
+      if (!shareCodeBlock || !shareCodeMessage) {
+        return;
+      }
+      const copied = await copyText(shareCodeBlock.textContent ?? "");
+      shareCodeMessage.textContent = copied
+        ? t("shareCode.copied")
+        : t("shareCode.copyFailed");
+      shareCodeMessage.classList.toggle("is-error", !copied);
+    });
+
   const loadReplay = async (autoplay: boolean): Promise<void> => {
     if (!work || loadingReplay) {
       return;
@@ -188,7 +269,7 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
           onUpdate: updateReplayUi,
         });
         await nextReplay.load(recording);
-        speedSelect.value = String(nextReplay.state.speed);
+        speedSelect.value = displayFromActualSpeed(nextReplay.state.speed);
         replay = nextReplay;
       }
 
@@ -238,8 +319,8 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
   });
 
   speedSelect.addEventListener("change", () => {
-    const speed = Number(speedSelect.value);
-    if (speed === 0.5 || speed === 1 || speed === 2 || speed === 4) {
+    const speed = actualSpeedFromDisplay(speedSelect.value);
+    if (speed) {
       replay?.setSpeed(speed);
     }
   });
