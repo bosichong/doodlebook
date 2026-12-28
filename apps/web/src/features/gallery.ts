@@ -23,10 +23,16 @@ const createCard = (work: PublicWorkView): HTMLElement => {
 
   const link = document.createElement("a");
   link.className = "gallery-card-link";
-  link.href = new URL(
+  const workUrl = new URL(
     `/works/${encodeURIComponent(work.id)}`,
     work.imageUrl,
-  ).href;
+  );
+  // 嵌入模式：把宿主页面完整地址带到详情页，供分享链接拼接
+  const hostUrl = new URLSearchParams(window.location.search).get("hostUrl");
+  if (hostUrl) {
+    workUrl.searchParams.set("hostUrl", hostUrl);
+  }
+  link.href = workUrl.href;
   link.setAttribute(
     "aria-label",
     t("gallery.viewAria", { title: displayTitle }),

@@ -116,13 +116,23 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
       if (!work) {
         return;
       }
-      // 嵌入模式：分享博客页面地址 + ?doodlebook=works/xxx，别人点链接回到博客内嵌展示
-      const isEmbed = window.self !== window.top;
-      const shareUrl = isEmbed && document.referrer
-        ? document.referrer.split(/[?#]/)[0] +
-          "?doodlebook=works/" +
-          encodeURIComponent(work.id)
-        : location.href;
+      // 嵌入模式：分享宿主页面地址 + ?doodlebook=works/xxx，别人点链接回到博客内嵌展示。
+      // hostUrl 由 embed.js 传入、经留言墙卡片链接带到本页，不能靠 document.referrer
+      // （iframe 内翻页时 referrer 是嵌入页自身，跨域加载时又只剩 origin）。
+      let shareUrl = location.href;
+      if (window.self !== window.top) {
+        const hostUrl = new URLSearchParams(location.search).get("hostUrl");
+        if (hostUrl) {
+          try {
+            const url = new URL(hostUrl);
+            url.searchParams.delete("doodlebook");
+            url.searchParams.set("doodlebook", `works/${work.id}`);
+            shareUrl = url.href;
+          } catch {
+            // hostUrl 非法时退回当前页地址
+          }
+        }
+      }
       const copied = await copyText(buildWorkShareText(work, shareUrl));
       setDetailMessage(
         copied

@@ -1942,6 +1942,14 @@ const messages = {
 export type MessageKey = keyof (typeof messages)["en"];
 
 const SUPPORTED_LOCALES: Locale[] = ["en", "zh-CN", "zh-TW"];
+
+/** 后台「页面文案」与任一语言的内置默认完全相同时视为未定制：
+    交给 i18n 按当前语言渲染，避免默认（zh-CN）文案把翻译覆盖回去。 */
+export const isUnsetPageCopy = (field: string, value: string): boolean =>
+  SUPPORTED_LOCALES.some(
+    (locale) => (messages[locale] as Record<string, string>)[field] === value,
+  );
+
 const beforeReloadTasks = new Set<() => Promise<unknown>>();
 
 export const onBeforeLocaleReload = (

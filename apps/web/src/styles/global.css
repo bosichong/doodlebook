@@ -1310,6 +1310,16 @@ kbd {
   box-shadow: 0 20px 70px var(--shadow-strong);
 }
 
+/* 画板固定在页面顶部：清空确认框随之固定在上方，而不是居中在视口中间 */
+.workbench .confirm-dialog {
+  position: fixed;
+  top: 1rem;
+  bottom: auto;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+}
+
 .confirm-dialog::backdrop {
   background: var(--overlay);
   backdrop-filter: blur(2px);

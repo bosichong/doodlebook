@@ -1,7 +1,7 @@
 import type { PublicConfig } from "@doodlebook/data-model";
 import { PROJECT_NAME } from "@doodlebook/shared";
 import { fetchPublicConfig } from "./api";
-import { applyDefaultLocale } from "./i18n";
+import { applyDefaultLocale, isUnsetPageCopy } from "./i18n";
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/iu;
 const MIN_PAGE_WIDTH = 320;
@@ -44,7 +44,11 @@ const applyConfiguredCopy = (config: PublicConfig): void => {
       continue;
     }
     const value = config.pageCopy?.[field];
-    if (typeof value === "string" && value.trim()) {
+    if (
+      typeof value === "string" &&
+      value.trim() &&
+      !isUnsetPageCopy(field, value)
+    ) {
       element.textContent = value;
     }
   }

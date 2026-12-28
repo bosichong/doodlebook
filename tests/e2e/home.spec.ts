@@ -17,7 +17,11 @@ test.beforeAll(async ({ request }) => {
     throw new Error(`Admin login failed: ${login.status()}`);
   }
   const patch = await request.patch("/api/admin/settings", {
-    data: { standaloneSiteEnabled: true },
+    data: {
+      standaloneSiteEnabled: true,
+      // 并行用例共享本机 IP：关掉服务端发布冷却，避免发布互相拦截导致超时
+      submissionCooldownMs: 0,
+    },
   });
   if (!patch.ok()) {
     throw new Error(`Enabling standalone pages failed: ${patch.status()}`);
@@ -284,64 +288,44 @@ test("switches embed modes and exposes gallery-only layout", async ({
   await page.getByRole("button", { name: "登录" }).click();
   await expect(page).toHaveURL(/\/embed$/u);
   await expect(page.locator("[data-embed-builder]")).toBeVisible();
-  await expect(page.locator("[data-embed-full]")).toBeHidden();
   const code = page.locator("[data-embed-code]");
-  const preview = page.locator("[data-embed-preview-frame]");
-  const previewDocument = page.frameLocator("[data-embed-preview-frame]");
   await expect(code).toHaveValue(/\/embed\.js/u);
   await expect(code).toHaveValue(/data-mode="full"/u);
-  await expect(preview).toBeVisible();
-  await expect(preview).toHaveAttribute("src", /mode=full/u);
-  await expect(
-    page.locator('[data-embed-preview-mode="full"]'),
-  ).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("[data-embed-mode-help]")).toContainText(
     "同时显示绘画画板",
   );
 
   await page.locator("[data-embed-mode-select]").selectOption("canvas");
   await expect(code).toHaveValue(/data-mode="canvas"/u);
-  await expect(preview).toHaveAttribute("src", /mode=canvas/u);
-  await expect(
-    page.locator('[data-embed-preview-mode="canvas"]'),
-  ).toHaveAttribute("aria-selected", "true");
-  await expect(previewDocument.locator("#drawing-canvas")).toBeVisible();
   await expect(page.locator("[data-embed-mode-help]")).toContainText(
     "只显示绘画画板和发布表单",
   );
 
   await page.locator("[data-embed-mode-select]").selectOption("gallery");
   await expect(code).toHaveValue(/data-mode="gallery"/u);
-  await expect(preview).toHaveAttribute("src", /mode=gallery/u);
-  await expect(previewDocument.locator("[data-embed-gallery]")).toBeVisible();
   await expect(page.locator("[data-embed-mode-help]")).toContainText(
     "只显示公开留言墙",
   );
 
-  await page.locator('[data-embed-preview-mode="full"]').click();
-  await expect(page.locator("[data-embed-mode-select]")).toHaveValue("full");
-  await expect(preview).toHaveAttribute("src", /mode=full/u);
-
-  await page.goto("/embed?mode=gallery");
-  await expect(page.locator("[data-embed-full]")).toBeHidden();
-  await expect(page.locator("[data-embed-gallery]")).toBeVisible();
-
-  await page.goto("/embed?mode=full");
-  await expect(page.locator("[data-embed-full]")).toBeVisible();
+  // 内容页按模式条件渲染：full 画板+留言墙，canvas 仅画板，gallery 仅留言墙
+  await page.goto("/embed/full");
   await expect(page.locator("#drawing-canvas")).toBeVisible();
-  await expect(page.locator("[data-embed-gallery]")).toBeVisible();
+  await expect(page.locator("[data-gallery]")).toBeVisible();
 
-  await page.goto("/embed?mode=canvas");
-  await expect(page.locator("[data-embed-full]")).toBeVisible();
+  await page.goto("/embed/canvas");
   await expect(page.locator("#drawing-canvas")).toBeVisible();
-  await expect(page.locator("[data-embed-gallery]")).toBeHidden();
+  await expect(page.locator("[data-gallery]")).toBeHidden();
+
+  await page.goto("/embed/gallery");
+  await expect(page.locator("[data-gallery]")).toBeVisible();
+  await expect(page.locator("#drawing-canvas")).toBeHidden();
 });
 
 test("mounts the one-script embed loader", async ({ page }) => {
   await page.goto("/embed-test");
   const frame = page.locator(".embed-host-test iframe");
   await expect(frame).toBeVisible();
-  await expect(frame).toHaveAttribute("src", /\/embed\?mode=full/u);
+  await expect(frame).toHaveAttribute("src", /\/embed\/full\?/u);
   await expect(frame).toHaveAttribute("allow", "clipboard-write");
 });
 

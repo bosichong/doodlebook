@@ -17,6 +17,7 @@
     const detailUrl = new URL(`/${doodlebookParam}`, embedOrigin);
     if (window.location.origin !== "null") {
       detailUrl.searchParams.set("host", window.location.origin);
+      detailUrl.searchParams.set("hostUrl", window.location.href);
     }
     const frame = document.createElement("iframe");
     frame.src = detailUrl.href;
@@ -80,6 +81,8 @@
     const source = new URL(`/embed/${mode}`, embedOrigin);
     if (window.location.origin !== "null") {
       source.searchParams.set("host", window.location.origin);
+      // 宿主页面完整地址：详情页据此拼分享链接（点开回到博客内嵌展示）
+      source.searchParams.set("hostUrl", window.location.href);
     }
 
     const frame = document.createElement("iframe");
