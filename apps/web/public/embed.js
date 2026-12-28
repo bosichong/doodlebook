@@ -9,20 +9,7 @@
   const embedOrigin = scriptUrl.origin;
   const processed = new WeakSet();
 
-  // 检测 ?doodlebook= 参数：分享链接打开时自动嵌入作品详情
-  const doodlebookParam = new URLSearchParams(window.location.search).get(
-    "doodlebook",
-  );
-  if (doodlebookParam) {
-    // 隐藏正常嵌入容器，只显示作品详情
-    document.querySelectorAll("[data-doodlebook]").forEach((el) => {
-      el.style.display = "none";
-    });
-    const detailUrl = new URL(`/${doodlebookParam}`, embedOrigin);
-    if (window.location.origin !== "null") {
-      detailUrl.searchParams.set("host", window.location.origin);
-      detailUrl.searchParams.set("hostUrl", window.location.href);
-    }
+  const createDetailFrame = (detailUrl) => {
     const frame = document.createElement("iframe");
     frame.src = detailUrl.href;
     frame.title = "Doodlebook work detail";
@@ -33,9 +20,24 @@
     frame.style.height = "1200px";
     frame.style.border = "0";
     frame.style.background = "transparent";
-    document.body.append(frame);
+    return frame;
+  };
 
-    window.addEventListener("message", (event) => {
+  // 检测 ?doodlebook= 参数：分享链接打开时自动嵌入作品详情
+  const doodlebookParam = new URLSearchParams(window.location.search).get(
+    "doodlebook",
+  );
+  if (doodlebookParam) {
+    // 详情 iframe 挂进原嵌入容器位置；多余容器隐藏，无容器则退回 body 末尾
+    const containers = document.querySelectorAll("[data-doodlebook]");
+    const detailUrl = new URL(`/${doodlebookParam}`, embedOrigin);
+    if (window.location.origin !== "null") {
+      detailUrl.searchParams.set("host", window.location.origin);
+      detailUrl.searchParams.set("hostUrl", window.location.href);
+    }
+    const frame = createDetailFrame(detailUrl);
+
+    const respondHeight = (event) => {
       if (
         event.origin !== embedOrigin ||
         event.source !== frame.contentWindow ||
@@ -50,14 +52,30 @@
         return;
       }
       frame.style.height = `${Math.min(20_000, Math.max(320, Math.ceil(height)))}px`;
-    });
-
+    };
+    window.addEventListener("message", respondHeight);
     frame.addEventListener("load", () => {
       frame.contentWindow?.postMessage(
         { type: "doodlebook:request-height" },
         embedOrigin,
       );
     });
+
+    if (containers.length > 0) {
+      const target = containers[0];
+      if (target.tagName === "SCRIPT") {
+        target.parentNode?.insertBefore(frame, target.nextSibling);
+      } else {
+        target.replaceChildren(frame);
+      }
+      containers.forEach((el, index) => {
+        if (index > 0) {
+          el.style.display = "none";
+        }
+      });
+    } else {
+      document.body.append(frame);
+    }
     return; // 分享链接模式，不走正常嵌入流程
   }
 
