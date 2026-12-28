@@ -4,8 +4,14 @@ import {
   DEFAULT_PEN_COLOR,
 } from "../../packages/drawing-engine/src";
 import {
+  validateRecording,
+  type Recording,
+} from "../../packages/data-model/src";
+import {
+  MAX_REPLAY_EVENT_GAP_MS,
   ReplayEngine,
   buildRecordingSnapshots,
+  normalizeRecordingTimeline,
   type FrameScheduler,
 } from "../../packages/replay-engine/src";
 import { createRecording } from "../helpers/worker-env";
@@ -18,6 +24,98 @@ const manualScheduler = (): FrameScheduler => ({
 });
 
 describe("ReplayEngine", () => {
+  it("starts at the first event and drops pauses from the playback timeline", () => {
+    const recording: Recording = {
+      version: 1,
+      canvas: { width: 640, height: 480 },
+      duration: 25_000,
+      events: [
+        {
+          type: "stroke_start",
+          time: 5_000,
+          strokeId: "first",
+          tool: "pen",
+          color: "#000000",
+          size: 3,
+          point: { x: 0.1, y: 0.2, time: 5_000, pressure: 0.5 },
+          historyFrom: 0,
+          historyTo: 0,
+        },
+        {
+          type: "stroke_points",
+          time: 5_020,
+          strokeId: "first",
+          points: [{ x: 0.3, y: 0.4, time: 5_020, pressure: 0.7 }],
+          historyFrom: 0,
+          historyTo: 0,
+        },
+        {
+          type: "stroke_end",
+          time: 5_040,
+          strokeId: "first",
+          historyFrom: 0,
+          historyTo: 1,
+        },
+        {
+          type: "stroke_start",
+          time: 12_040,
+          strokeId: "second",
+          tool: "pen",
+          color: "#000000",
+          size: 3,
+          point: { x: 0.2, y: 0.3, time: 12_040, pressure: 0.5 },
+          historyFrom: 1,
+          historyTo: 1,
+        },
+        {
+          type: "stroke_points",
+          time: 12_070,
+          strokeId: "second",
+          points: [{ x: 0.5, y: 0.6, time: 12_070, pressure: 0.7 }],
+          historyFrom: 1,
+          historyTo: 1,
+        },
+        {
+          type: "stroke_points",
+          time: 19_070,
+          strokeId: "second",
+          points: [{ x: 0.8, y: 0.7, time: 19_070, pressure: 0.7 }],
+          historyFrom: 1,
+          historyTo: 1,
+        },
+        {
+          type: "stroke_end",
+          time: 19_080,
+          strokeId: "second",
+          historyFrom: 1,
+          historyTo: 2,
+        },
+      ],
+      snapshots: [{ eventIndex: 3, time: 5_040, historyCursor: 1 }],
+    };
+
+    const normalized = normalizeRecordingTimeline(recording);
+
+    expect(normalized.events.map((event) => event.time)).toEqual([
+      0, 20, 40, 90, 120, 170, 180,
+    ]);
+    expect(normalized.duration).toBe(180);
+    expect(normalized.events[0]).toMatchObject({
+      type: "stroke_start",
+      point: { time: 0 },
+    });
+    expect(normalized.events[5]).toMatchObject({
+      type: "stroke_points",
+      points: [{ time: 170 }],
+    });
+    expect(normalized.snapshots[0]?.time).toBe(40);
+    expect(validateRecording(normalized).valid).toBe(true);
+
+    expect(recording.events[0]?.time).toBe(5_000);
+    expect(recording.snapshots[0]?.time).toBe(5_040);
+    expect(MAX_REPLAY_EVENT_GAP_MS).toBe(50);
+  });
+
   it("renders the same final draw commands as the painting engine", async () => {
     const paintingCanvas = new FakeCanvas(800, 600, "paint");
     const paintingFactory = createFakeCanvasFactory();

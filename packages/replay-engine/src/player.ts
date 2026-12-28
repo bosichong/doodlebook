@@ -14,6 +14,7 @@ import {
   type CanvasFactory,
   type CanvasSurface,
 } from "@doodlebook/drawing-engine";
+import { normalizeRecordingTimeline } from "./timeline";
 
 export interface ReplayUpdate {
   currentTime: number;
@@ -144,8 +145,9 @@ export class ReplayEngine {
     this.render();
   }
 
-  async load(recording: Recording): Promise<void> {
+  async load(source: Recording): Promise<void> {
     this.pause();
+    const recording = normalizeRecordingTimeline(source);
     this.recording = recording;
     this.width = recording.canvas.width;
     this.height = recording.canvas.height;
