@@ -14,6 +14,10 @@
     "doodlebook",
   );
   if (doodlebookParam) {
+    // 隐藏正常嵌入容器，只显示作品详情
+    document.querySelectorAll("[data-doodlebook]").forEach((el) => {
+      el.style.display = "none";
+    });
     const detailUrl = new URL(`/${doodlebookParam}`, embedOrigin);
     if (window.location.origin !== "null") {
       detailUrl.searchParams.set("host", window.location.origin);
