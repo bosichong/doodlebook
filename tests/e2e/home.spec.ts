@@ -258,7 +258,7 @@ test("publishes a work, plays its replay by default, and shows the message", asy
   await expect
     .poll(
       async () => Number(await page.locator("#replay-progress").inputValue()),
-      { timeout: 3_000 },
+      { timeout: 6_000 },
     )
     .toBeGreaterThan(0);
   await expect(page.locator("#replay-speed")).toHaveValue("2");

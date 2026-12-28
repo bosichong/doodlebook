@@ -16,6 +16,8 @@ import {
 } from "@doodlebook/drawing-engine";
 import { normalizeRecordingTimeline } from "./timeline";
 
+export const REPLAY_FINAL_HOLD_MS = 2000;
+
 export interface ReplayUpdate {
   currentTime: number;
   duration: number;
@@ -124,6 +126,7 @@ export class ReplayEngine {
 
   private recording: Recording | null = null;
   private decodedSnapshots: DecodedSnapshot[] = [];
+  private recordingDuration = 0;
   private currentTime = 0;
   private duration = 0;
   private speed: PlaybackSpeed = 2;
@@ -155,10 +158,14 @@ export class ReplayEngine {
     this.canvas.height = this.height;
     this.contentCanvas = this.canvasFactory(this.width, this.height);
     this.contentContext = getContext2D(this.contentCanvas);
-    this.duration = Math.max(
+    this.recordingDuration = Math.max(
       recording.duration,
       recording.events.at(-1)?.time ?? 0,
     );
+    this.duration =
+      this.recordingDuration > 0
+        ? REPLAY_FINAL_HOLD_MS + this.recordingDuration
+        : 0;
     this.currentTime = 0;
     this.ended = this.duration === 0;
     this.decodedSnapshots = [];
@@ -266,10 +273,22 @@ export class ReplayEngine {
       return;
     }
 
-    this.currentTime = Math.min(
-      this.duration,
-      this.currentTime + deltaMs * this.speed,
-    );
+    let remaining = deltaMs;
+    // 开头展示最终作品的 2 秒同样计入进度，但固定按实际时间走，不受倍速影响。
+    if (this.recordingDuration > 0 && this.currentTime < REPLAY_FINAL_HOLD_MS) {
+      const introDelta = Math.min(
+        remaining,
+        REPLAY_FINAL_HOLD_MS - this.currentTime,
+      );
+      this.currentTime += introDelta;
+      remaining -= introDelta;
+    }
+    if (remaining > 0) {
+      this.currentTime = Math.min(
+        this.duration,
+        this.currentTime + remaining * this.speed,
+      );
+    }
     this.ended = this.currentTime >= this.duration;
     this.render();
 
@@ -300,6 +319,7 @@ export class ReplayEngine {
   private canIncrementSnapshot(
     snapshot: DecodedSnapshot,
     state: ReplayState,
+    playbackTime: number,
   ): boolean {
     if (!this.recording || state.cursor < snapshot.historyCursor) {
       return false;
@@ -312,7 +332,7 @@ export class ReplayEngine {
     ) {
       const event = this.recording.events[index];
 
-      if (!event || event.time > this.currentTime) {
+      if (!event || event.time > playbackTime) {
         break;
       }
 
@@ -376,14 +396,21 @@ export class ReplayEngine {
     }
 
     const recording = this.recording;
-    const state = projectRecordingAt(recording, this.currentTime);
+    const playbackTime =
+      this.currentTime < REPLAY_FINAL_HOLD_MS
+        ? this.recordingDuration
+        : Math.min(
+            this.recordingDuration,
+            this.currentTime - REPLAY_FINAL_HOLD_MS,
+          );
+    const state = projectRecordingAt(recording, playbackTime);
     const snapshot = [...this.decodedSnapshots]
       .reverse()
       .find(
         (candidate) =>
-          candidate.time <= this.currentTime &&
+          candidate.time <= playbackTime &&
           candidate.eventIndex <= recording.events.length &&
-          this.canIncrementSnapshot(candidate, state),
+          this.canIncrementSnapshot(candidate, state, playbackTime),
       );
 
     if (snapshot) {

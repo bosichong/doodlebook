@@ -9,6 +9,7 @@ import {
 } from "../../packages/data-model/src";
 import {
   MAX_REPLAY_EVENT_GAP_MS,
+  REPLAY_FINAL_HOLD_MS,
   ReplayEngine,
   buildRecordingSnapshots,
   normalizeRecordingTimeline,
@@ -116,6 +117,48 @@ describe("ReplayEngine", () => {
     expect(MAX_REPLAY_EVENT_GAP_MS).toBe(50);
   });
 
+  it("counts the final-artwork preview in playback progress", async () => {
+    const recording = createRecording(10);
+    const replayCanvas = new FakeCanvas(640, 480, "replay");
+    const replayFactory = createFakeCanvasFactory();
+    const replay = new ReplayEngine({
+      canvas: replayCanvas,
+      canvasFactory: replayFactory.factory,
+      scheduler: manualScheduler(),
+    });
+    await replay.load(recording);
+    expect(replay.state).toMatchObject({
+      currentTime: 0,
+      duration: REPLAY_FINAL_HOLD_MS + 175,
+      ended: false,
+    });
+    replay.setSpeed(8);
+    const content = replayFactory.canvases.at(-1);
+    if (!content) {
+      throw new Error("Replay content canvas was not created.");
+    }
+    content.context.commands.length = 0;
+    replay.play();
+    replay.advance(999);
+    expect(replay.state.currentTime).toBe(999);
+    const previewCommands = JSON.stringify(content.context.commands);
+    content.context.commands.length = 0;
+    replay.advance(1_000);
+    expect(replay.state.currentTime).toBe(REPLAY_FINAL_HOLD_MS - 1);
+    expect(JSON.stringify(content.context.commands)).toBe(previewCommands);
+    content.context.commands.length = 0;
+    replay.advance(1);
+    expect(replay.state.currentTime).toBe(REPLAY_FINAL_HOLD_MS);
+    expect(JSON.stringify(content.context.commands)).not.toBe(previewCommands);
+    replay.advance(5);
+    expect(replay.state.currentTime).toBe(REPLAY_FINAL_HOLD_MS + 40);
+
+    replay.pause();
+    content.context.commands.length = 0;
+    replay.seek(replay.state.duration);
+    expect(JSON.stringify(content.context.commands)).toBe(previewCommands);
+  });
+
   it("renders the same final draw commands as the painting engine", async () => {
     const paintingCanvas = new FakeCanvas(800, 600, "paint");
     const paintingFactory = createFakeCanvasFactory();
@@ -174,7 +217,7 @@ describe("ReplayEngine", () => {
       scheduler: manualScheduler(),
     });
     await replay.load(recording);
-    replay.seek(recording.duration);
+    replay.seek(replay.state.duration);
 
     const actualCommands = lastRenderCommand(
       replayFactory.canvases.at(-1)?.context.commands ?? [],
@@ -191,16 +234,21 @@ describe("ReplayEngine", () => {
     });
     const updates: number[] = [];
     await replay.load(createRecording(2));
+    expect(replay.state.duration).toBe(REPLAY_FINAL_HOLD_MS + 31);
     expect(replay.state.speed).toBe(2);
     replay.setSpeed(2);
     replay.play();
+    replay.advance(REPLAY_FINAL_HOLD_MS - 1);
+    expect(replay.state.currentTime).toBe(REPLAY_FINAL_HOLD_MS - 1);
+    replay.advance(1);
+    expect(replay.state.currentTime).toBe(REPLAY_FINAL_HOLD_MS);
     replay.advance(10);
-    expect(replay.state.currentTime).toBe(20);
+    expect(replay.state.currentTime).toBe(REPLAY_FINAL_HOLD_MS + 20);
     replay.pause();
     expect(replay.state.playing).toBe(false);
     replay.play();
     replay.advance(5);
-    expect(replay.state.currentTime).toBe(30);
+    expect(replay.state.currentTime).toBe(REPLAY_FINAL_HOLD_MS + 30);
     replay.pause();
     replay.seek(10);
     expect(replay.state.currentTime).toBe(10);
