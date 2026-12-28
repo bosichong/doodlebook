@@ -34,6 +34,8 @@
     if (window.location.origin !== "null") {
       detailUrl.searchParams.set("host", window.location.origin);
       detailUrl.searchParams.set("hostUrl", window.location.href);
+      // 分享模式标记：详情页「返回」按钮据此跳回宿主页面，而非 iframe 内后退
+      detailUrl.searchParams.set("embedShare", "1");
     }
     const frame = createDetailFrame(detailUrl);
 

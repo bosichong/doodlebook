@@ -144,4 +144,9 @@ test("share link inside embed points back to the host page", async ({
   });
   expect(frameSrc).toContain(`/works/${workId}`);
   expect(frameSrc).toContain("hostUrl=http");
+
+  // 5) 分享模式下点「返回」：回宿主嵌入页首页（去掉 doodlebook 参数），而非 iframe 内后退
+  await embedded.locator("[data-embed-back-button]").click();
+  await page.waitForURL("**/embed-test", { timeout: 5_000 });
+  expect(page.url()).not.toContain("doodlebook");
 });

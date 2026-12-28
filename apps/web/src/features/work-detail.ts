@@ -37,7 +37,27 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
       back.hidden = false;
       back
         .querySelector<HTMLButtonElement>("[data-embed-back-button]")
-        ?.addEventListener("click", () => window.history.back());
+        ?.addEventListener("click", () => {
+          // 分享模式（embed.js 直接开的详情 iframe）：回宿主嵌入页首页，
+          // iframe 内 history.back() 没有上一页可用。
+          const shareMode = new URLSearchParams(location.search).get(
+            "embedShare",
+          );
+          if (shareMode) {
+            const hostUrl = new URLSearchParams(location.search).get("hostUrl");
+            if (hostUrl) {
+              try {
+                const url = new URL(hostUrl);
+                url.searchParams.delete("doodlebook");
+                window.top?.location.replace(url.href);
+                return;
+              } catch {
+                // hostUrl 非法时退回后退
+              }
+            }
+          }
+          window.history.back();
+        });
     }
     void getSiteConfig()
       .then((config) => {
