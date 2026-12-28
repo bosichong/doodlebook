@@ -6,7 +6,7 @@ export const CANVAS_HEIGHT = 480;
 
 export type DrawingTool = "pen" | "eraser";
 export type WorkStatus = "published" | "hidden" | "deleted";
-export type PlaybackSpeed = 0.5 | 1 | 2 | 4 | 6;
+export type PlaybackSpeed = 0.5 | 1 | 2 | 4 | 6 | 8;
 export type SiteLocale = "en" | "zh-CN" | "zh-TW";
 export type DefaultLocale = SiteLocale | "auto";
 export type EmbedTheme = "light" | "dark";

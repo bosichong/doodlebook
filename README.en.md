@@ -4,7 +4,7 @@
 
 Languages: [简体中文](./README.md) | [English](./README.en.md) | [繁體中文](./README.zh-TW.md)
 
-Doodlebook is a lightweight online drawing and replay guestbook. Visitors draw on a fixed canvas, undo and redo, then publish immediately with a message, nickname, email and optional personal website; others can like works and replay the whole drawing process at 1×/2×/4× speed.
+Doodlebook is a lightweight online drawing and replay guestbook. Visitors draw on a fixed canvas, undo and redo, then publish immediately with a message, nickname, email and optional personal website; others can like works and replay the whole drawing process at 2×/4×/8× speed.
 
 The project keeps the serverless Cloudflare Workers deployment and also supports Vercel, Netlify + MongoDB Atlas, Docker or Node.js; local development and each hosted production environment use separate data.
 
@@ -16,7 +16,7 @@ Source code: <https://github.com/bosichong/doodlebook>
 - Pen, eraser, black/white base colours plus a 56-colour palette grid, stroke width control, undo, redo, clear confirmation and keyboard shortcuts.
 - Each stroke is one history command; drawing after undo trims the redo branch.
 - Pen, eraser, undo, redo and clear events are recorded completely, with normalized coordinates.
-- Standalone replay engine: Play, Pause, Restart, scrubbing, 1×/2×/4×.
+- Standalone replay engine: Play, Pause, Restart, scrubbing, 2×/4×/8×.
 - Replay renders directly from the recorded drawing events; legacy snapshots remain readable.
 - IndexedDB auto-saves the drawing, message, nickname and website; email is not stored locally.
 - Publishing generates only the PNG original and a 480 px WebP thumbnail.

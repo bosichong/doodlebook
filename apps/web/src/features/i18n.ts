@@ -136,6 +136,7 @@ const messages = {
     "shareCode.close": "Close",
     "shareCode.copied": "Share code copied.",
     "shareCode.copyFailed": "Copy failed — select the code manually.",
+    "shareCode.copiedButton": "Copied ✓",
     "replayShare.missingWork": "Missing work parameter.",
     "replayShare.loadFailed": "Unable to load the replay.",
     "detail.preparingImage": "Preparing image…",
@@ -521,7 +522,7 @@ const messages = {
       "Enter a nickname, optional email, and optional message and website fields. Email is encrypted and never shown publicly; works with an email show a Gravatar-style avatar, otherwise the nickname initial.",
     "docs.useReplayHeading": "Replay and like",
     "docs.useReplayBody":
-      "Each work keeps its full drawing process. Pause, seek, and play at 1×/2×/4× speed; each visitor can like a work once.",
+      "Each work keeps its full drawing process. Pause, seek, and play at 2×/4×/8× speed; each visitor can like a work once.",
     "docs.useShareHeading": "Share a work",
     "docs.useShareBody":
       "Copy a ready-to-share title, message, and work link, or open the image URL to share the final drawing and replay page. Use “Share code” to copy an iframe snippet that plays the replay anywhere HTML is supported.",
@@ -806,6 +807,7 @@ const messages = {
     "shareCode.close": "关闭",
     "shareCode.copied": "分享代码已复制。",
     "shareCode.copyFailed": "复制失败，请手动选择代码复制。",
+    "shareCode.copiedButton": "已复制 ✓",
     "replayShare.missingWork": "缺少作品参数。",
     "replayShare.loadFailed": "回放加载失败。",
     "detail.preparingImage": "正在准备图片…",
@@ -1177,7 +1179,7 @@ const messages = {
       "填写昵称、可选邮箱、可选留言与个人网址。邮箱加密保存，不会出现在公开页面；填写了邮箱的作品会尝试用邮箱获取 Gravatar 头像，没填则使用昵称首字母头像。",
     "docs.useReplayHeading": "回放与点赞",
     "docs.useReplayBody":
-      "作品详情保留完整绘画过程，可暂停、跳转进度和使用 1×/2×/4× 倍速；每位访客可点赞一次。",
+      "作品详情保留完整绘画过程，可暂停、跳转进度和使用 2×/4×/8× 倍速；每位访客可点赞一次。",
     "docs.useShareHeading": "分享作品",
     "docs.useShareBody":
       "可以复制包含作品文字与链接的分享内容，或打开原图地址，分享最终画面与回放页面；「分享代码」可以复制一段 iframe 代码，粘贴到博客、markdown 文档等任何支持 HTML 的位置即可播放回放。",
@@ -1451,6 +1453,7 @@ const messages = {
     "shareCode.close": "關閉",
     "shareCode.copied": "分享程式碼已複製。",
     "shareCode.copyFailed": "複製失敗，請手動選擇程式碼複製。",
+    "shareCode.copiedButton": "已複製 ✓",
     "replayShare.missingWork": "缺少作品參數。",
     "replayShare.loadFailed": "回放載入失敗。",
     "detail.preparingImage": "正在準備圖片…",
@@ -1822,7 +1825,7 @@ const messages = {
       "填寫暱稱、選填電子郵件、選填留言與個人網址。電子郵件加密儲存，不會出現在公開頁面；填寫了電子郵件的作品會嘗試用電子郵件取得 Gravatar 頭像，沒填則使用暱稱首字母頭像。",
     "docs.useReplayHeading": "回放與按讚",
     "docs.useReplayBody":
-      "作品詳情保留完整繪畫過程，可暫停、跳轉進度和使用 1×/2×/4× 倍速；每位訪客可按讚一次。",
+      "作品詳情保留完整繪畫過程，可暫停、跳轉進度和使用 2×/4×/8× 倍速；每位訪客可按讚一次。",
     "docs.useShareHeading": "分享作品",
     "docs.useShareBody":
       "可以複製包含作品文字與連結的分享內容，或開啟原圖網址，分享最終畫面與回放頁面；「分享程式碼」可以複製一段 iframe 程式碼，貼到部落格、markdown 文件等任何支援 HTML 的位置即可播放回放。",

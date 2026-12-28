@@ -83,7 +83,7 @@ clear
 `packages/replay-engine` 不依赖原始画布：
 
 - `ReplayEngine` 接收独立 Canvas。
-- 支持 Play、Pause、Restart、拖动、0.5×/1×/2×/4×。
+- 支持 Play、Pause、Restart、拖动、0.5×/2×/4×/8×。
 - 新作品直接使用事件流回放，不再生成 PNG 快照。
 - 旧作品快照仍记录 `eventIndex`、时间、历史游标与 R2 key，并可继续用于加速跳转。
 - 撤销、重做或清空会回退到完整重放，保证正确性。

@@ -5,13 +5,6 @@ import { formatReplayTime } from "./format";
 import { t } from "./i18n";
 import { getSiteConfig } from "./site-config";
 
-// UI 显示倍速 → 实际播放倍速：与作品详情页下拉一致（1/2/4 → 2/4/6）
-const ACTUAL_SPEED_FROM_DISPLAY: Record<string, PlaybackSpeed> = {
-  "1": 2,
-  "2": 4,
-  "4": 6,
-};
-
 const normalizeOrigin = (value: string | null): string | null => {
   if (!value) {
     return null;
@@ -43,12 +36,13 @@ export const mountReplayShare = async (): Promise<void> => {
   const params = new URLSearchParams(location.search);
   const workParam = params.get("work");
   const requestedSpeed = params.get("speed");
-  const displaySpeed: "1" | "2" | "4" =
-    requestedSpeed === "1" || requestedSpeed === "2" || requestedSpeed === "4"
-      ? (requestedSpeed as "1" | "2" | "4")
-      : "2";
+  const displaySpeed: "2" | "4" | "8" =
+    requestedSpeed === "2" || requestedSpeed === "4" || requestedSpeed === "8"
+      ? (requestedSpeed as "2" | "4" | "8")
+      : "4";
 
   const canvas = root.querySelector<HTMLCanvasElement>("#replay-canvas");
+  const stage = root.querySelector<HTMLElement>("[data-replay-stage]");
   const speedSelect = root.querySelector<HTMLSelectElement>("#replay-speed");
   const message = root.querySelector<HTMLElement>("[data-replay-message]");
   const controls = root.querySelector<HTMLElement>("[data-replay-controls]");
@@ -56,7 +50,14 @@ export const mountReplayShare = async (): Promise<void> => {
   const progress = root.querySelector<HTMLInputElement>("#replay-progress");
   const currentTime = root.querySelector<HTMLOutputElement>("#replay-current");
   const totalTime = root.querySelector<HTMLOutputElement>("#replay-total");
-  if (!canvas || !speedSelect || !playButton || !progress || !controls) {
+  if (
+    !canvas ||
+    !stage ||
+    !speedSelect ||
+    !playButton ||
+    !progress ||
+    !controls
+  ) {
     return;
   }
 
@@ -121,14 +122,15 @@ export const mountReplayShare = async (): Promise<void> => {
     document.title = `${work.nickname} — Doodlebook`;
     canvas.width = recording.canvas.width;
     canvas.height = recording.canvas.height;
-    canvas.style.aspectRatio = `${recording.canvas.width} / ${recording.canvas.height}`;
+    // 舞台比例 = 画布比例，iframe 的 aspect-ratio 与之一致 → 任何宽度都不变形、不出滚动条
+    stage.style.aspectRatio = `${recording.canvas.width} / ${recording.canvas.height}`;
 
     const engineInstance = new replayModule.ReplayEngine({
       canvas,
       onUpdate: (update) => updateControls(update),
     });
     await engineInstance.load(recording);
-    engineInstance.setSpeed(ACTUAL_SPEED_FROM_DISPLAY[displaySpeed] ?? 4);
+    engineInstance.setSpeed(Number(displaySpeed) as PlaybackSpeed);
     speedSelect.value = displaySpeed;
     engine = engineInstance;
     controls.hidden = false;
@@ -159,10 +161,7 @@ export const mountReplayShare = async (): Promise<void> => {
   });
 
   speedSelect.addEventListener("change", () => {
-    const speed = ACTUAL_SPEED_FROM_DISPLAY[speedSelect.value];
-    if (speed) {
-      engine?.setSpeed(speed);
-    }
+    engine?.setSpeed(Number(speedSelect.value) as PlaybackSpeed);
   });
 
   const explicitHostOrigin = normalizeOrigin(params.get("host"));

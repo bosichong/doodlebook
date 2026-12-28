@@ -37,23 +37,17 @@ const buildShareCode = (
   workId: string,
   nickname: string,
   speed: string,
+  aspectRatio: string,
 ): string => {
   const origin = location.origin;
   return `<iframe
   src="${origin}/embed/replay?work=${workId}&speed=${speed}"
   title="Doodlebook 回放：${escapeHtml(nickname)}"
-  style="width:100%;max-width:800px;aspect-ratio:800/600;height:auto;border:0;display:block;margin:0 auto"
+  style="width:100%;max-width:800px;aspect-ratio:${aspectRatio};height:auto;border:0;display:block;margin:0 auto"
   loading="lazy"
   allow="clipboard-write">
 </iframe>`;
 };
-
-// UI 显示倍速 → 实际播放倍速：下拉只留 1/2/4，实际播放 2/4/6
-const actualSpeedFromDisplay = (value: string): PlaybackSpeed | null =>
-  value === "1" ? 2 : value === "2" ? 4 : value === "4" ? 6 : null;
-
-const displayFromActualSpeed = (speed: number): string =>
-  speed === 4 ? "2" : speed === 6 ? "4" : "1";
 
 export const mountWorkDetail = (root: HTMLElement | null): void => {
   if (!root) {
@@ -211,10 +205,18 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
     if (!work || !shareCodeBlock || !shareCodeSpeed) {
       return;
     }
+    // 画布真实比例（页面加载时已按录屏尺寸设置），保证嵌入页与 iframe 比例一致
+    const replayCanvas =
+      root.querySelector<HTMLCanvasElement>("#replay-canvas");
+    const aspectRatio =
+      replayCanvas && replayCanvas.width > 0 && replayCanvas.height > 0
+        ? `${replayCanvas.width}/${replayCanvas.height}`
+        : "800/600";
     shareCodeBlock.textContent = buildShareCode(
       work.id,
       work.nickname,
       shareCodeSpeed.value,
+      aspectRatio,
     );
   };
 
@@ -230,18 +232,30 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
 
   shareCodeSpeed?.addEventListener("change", renderShareCode);
 
-  document
-    .querySelector<HTMLButtonElement>("[data-share-code-copy]")
-    ?.addEventListener("click", async () => {
-      if (!shareCodeBlock || !shareCodeMessage) {
-        return;
-      }
-      const copied = await copyText(shareCodeBlock.textContent ?? "");
-      shareCodeMessage.textContent = copied
-        ? t("shareCode.copied")
-        : t("shareCode.copyFailed");
-      shareCodeMessage.classList.toggle("is-error", !copied);
-    });
+  const shareCodeCopyButton = document.querySelector<HTMLButtonElement>(
+    "[data-share-code-copy]",
+  );
+  let copiedButtonTimer: ReturnType<typeof setTimeout> | undefined;
+
+  shareCodeCopyButton?.addEventListener("click", async () => {
+    if (!shareCodeBlock || !shareCodeMessage || !shareCodeCopyButton) {
+      return;
+    }
+    const copied = await copyText(shareCodeBlock.textContent ?? "");
+    shareCodeMessage.textContent = copied
+      ? t("shareCode.copied")
+      : t("shareCode.copyFailed");
+    shareCodeMessage.classList.toggle("is-error", !copied);
+    if (copied) {
+      // 复制成功：按钮短暂变成「已复制 ✓」，比状态文字更直观
+      const original = shareCodeCopyButton.textContent;
+      shareCodeCopyButton.textContent = t("shareCode.copiedButton");
+      clearTimeout(copiedButtonTimer);
+      copiedButtonTimer = setTimeout(() => {
+        shareCodeCopyButton.textContent = original;
+      }, 2000);
+    }
+  });
 
   const loadReplay = async (autoplay: boolean): Promise<void> => {
     if (!work || loadingReplay) {
@@ -269,7 +283,6 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
           onUpdate: updateReplayUi,
         });
         await nextReplay.load(recording);
-        speedSelect.value = displayFromActualSpeed(nextReplay.state.speed);
         replay = nextReplay;
       }
 
@@ -319,10 +332,7 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
   });
 
   speedSelect.addEventListener("change", () => {
-    const speed = actualSpeedFromDisplay(speedSelect.value);
-    if (speed) {
-      replay?.setSpeed(speed);
-    }
+    replay?.setSpeed(Number(speedSelect.value) as PlaybackSpeed);
   });
 
   const load = async (): Promise<void> => {
