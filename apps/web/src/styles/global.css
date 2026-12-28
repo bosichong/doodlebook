@@ -1932,9 +1932,11 @@ kbd {
   gap: 0.75rem;
   margin-top: 1rem;
   padding: 0.8rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-medium);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface-strong, var(--surface)) 88%, transparent);
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
 }
 
 .replay-progress {
@@ -2496,6 +2498,53 @@ html[data-embed-host-theme="dark"] .eyebrow,
 html[data-embed-host-theme="dark"] .text-button:hover,
 html[data-embed-host-theme="dark"] .field strong {
   color: var(--accent-strong);
+}
+
+/* 嵌入模式回放工具栏：确保按钮/进度条在深浅背景上都醒目 */
+.replay-controls .button {
+  min-height: 38px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.replay-controls .secondary-button {
+  border-width: 1.5px;
+}
+
+.replay-progress input[type="range"] {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line-base) 28%, transparent);
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.replay-progress input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface-strong, var(--surface));
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--ink) 30%, transparent);
+  cursor: pointer;
+}
+
+.replay-progress input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface-strong, var(--surface));
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--ink) 30%, transparent);
+  cursor: pointer;
+}
+
+.speed-control select {
+  border-width: 1.5px;
+  font-weight: 600;
 }
 
 .embed-main {
