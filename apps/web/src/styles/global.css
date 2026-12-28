@@ -1951,14 +1951,17 @@ kbd {
 .replay-controls output {
   font-size: 0.76rem;
   font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .speed-control {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  color: var(--muted);
+  color: var(--ink);
   font-size: 0.76rem;
+  font-weight: 600;
 }
 
 .speed-control select {
@@ -2504,11 +2507,23 @@ html[data-embed-host-theme="dark"] .field strong {
 .replay-controls .button {
   min-height: 38px;
   font-weight: 700;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
   box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
 .replay-controls .secondary-button {
   border-width: 1.5px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.replay-controls .secondary-button:hover:not(:disabled) {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
 }
 
 .replay-progress input[type="range"] {
