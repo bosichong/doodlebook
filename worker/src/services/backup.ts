@@ -24,7 +24,7 @@ import {
 } from "../validators/image.ts";
 import { getDataStore, getObjectStore } from "../platform/index.ts";
 import { getSettings } from "./settings.ts";
-import { putObject } from "./storage.ts";
+import { parseStoredRecording, putObject } from "./storage.ts";
 import { parseSnapshotKeys, type WorkRow } from "./works.ts";
 
 export const BACKUP_FORMAT = "doodlebook-backup";
@@ -686,7 +686,7 @@ export const importBackup = async (
       }
       let recording: unknown;
       try {
-        recording = JSON.parse(new TextDecoder().decode(recordingBytes));
+        recording = await parseStoredRecording(recordingBytes);
       } catch {
         throw new BackupValidationError(
           "INVALID_BACKUP",

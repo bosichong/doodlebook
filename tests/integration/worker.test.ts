@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gzipSync } from "node:zlib";
+import { gzipSync, gunzipSync } from "node:zlib";
 import worker from "../../worker/src/index";
 import type {
   AdminStats,
@@ -1861,10 +1861,14 @@ describe("Worker API integration", () => {
     const goodExport = await worker.fetch(exportRequest(), source.env);
     const backup = (await goodExport.json()) as BackupFile;
     const rawRecordingKey = backup.works[0]?.recordingKey ?? "";
+    const recordingBytes = Buffer.from(
+      backup.objects[rawRecordingKey] ?? "",
+      "base64",
+    );
     const recording = JSON.parse(
-      Buffer.from(backup.objects[rawRecordingKey] ?? "", "base64").toString(
-        "utf8",
-      ),
+      recordingBytes[0] === 0x1f && recordingBytes[1] === 0x8b
+        ? gunzipSync(recordingBytes).toString("utf8")
+        : recordingBytes.toString("utf8"),
     ) as { snapshots?: unknown[] };
     delete recording.snapshots;
     backup.objects[rawRecordingKey] = Buffer.from(

@@ -83,6 +83,31 @@ export const findMissingObjectKeys = async (
   return results.filter((result) => !result.exists).map((result) => result.key);
 };
 
+// gzip 压缩绘画记录：高度重复的 JSON 通常可压缩 70% 以上。
+// 兼容旧数据：读取时按 gzip magic bytes（1f 8b）判断是否解压。
+const gzipBytes = async (json: string): Promise<ArrayBuffer> =>
+  new Response(
+    new Blob([json]).stream().pipeThrough(new CompressionStream("gzip")),
+  ).arrayBuffer();
+
+const gunzipBytes = async (bytes: Uint8Array): Promise<string> =>
+  new Response(
+    new Blob([bytes as unknown as ArrayBuffer]).stream().pipeThrough(
+      new DecompressionStream("gzip"),
+    ),
+  ).text();
+
+export const isGzip = (bytes: Uint8Array): boolean =>
+  bytes.byteLength >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+
+// 解析存储的绘画记录：gzip 压缩的新数据自动解压，未压缩的旧数据原样解析
+export const parseStoredRecording = async (
+  bytes: Uint8Array,
+): Promise<unknown> =>
+  JSON.parse(
+    isGzip(bytes) ? await gunzipBytes(bytes) : new TextDecoder().decode(bytes),
+  );
+
 export const uploadRecording = async (
   env: Env,
   id: string,
@@ -90,11 +115,14 @@ export const uploadRecording = async (
 ): Promise<void> => {
   const keys = createWorkObjectKeys(id);
 
+  // 上传前 gzip 压缩，存储占用省 70% 左右
+  const compressed = await gzipBytes(JSON.stringify(recording));
+
   await putObject(
     env,
     keys.recording,
-    JSON.stringify(recording),
-    "application/json; charset=utf-8",
+    compressed,
+    "application/gzip",
     "public, max-age=86400",
   );
 };
@@ -110,7 +138,9 @@ export const readRecordingWithSnapshots = async (
     return null;
   }
 
-  const recording = (await recordingObject.json()) as Recording;
+  // 兼容未压缩的旧数据：gzip magic bytes 检测
+  const bytes = await recordingObject.bytes();
+  const recording = (await parseStoredRecording(bytes)) as Recording;
   const recordingSnapshots = Array.isArray(recording.snapshots)
     ? recording.snapshots
     : [];

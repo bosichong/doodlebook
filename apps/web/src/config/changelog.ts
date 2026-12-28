@@ -22,6 +22,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         "draw 页面：有 ?doodlebook= 参数时立即加载 embed.js，不等动画播完",
         "回放工具栏 UI 优化：模糊背景 + 粗边框 + 自定义进度条深浅适配，按钮加实色背景，文字加粗深色",
         "后台作品列表新增回放记录文件大小显示（KB/MB）",
+        "回放记录存储改为 gzip 压缩（省约 70% 空间），读取时自动识别压缩/未压缩，旧作品数据无需迁移即可正常回放",
       ],
       en: [
         "Embed page split into separate routes: /embed for builder, /embed/full|canvas|gallery for content, no more flash",
@@ -33,6 +34,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         "draw page loads embed.js immediately when ?doodlebook= param is present, skipping animation wait",
         "Replay toolbar UI: blur background + thick border + custom progress bar for light/dark, solid button backgrounds, bold text",
         "Admin work list now shows recording file size (KB/MB)",
+        "Recording storage now gzip-compressed (~70% space saved), reads auto-detect compressed vs plain, old works replay without migration",
       ],
       "zh-TW": [
         "嵌入頁拆分為獨立路由：/embed 設定頁與 /embed/full|canvas|gallery 內容頁徹底分離，不再閃現",
