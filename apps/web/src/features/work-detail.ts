@@ -116,7 +116,14 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
       if (!work) {
         return;
       }
-      const copied = await copyText(buildWorkShareText(work, location.href));
+      // 嵌入模式：分享博客页面地址 + ?doodlebook=works/xxx，别人点链接回到博客内嵌展示
+      const isEmbed = window.self !== window.top;
+      const shareUrl = isEmbed && document.referrer
+        ? document.referrer.split(/[?#]/)[0] +
+          "?doodlebook=works/" +
+          encodeURIComponent(work.id)
+        : location.href;
+      const copied = await copyText(buildWorkShareText(work, shareUrl));
       setDetailMessage(
         copied
           ? t("detail.shareContentCopied")

@@ -9,6 +9,53 @@
   const embedOrigin = scriptUrl.origin;
   const processed = new WeakSet();
 
+  // 检测 ?doodlebook= 参数：分享链接打开时自动嵌入作品详情
+  const doodlebookParam = new URLSearchParams(window.location.search).get(
+    "doodlebook",
+  );
+  if (doodlebookParam) {
+    const detailUrl = new URL(`/${doodlebookParam}`, embedOrigin);
+    if (window.location.origin !== "null") {
+      detailUrl.searchParams.set("host", window.location.origin);
+    }
+    const frame = document.createElement("iframe");
+    frame.src = detailUrl.href;
+    frame.title = "Doodlebook work detail";
+    frame.loading = "lazy";
+    frame.allow = "clipboard-write";
+    frame.style.display = "block";
+    frame.style.width = "100%";
+    frame.style.height = "1200px";
+    frame.style.border = "0";
+    frame.style.background = "transparent";
+    document.body.append(frame);
+
+    window.addEventListener("message", (event) => {
+      if (
+        event.origin !== embedOrigin ||
+        event.source !== frame.contentWindow ||
+        typeof event.data !== "object" ||
+        event.data === null ||
+        event.data.type !== "doodlebook:height"
+      ) {
+        return;
+      }
+      const height = Number(event.data.height);
+      if (!Number.isFinite(height)) {
+        return;
+      }
+      frame.style.height = `${Math.min(20_000, Math.max(320, Math.ceil(height)))}px`;
+    });
+
+    frame.addEventListener("load", () => {
+      frame.contentWindow?.postMessage(
+        { type: "doodlebook:request-height" },
+        embedOrigin,
+      );
+    });
+    return; // 分享链接模式，不走正常嵌入流程
+  }
+
   const mountFrame = (element, config) => {
     if (processed.has(element)) {
       return;
