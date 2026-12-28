@@ -67,7 +67,7 @@ Astro 7 的 Cloudflare 集成会生成 `@astrojs/cloudflare/entrypoints/server` 
 - 透明内容层使用 `destination-out` 实现橡皮擦，再合成到白色背景。
 - 每条笔迹或清空是一次历史命令；撤销后新增命令会裁剪重做分支。
 - 事件不仅记录最终笔迹，还记录 undo、redo 和 clear。
-- IndexedDB 草稿不包含邮箱。
+- IndexedDB 草稿保存绘画、留言、昵称、邮箱和网址；刷新时恢复，发布成功后只清除绘画和留言，保留昵称、邮箱和网址。
 
 ### Recording / Replay
 

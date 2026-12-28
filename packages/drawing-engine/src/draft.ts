@@ -7,6 +7,7 @@ const CURRENT_DRAFT_KEY = "current";
 
 export interface WorkDraftForm {
   nickname: string;
+  email?: string;
   website: string;
   title?: string;
   description?: string;

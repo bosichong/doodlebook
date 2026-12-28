@@ -13,9 +13,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <div class="privacy-copy">
     <h2 data-i18n="privacy.savedHeading">我们保存什么</h2>
     <p data-i18n="privacy.savedBody">
-      邮箱为必填项，并以应用层加密形式存储。邮箱不会出现在公开
-      API、作品详情或分享链接中，也不会进入自动保存在浏览器里的草稿。投稿与点赞限流仅保存
-      临时的密钥哈希 IP，不保存原始 IP。
+      提交的邮箱会以应用层加密形式存储在服务器，不会公开。为免每次重复填写，昵称、邮箱和网址会保留在当前浏览器的
+      IndexedDB
+      草稿中；清除站点数据后它们会被删除。投稿与点赞限流只保存临时的密钥哈希
+      IP；投稿、点赞和管理后台的审计日志会记录访客 IP 地址与浏览器
+      User-Agent，仅在后台可见。
     </p>
     <h2 data-i18n="privacy.anonymousHeading">匿名创作</h2>
     <p data-i18n="privacy.anonymousBody">
@@ -25,8 +27,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     </p>
     <h2 data-i18n="privacy.draftHeading">本地草稿</h2>
     <p data-i18n="privacy.draftBody">
-      当前绘画、留言和昵称会保存在
-      IndexedDB，刷新页面后可恢复。发布成功后草稿会被清除。
+      当前绘画和留言会保存在 IndexedDB
+      草稿中，刷新页面后可恢复。发布成功后只清除绘画和留言，昵称、邮箱和网址会保留在浏览器中供下一次创作使用，直到清除站点数据。
     </p>
   </div>
 </BaseLayout>

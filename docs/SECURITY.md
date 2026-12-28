@@ -49,7 +49,7 @@
 
 ### 邮箱
 
-- 表单必填；服务端再次校验格式与长度。
+- 选填；服务端再次校验格式与长度。
 - AES-GCM 应用层加密。
 - 随机 12 字节 IV。
 - 固定 additional authenticated data。
@@ -57,7 +57,7 @@
 - 密钥来自 Worker Secret。
 - 公开 API、R2、日志和管理列表均不返回邮箱；仅管理员在后台点击「查看邮箱」时通过
   `GET /api/admin/works/:id/email` 按需解密，并写入 `view_email` 审计日志。
-- 草稿不保存邮箱。
+- IndexedDB 草稿包含昵称、邮箱和网址（邮箱在浏览器内为明文），刷新时恢复，发布成功后继续保留，清除站点数据即可删除。提交到服务器的邮箱仍按上述加密规则处理。
 - 数据备份（`GET /api/admin/backup/export` / `POST /api/admin/backup/import`）仅管理员可用，
   导出文件里的邮箱仍是密文；导入只接受 `doodlebook/` 前缀的 R2 key，且先完成全部校验再写入，
   并写入 `backup_export` / `backup_import` 审计日志。
