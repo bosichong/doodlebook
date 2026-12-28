@@ -31,14 +31,14 @@
 如果博客编辑器不允许插入脚本，也可以直接使用 iframe：
 
 ```text
-https://draw.suiyan.cc/embed?mode=full
-https://draw.suiyan.cc/embed?mode=canvas
-https://draw.suiyan.cc/embed?mode=gallery
+https://draw.suiyan.cc/embed/full
+https://draw.suiyan.cc/embed/canvas
+https://draw.suiyan.cc/embed/gallery
 ```
 
 ```html
 <iframe
-  src="https://draw.suiyan.cc/embed?mode=full"
+  src="https://draw.suiyan.cc/embed/full"
   title="Doodlebook"
   loading="lazy"
   allow="clipboard-write"
@@ -50,6 +50,27 @@ https://draw.suiyan.cc/embed?mode=gallery
   "
 ></iframe>
 ```
+
+## 分享代码（回放嵌入）
+
+在作品详情页点「分享代码」，可以得到一段纯 iframe 代码，粘贴到博客、markdown
+文档或其他任何支持 HTML 的位置即可播放这幅画的回放（自动播放，附播放/暂停按钮
+和进度条，速度下拉可调）。代码里的宽高全部走 CSS：宽度 100%、最大 800px、
+`aspect-ratio` 撑高，画面随视口缩放，不会挤爆页面：
+
+```html
+<iframe
+  src="https://draw.suiyan.cc/embed/replay?work=作品ID&speed=2"
+  title="Doodlebook 回放"
+  style="width:100%;max-width:800px;aspect-ratio:800/600;height:auto;border:0;display:block;margin:0 auto"
+  loading="lazy"
+  allow="clipboard-write"
+>
+</iframe>
+```
+
+`speed` 取 `1` / `2` / `4`（默认 2）。页面加载后自动开始回放；嵌入页透明底，
+放白底、黑底页面都成立。
 
 ## 单一通用主题
 

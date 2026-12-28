@@ -1,0 +1,48 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Replay" minimal>
+  <div class="replay-share" data-replay-share>
+    <canvas
+      id="replay-canvas"
+      width="640"
+      height="480"
+      aria-label="绘画回放画布"
+      data-i18n-attr="aria-label:replay.canvasAria"></canvas>
+    <p class="form-status" data-replay-message role="status"></p>
+    <div class="replay-controls" data-replay-controls hidden>
+      <button
+        class="button secondary-button"
+        type="button"
+        id="replay-play"
+        data-i18n="replay.play"
+      >
+        播放
+      </button>
+      <label class="replay-progress">
+        <span class="visually-hidden" data-i18n="replay.progress">
+          回放进度
+        </span>
+        <input id="replay-progress" type="range" min="0" max="1" value="0" />
+      </label>
+      <output id="replay-current" for="replay-progress">0:00.0</output>
+      <span aria-hidden="true">/</span>
+      <output id="replay-total">0:00.0</output>
+      <label class="speed-control replay-share-speed">
+        <span data-i18n="replay.speed">速度</span>
+        <select id="replay-speed">
+          <option value="1">1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { mountReplayShare } from "../../features/replay-share";
+
+  mountReplayShare();
+</script>
