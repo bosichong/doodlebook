@@ -9,11 +9,11 @@ Doodlebook 支持多种正式生产方式，它们使用同一份 Worker 请求�
 | Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2             | 免运维、自动扩展                     |
 | Vercel + MongoDB    | 连接仓库到 Vercel              | MongoDB Atlas（文档 + GridFS） | 免运维、自动扩展                     |
 | Netlify + MongoDB   | 连接仓库到 Netlify             | MongoDB Atlas（文档 + GridFS） | 不用 Cloudflare 账号、不想维护服务器 |
-| 自有服务器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data`       | VPS、独服、NAS、支持 Docker 的云主机 |
-| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录            | 不使用容器的 Linux 主机              |
+| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录            | VPS、独服、NAS、云主机               |
 
-自有服务器的完整 Docker、反向代理、systemd、备份和更新步骤见
-[SELF_HOSTING.md](./SELF_HOSTING.md)。
+自有服务器的完整反向代理、systemd、备份和更新步骤见
+[SELF_HOSTING.md](./SELF_HOSTING.md)；国内云主机（阿里云/腾讯云）的逐步安装指南见
+[云主机部署指南](../deploy/cloud-vps.md)。
 
 ### 数据隔离
 
@@ -25,7 +25,7 @@ Doodlebook 支持多种正式生产方式，它们使用同一份 Worker 请求�
 | Cloudflare 生产 | `pnpm deploy:production`       | Cloudflare 远程 D1                | Cloudflare 远程 R2   | 否           |
 | Netlify 生产    | `git push`（Netlify 自动构建） | MongoDB Atlas 库 `MONGO_DB`       | GridFS（同库）       | 否           |
 | Vercel 生产     | `git push`（Vercel 自动构建）  | MongoDB Atlas 库 `MONGO_DB`       | GridFS（同库）       | 否           |
-| Docker 生产     | `docker compose up -d --build` | 卷 `doodlebook-data`              | 卷 `doodlebook-data` | 否           |
+| 自托管生产     | `pnpm start:server`            | `DATA_DIR` 目录                  | `DATA_DIR` 目录      | 否           |
 
 本地模式使用 Node SQLite 与文件系统适配器，不使用 Cloudflare 凭据；生产部署显式使用
 `--env production`。本地数据目录、SQLite 文件和 `backups/` 均被 Git 忽略。
@@ -34,7 +34,7 @@ Doodlebook 支持多种正式生产方式，它们使用同一份 Worker 请求�
 
 - Node.js 24+
 - pnpm 11+（没有就 `corepack enable`，或 `npm i -g pnpm@11`）
-- Git；Docker 部署需要 Docker Engine + Compose v2
+- Git
 - 只有 Cloudflare 方案需要 Wrangler 登录（用 `pnpm dlx` 临时拉取，不用全局安装）
 
 ## 本地安装与运行
@@ -50,7 +50,7 @@ pnpm local:start        # 等价于 pnpm dev：先构建 Astro，再起本地 Wo
   `admin / admin`（首次访问会跳 `/admin/login`）
 - 本地 D1 `.wrangler/dev/doodlebook.sqlite`、本地 R2 `.wrangler/dev/r2/`：Node 内置 SQLite
   加文件系统模拟，不用 Cloudflare 账号
-- 从容器 / 局域网访问：`LOCAL_HOST=0.0.0.0 PORT=8787 pnpm local:start`
+- 从局域网访问：`LOCAL_HOST=0.0.0.0 PORT=8787 pnpm local:start`
 - 重置本地数据：`pnpm local:reset`
 - 不占端口的冒烟验证（临时目录，不动本地和生产数据）：`pnpm local:smoke`
 - 需要 HMR 时开两个终端：`pnpm dev:worker`（Worker 端口 8787）和 `pnpm dev:web`

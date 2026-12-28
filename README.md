@@ -6,8 +6,8 @@
 
 Doodlebook 是一个轻量级在线绘画与回放留言簿。访客可以在固定画布上绘画、撤销和重做，填写留言、昵称、邮箱与可选个人网址后立即公开；其他人可以点赞，并按 2×/4×/8× 速度回放创作过程。
 
-项目保留 Cloudflare Workers 的无服务器部署方式，也支持 Vercel、Netlify + MongoDB Atlas、Docker 或
-Node.js 部署；本地开发、各自托管平台的生产环境使用相互独立的数据。
+项目保留 Cloudflare Workers 的无服务器部署方式，也支持 Vercel、Netlify + MongoDB Atlas 或
+Node.js 自托管部署；本地开发、各自托管平台的生产环境使用相互独立的数据。
 
 项目源码：<https://github.com/bosichong/doodlebook>
 
@@ -70,7 +70,7 @@ pnpm local:start
 本地模式默认管理员账号为 `admin / admin`，通过 `/admin/login` 登录后管理作品、留言和系统设置。
 本地数据完全位于 `.wrangler/dev/`，不会读取或写入在线生产环境的 D1/R2，也不会自动同步到生产。
 
-需要从容器、局域网或端口转发访问时，监听所有网卡：
+需要从局域网或端口转发访问时，监听所有网卡：
 
 ```bash
 LOCAL_HOST=0.0.0.0 PORT=8787 pnpm local:start
@@ -108,9 +108,8 @@ Astro 开发服务器监听 `http://127.0.0.1:4321`，并把 `/api`、`/media` �
 | Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2           | 免运维、自动扩展      | [部署指南](./docs/deploy/cloudflare-workers.md)（推荐）                |
 | Vercel + MongoDB    | 连接仓库到 Vercel              | MongoDB Atlas（文档+GridFS） | 免运维、自动扩展      | [部署指南](./docs/deploy/vercel-mongo.md)                              |
 | Netlify + MongoDB   | 连接仓库到 Netlify             | MongoDB Atlas（文档+GridFS） | 不用 Cloudflare 账号  | [部署指南](./docs/deploy/netlify-mongo.md)                             |
-| 自有服务器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data`     | VPS、独服、NAS        | [部署指南](./docs/deploy/docker.md)                                   |
-| 云主机（阿里云/腾讯云） | 见云主机指南                | 命名卷 `doodlebook-data`     | 国内云主机用户        | [云主机部署指南](./docs/deploy/cloud-vps.md)                         |
-| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录          | 不用容器的 Linux 主机 | [自托管部署](./docs/SELF_HOSTING.md)                                   |
+| 云主机（阿里云/腾讯云） | 源码安装，见云主机指南        | `DATA_DIR` 目录              | 国内云主机用户        | [云主机部署指南（源码安装）](./docs/deploy/cloud-vps.md)             |
+| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录          | Linux 主机               | [自托管部署](./docs/SELF_HOSTING.md)                                   |
 
 各语言版本：[English](./docs/deploy/cloudflare-workers.en.md) · [繁體中文](./docs/deploy/cloudflare-workers.zh-TW.md)
 
@@ -205,7 +204,7 @@ pnpm check           # 格式、Lint、类型、测试、构建
 
 - 本地部署（`pnpm local:start`）只使用 `.wrangler/dev/doodlebook.sqlite` 和
   `.wrangler/dev/r2/`，通过本地适配器读写，不调用生产 D1/R2。
-- Docker/Node 启动时会自动执行尚未应用的 SQLite migrations。
+- Node/自托管启动时会自动执行尚未应用的 SQLite migrations。
 - 在线生产部署（`pnpm deploy:production`）明确使用 `--env production`，连接
   `wrangler.jsonc` 中 production 环境绑定的远程 D1/R2。
 - Netlify 生产把数据写到 MongoDB Atlas（`MONGO_DB` 指那个库），与 D1/R2、本地数据互不相通。
@@ -258,9 +257,8 @@ pnpm check           # 格式、Lint、类型、测试、构建
 - [Cloudflare Workers 部署](./docs/deploy/cloudflare-workers.md)
 - [Vercel + MongoDB 部署](./docs/deploy/vercel-mongo.md)
 - [Netlify + MongoDB 部署](./docs/deploy/netlify-mongo.md)
-- [Docker 自托管部署](./docs/deploy/docker.md)
 - [云主机部署指南（阿里云/腾讯云）](./docs/deploy/cloud-vps.md)
-- [自有服务器与 Docker 部署](./docs/SELF_HOSTING.md)
+- [自有服务器部署](./docs/SELF_HOSTING.md)
 - [安全](./docs/SECURITY.md)
 - [iframe 嵌入](./docs/EMBEDDING.md)
 - [备份与恢复](./docs/BACKUP.md)

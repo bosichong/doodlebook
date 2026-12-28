@@ -48,7 +48,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
         <p data-i18n="docs.installLead">
           Doodlebook 使用 pnpm workspace，本地模式不依赖
           Cloudflare；生产环境既支持 Cloudflare
-          Workers，也可以部署到自己的服务器或 Docker 平台。
+          Workers，也可以部署到自己的服务器。
         </p>
 
         <div class="docs-callout">
@@ -88,7 +88,7 @@ pnpm local:start</code></pre>
         <p class="docs-note" data-i18n="docs.installDataIsolation">
           本地数据保存在 .wrangler/dev，并且不会提交到
           Git。本地作品、图片和设置不会自动同步到生产；Cloudflare 生产使用远程
-          D1/R2，Docker 生产使用独立数据卷。
+          D1/R2，自托管生产使用 DATA_DIR 目录。
         </p>
 
         <h3 data-i18n="docs.deployOptionsHeading">生产部署方案</h3>
@@ -115,9 +115,9 @@ pnpm local:start</code></pre>
                 </td>
               </tr>
               <tr>
-                <td>Docker</td>
-                <td data-i18n="docs.deployDockerBody">
-                  适用于 VPS、独服、NAS 或支持持久卷的 Docker 云平台。
+                <td>云主机</td>
+                <td data-i18n="docs.deployCloudVpsBody">
+                  国内云主机（阿里云/腾讯云）源码安装部署，逐步指南见项目文档。
                 </td>
               </tr>
               <tr>
@@ -326,36 +326,6 @@ EMAIL_ENCRYPTION_KEY=&lt;openssl rand -base64 32&gt;</code></pre>
           netlify:local（监听 8788）。
         </p>
 
-        <h3 data-i18n="docs.deployDockerHeading">Docker 自托管</h3>
-        <p data-i18n="docs.deployDockerDescription">
-          只需要 Docker Engine 和 Compose v2（本机不必装
-          Node/pnpm）。克隆仓库后复制服务器环境变量模板，填写 HTTPS
-          域名和密钥，再启动 Compose。数据会保存在独立命名卷 doodlebook-data
-          中，与本地和 Cloudflare 生产数据互不影响。
-        </p>
-        <p data-i18n="docs.deployDockerEnv">
-          编辑 .env.production 时至少填写这四项：PUBLIC_APP_URL（最终 HTTPS
-          地址）、ADMIN_USERNAME、ADMIN_PASSWORD（openssl rand -base64 24
-          生成）、EMAIL_ENCRYPTION_KEY（openssl rand -base64 32 生成）；不能保留
-          replace-with-a-strong-password 之类的示例值。其他选项见项目根目录的
-          .env.server.example 注释。
-        </p>
-        <pre
-          class="docs-code"><code>git clone https://github.com/bosichong/doodlebook.git
-cd doodlebook
-cp .env.server.example .env.production
-chmod 600 .env.production
-docker compose up -d --build
-docker compose logs -f doodlebook</code></pre>
-        <p class="docs-note" data-i18n="docs.deployDockerProxy">
-          容器默认监听 127.0.0.1:8787，请用 Caddy、Nginx 或云平台负载均衡提供
-          HTTPS，并把 PUBLIC_APP_URL 设置为最终外网地址。Nginx 需要传递
-          Host、X-Forwarded-Proto、X-Forwarded-Host、X-Forwarded-For，并把
-          client_max_body_size 设为 64m（否则备份导入会 413）。模板里的
-          TRUST_PROXY=true 适用于反代场景，直接把 8787 端口暴露到公网时改成
-          false。
-        </p>
-
         <h3 data-i18n="docs.deployNodeHeading">Node.js + systemd</h3>
         <p data-i18n="docs.deployNodeDescription">
           服务器已安装 Node.js 24 时，克隆仓库后可以使用 pnpm start:server
@@ -370,10 +340,9 @@ pnpm build
 pnpm start:server</code></pre>
         <h3 data-i18n="docs.updateHeading">更新已有部署</h3>
         <p data-i18n="docs.updateSelfHostedBody">
-          Docker 或 Node.js 自托管更新：拉取新代码后执行 pnpm install && pnpm
-          build；Docker 再执行 docker compose up -d --build，systemd
-          则重启服务。SQLite migration 会在服务启动时自动执行，数据在数据卷或
-          DATA_DIR 里不受影响。
+          Node.js 自托管更新：拉取新代码后执行 pnpm install && pnpm
+          build，再重启 systemd 服务。SQLite migration 会在服务启动时自动执行，
+          数据在 DATA_DIR 里不受影响。
         </p>
         <p class="docs-note" data-i18n="docs.deploySecretsNote">
           无论选择哪种平台，都请先备份原有数据，并把 EMAIL_ENCRYPTION_KEY
@@ -396,13 +365,13 @@ openssl rand -base64 32   # EMAIL_ENCRYPTION_KEY</code></pre>
 pnpm dlx wrangler@4.34.0 secret put ADMIN_PASSWORD --env production
 pnpm dlx wrangler@4.34.0 secret put EMAIL_ENCRYPTION_KEY --env production
 
-# Docker: write both generated values into .env.production</code></pre>
+# 自托管：把两个值写入 .env.production</code></pre>
 
         <h3 data-i18n="docs.changeAdminHeading">修改管理员用户名或密码</h3>
         <p data-i18n="docs.changeAdminBody">
           Cloudflare 环境修改 wrangler.jsonc 中的 ADMIN_USERNAME，并用 wrangler
-          secret put 更新 ADMIN_PASSWORD 后重新部署。Docker 或 systemd
-          环境修改对应的环境变量文件，再重建容器或重启服务。已有会话最长保留 7
+          secret put 更新 ADMIN_PASSWORD 后重新部署。systemd
+          环境修改对应的环境变量文件，再重启服务。已有会话最长保留 7
           天；如需立即全部退出，请清空数据库中的 admin_sessions 表。
         </p>
         <pre
@@ -410,8 +379,8 @@ pnpm dlx wrangler@4.34.0 secret put EMAIL_ENCRYPTION_KEY --env production
 pnpm dlx wrangler@4.34.0 secret put ADMIN_PASSWORD --env production
 pnpm deploy:production
 
-# Docker self-hosting (edit .env.production first)
-docker compose up -d --force-recreate</code></pre>
+# 自托管：先编辑 .env.production，再重启服务
+systemctl restart doodlebook</code></pre>
         <p class="docs-note" data-i18n="docs.changeAdminNote">
           修改管理员密码不会改变邮箱加密密钥。不要为了修改管理员密码而更换
           EMAIL_ENCRYPTION_KEY。

@@ -6,7 +6,7 @@ Languages: [简体中文](./README.md) | [English](./README.en.md) | [繁體中�
 
 Doodlebook is a lightweight online drawing and replay guestbook. Visitors draw on a fixed canvas, undo and redo, then publish immediately with a message, nickname, email and optional personal website; others can like works and replay the whole drawing process at 2×/4×/8× speed.
 
-The project keeps the serverless Cloudflare Workers deployment and also supports Vercel, Netlify + MongoDB Atlas, Docker or Node.js; local development and each hosted production environment use separate data.
+The project keeps the serverless Cloudflare Workers deployment and also supports Vercel, Netlify + MongoDB Atlas or Node.js self-hosting; local development and each hosted production environment use separate data.
 
 Source code: <https://github.com/bosichong/doodlebook>
 
@@ -107,9 +107,8 @@ Five ways to run for real, each with independent data; full steps for each metho
 | Cloudflare Workers      | `pnpm deploy:production`       | Cloudflare D1 + R2       | Zero ops, auto scaling         | [Deployment guide](./docs/deploy/cloudflare-workers.en.md) (recommended)              |
 | Vercel + MongoDB        | connect the repo to Vercel     | MongoDB Atlas + GridFS   | Zero ops, auto scaling         | [Deployment guide](./docs/deploy/vercel-mongo.en.md)                                  |
 | Netlify + MongoDB       | connect the repo to Netlify    | MongoDB Atlas + GridFS   | No Cloudflare account needed   | [Deployment guide](./docs/deploy/netlify-mongo.en.md)                                 |
-| Self-hosted with Docker | `docker compose up -d --build` | Volume `doodlebook-data` | VPS, dedicated servers, NAS    | [Deployment guide](./docs/deploy/docker.en.md)                                        |
-| Cloud VPS (Aliyun / Tencent) | see the cloud guide      | Volume `doodlebook-data` | Cloud host users in China    | [Cloud VPS guide](./docs/deploy/cloud-vps.md) (Chinese; most detailed)               |
-| Node.js + systemd       | `pnpm start:server`            | Local `DATA_DIR`         | Linux hosts without containers | [Self-hosting guide](./docs/SELF_HOSTING.md)                                          |
+| Cloud VPS (Aliyun / Tencent) | source install, see cloud guide | `DATA_DIR` directory          | Cloud host users in China    | [Cloud VPS guide (source install)](./docs/deploy/cloud-vps.md) (Chinese; most detailed) |
+| Node.js + systemd       | `pnpm start:server`            | Local `DATA_DIR`         | Linux hosts              | [Self-hosting guide](./docs/SELF_HOSTING.md)                                          |
 
 Other languages: [简体中文](./docs/deploy/cloudflare-workers.md) · [繁體中文](./docs/deploy/cloudflare-workers.zh-TW.md)
 
@@ -204,7 +203,7 @@ See [API.md](./docs/API.md) for the full protocol.
 
 - Local deployment (`pnpm local:start`) only uses `.wrangler/dev/doodlebook.sqlite` and
   `.wrangler/dev/r2/` through the local adapter; it never calls production D1/R2.
-- Docker/Node runs pending SQLite migrations automatically on startup.
+- Node/self-hosted runs pending SQLite migrations automatically on startup.
 - Online production (`pnpm deploy:production`) explicitly uses `--env production`, connecting to
   the remote D1/R2 bound in `wrangler.jsonc` for the production environment.
 - Netlify production writes to MongoDB Atlas (the `MONGO_DB` database), separate from D1/R2 and local data.
@@ -257,8 +256,7 @@ The corresponding place on the site is the admin “About” panel.
 - [Cloudflare Workers deployment](./docs/deploy/cloudflare-workers.en.md)
 - [Vercel + MongoDB deployment](./docs/deploy/vercel-mongo.en.md)
 - [Netlify + MongoDB deployment](./docs/deploy/netlify-mongo.en.md)
-- [Docker self-hosting](./docs/deploy/docker.en.md)
-- [Self-hosting and Docker](./docs/SELF_HOSTING.md)
+- [Self-hosting on your own server](./docs/SELF_HOSTING.md)
 - [Security](./docs/SECURITY.md)
 - [iframe embedding](./docs/EMBEDDING.md)
 - [Backup and restore](./docs/BACKUP.md)

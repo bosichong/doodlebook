@@ -387,7 +387,7 @@ const messages = {
     "docs.tocTips": "Troubleshooting",
     "docs.installHeading": "Install and deploy",
     "docs.installLead":
-      "Doodlebook uses a pnpm workspace. Local mode does not require Cloudflare; production can run on Cloudflare Workers, Netlify + MongoDB Atlas, your own server, or a Docker platform.",
+      "Doodlebook uses a pnpm workspace. Local mode does not require Cloudflare; production can run on Cloudflare Workers, Netlify + MongoDB Atlas, or your own server.",
     "docs.installRequirementLabel": "Requirements",
     "docs.installRequirementBody":
       "Node.js 24 or later and pnpm 11 or later are required. Check with node -v and pnpm -v; without pnpm run corepack enable (or npm i -g pnpm@11).",
@@ -395,7 +395,7 @@ const messages = {
     "docs.installLocalBody":
       "Clone the repo, install dependencies and start the complete local application. The first run prepares local SQLite and filesystem-backed R2 automatically.",
     "docs.installDataIsolation":
-      "Local data stays in .wrangler/dev and is ignored by Git. Local works, images, and settings never sync automatically to production; Cloudflare production uses remote D1/R2, Netlify production uses MongoDB Atlas, while Docker production uses a dedicated volume.",
+      "Local data stays in .wrangler/dev and is ignored by Git. Local works, images, and settings never sync automatically to production; Cloudflare production uses remote D1/R2, Netlify production uses MongoDB Atlas, and self-hosted production uses a DATA_DIR directory.",
     "docs.installAppUrl": "Application URL",
     "docs.installAdminUrl": "Admin URL",
     "docs.installAdminDefault": "Local default login",
@@ -455,23 +455,19 @@ const messages = {
       "Open https://your-domain/api/health and confirm database, storage and configuration are ok, then log in at /admin/login. Later updates are just git push: Netlify rebuilds and redeploys automatically, and data in Atlas and GridFS is untouched.",
     "docs.deployNetlifyNote":
       "Two things to know: Netlify functions buffer requests and responses up to 6 MB, so backup export/import and very large submissions must stay under that (Cloudflare and self-hosted are roomier). To try this path locally without a Netlify account: docker run -d --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7, then MONGO_URI=mongodb://127.0.0.1:27077 PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development pnpm netlify:local (listens on 8788).",
-    "docs.deployDockerBody":
-      "Works on VPS hosts, dedicated servers, NAS, and Docker cloud platforms with a persistent volume.",
+    "docs.deployCloudVpsBody":
+      "Source install on Chinese cloud hosts (Aliyun ECS / Tencent Cloud CVM); see the repo docs/deploy/cloud-vps.md guide.",
     "docs.deployNodeBody":
       "Runs directly on Linux with SQLite and local filesystem storage.",
-    "docs.deployDockerHeading": "Self-hosted Docker",
-    "docs.deployDockerDescription":
-      "Only Docker Engine and Compose v2 are required (no local Node/pnpm). Clone the repo, copy the server environment template, enter the HTTPS domain and secrets, and start Compose. Data stays in the dedicated doodlebook-data volume and never mixes with local or Cloudflare production data.",
-    "docs.deployDockerEnv":
-      "Edit .env.production and fill at least four values: PUBLIC_APP_URL (final HTTPS address), ADMIN_USERNAME, ADMIN_PASSWORD (openssl rand -base64 24), EMAIL_ENCRYPTION_KEY (openssl rand -base64 32). Do not keep sample values like replace-with-a-strong-password; see .env.server.example for the other options.",
-    "docs.deployDockerProxy":
-      "The container listens on 127.0.0.1:8787 by default. Provide HTTPS through Caddy, Nginx, or the cloud load balancer and set PUBLIC_APP_URL to the final public address. Nginx must forward Host, X-Forwarded-Proto, X-Forwarded-Host and X-Forwarded-For and set client_max_body_size 64m (otherwise backup import returns 413). The template ships TRUST_PROXY=true for reverse proxies; set it to false if you expose port 8787 directly.",
+    "docs.deployCloudVpsHeading": "Cloud host (Aliyun / Tencent)",
+    "docs.deployCloudVpsDescription":
+      "For Chinese cloud host users: install Node.js 24 + pnpm from source (no Docker), whitelist ports 22/80/443 in the security group, then follow docs/deploy/cloud-vps.md step by step.",
     "docs.deployNodeHeading": "Node.js + systemd",
     "docs.deployNodeDescription":
       "On a server with Node.js 24, clone the repo and run the production service with pnpm start:server. Set the domain, admin password, encryption key, and a dedicated DATA_DIR via environment variables, then run it under systemd behind an HTTPS reverse proxy.",
     "docs.updateHeading": "Updating an existing deployment",
     "docs.updateSelfHostedBody":
-      "For Docker or Node.js self-hosting: pull the new code, run pnpm install && pnpm build, then docker compose up -d --build (Docker) or restart the systemd service. SQLite migrations apply automatically on startup; data in the volume or DATA_DIR is untouched.",
+      "For Node.js self-hosting: pull the new code, run pnpm install && pnpm build, then restart the systemd service. SQLite migrations apply automatically on startup; data in DATA_DIR is untouched.",
     "docs.deploySecretsNote":
       "Whichever platform you choose, back up existing data first and keep EMAIL_ENCRYPTION_KEY safe. Historical encrypted emails cannot be decrypted after changing that key.",
     "docs.deployCredentialsHeading":
@@ -480,7 +476,7 @@ const messages = {
       "Generate separate values for the administrator password and email encryption key; do not reuse them. ADMIN_PASSWORD only controls admin login and can be changed. EMAIL_ENCRYPTION_KEY encrypts submitted emails and must remain stable and backed up after the first submission.",
     "docs.changeAdminHeading": "Change the administrator username or password",
     "docs.changeAdminBody":
-      "On Cloudflare, edit ADMIN_USERNAME in wrangler.jsonc, update ADMIN_PASSWORD with wrangler secret put, and redeploy. On Docker or systemd, edit the matching environment file and recreate the container or restart the service. Existing sessions last up to 7 days; delete the admin_sessions table to sign every session out immediately.",
+      "On Cloudflare, edit ADMIN_USERNAME in wrangler.jsonc, update ADMIN_PASSWORD with wrangler secret put, and redeploy. On systemd, edit the environment file and restart the service. Existing sessions last up to 7 days; delete the admin_sessions table to sign every session out immediately.",
     "docs.changeAdminNote":
       "Changing the administrator password does not change the email encryption key. Do not replace EMAIL_ENCRYPTION_KEY when only changing the admin password.",
     "docs.integrateHeading": "Website embedding",
@@ -1052,7 +1048,7 @@ const messages = {
     "docs.tocTips": "常见问题",
     "docs.installHeading": "安装与部署",
     "docs.installLead":
-      "Doodlebook 使用 pnpm workspace。本地模式不依赖 Cloudflare；生产环境既可以部署到 Cloudflare Workers，也可以走 Netlify + MongoDB Atlas，或者运行在自己的服务器、Docker 平台。",
+      "Doodlebook 使用 pnpm workspace。本地模式不依赖 Cloudflare；生产环境既可以部署到 Cloudflare Workers，也可以走 Netlify + MongoDB Atlas，或者运行在自己的服务器上。",
     "docs.installRequirementLabel": "运行要求",
     "docs.installRequirementBody":
       "需要 Node.js 24 或更高版本，以及 pnpm 11 或更高版本。用 node -v 和 pnpm -v 检查；没有 pnpm 时执行 corepack enable（或 npm i -g pnpm@11）。",
@@ -1060,7 +1056,7 @@ const messages = {
     "docs.installLocalBody":
       "克隆仓库后安装依赖并运行完整本地应用。首次启动会自动准备本地 SQLite 与文件型 R2，无需额外数据库。",
     "docs.installDataIsolation":
-      "本地数据保存在 .wrangler/dev，并且不会提交到 Git。本地作品、图片和设置不会自动同步到生产；Cloudflare 生产使用远程 D1/R2，Netlify 生产使用 MongoDB Atlas，Docker 生产使用独立数据卷。",
+      "本地数据保存在 .wrangler/dev，并且不会提交到 Git。本地作品、图片和设置不会自动同步到生产；Cloudflare 生产使用远程 D1/R2，Netlify 生产使用 MongoDB Atlas，自托管生产使用 DATA_DIR 目录。",
     "docs.installAppUrl": "应用地址",
     "docs.installAdminUrl": "管理后台",
     "docs.installAdminDefault": "本地默认账号",
@@ -1118,23 +1114,19 @@ const messages = {
       "访问 https://你的域名/api/health，确认 database、storage、configuration 都是 ok，再到 /admin/login 登录。以后更新只要 git push，Netlify 会自动重建并部署，Atlas 和 GridFS 里的数据不受影响。",
     "docs.deployNetlifyNote":
       "两个限制要知道：Netlify 函数请求/响应缓冲上限 6 MB，备份导出导入或特别大的投稿要控制在这个范围（Cloudflare 和自托管更宽松）。想不注册 Netlify 先在本地试这套：docker run -d --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7，然后 MONGO_URI=mongodb://127.0.0.1:27077 PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development pnpm netlify:local（监听 8788）。",
-    "docs.deployDockerBody":
-      "适用于 VPS、独立服务器、NAS 或支持持久卷的 Docker 云平台。",
+    "docs.deployCloudVpsBody":
+      "国内云主机（阿里云/腾讯云）源码安装部署，逐步指南见项目 docs/deploy/cloud-vps.md。",
     "docs.deployNodeBody":
       "直接在 Linux 主机运行，使用 SQLite 和本地文件目录。",
-    "docs.deployDockerHeading": "Docker 自托管",
-    "docs.deployDockerDescription":
-      "只需要 Docker Engine 和 Compose v2（本机不必装 Node/pnpm）。克隆仓库后复制服务器环境变量模板，填写 HTTPS 域名和密钥，再启动 Compose。数据会保存在独立命名卷 doodlebook-data 中，与本地和 Cloudflare 生产数据互不影响。",
-    "docs.deployDockerEnv":
-      "编辑 .env.production 时至少填写这四项：PUBLIC_APP_URL（最终 HTTPS 地址）、ADMIN_USERNAME、ADMIN_PASSWORD（openssl rand -base64 24 生成）、EMAIL_ENCRYPTION_KEY（openssl rand -base64 32 生成）；不能保留 replace-with-a-strong-password 之类的示例值。其他选项见项目根目录的 .env.server.example 注释。",
-    "docs.deployDockerProxy":
-      "容器默认监听 127.0.0.1:8787，请用 Caddy、Nginx 或云平台负载均衡提供 HTTPS，并把 PUBLIC_APP_URL 设置为最终外网地址。Nginx 需要传递 Host、X-Forwarded-Proto、X-Forwarded-Host、X-Forwarded-For，并把 client_max_body_size 设为 64m（否则备份导入会 413）。模板里的 TRUST_PROXY=true 适用于反代场景，直接把 8787 端口暴露到公网时改成 false。",
+    "docs.deployCloudVpsHeading": "云主机（阿里云/腾讯云）",
+    "docs.deployCloudVpsDescription":
+      "面向国内云主机用户：不用 Docker，直接源码安装 Node.js 24 + pnpm；先在安全组放行 22/80/443，再照 docs/deploy/cloud-vps.md 逐步执行。",
     "docs.deployNodeHeading": "Node.js + systemd",
     "docs.deployNodeDescription":
       "服务器已安装 Node.js 24 时，克隆仓库后可以使用 pnpm start:server 直接运行生产服务。通过环境变量设置域名、管理员密码、加密密钥和独立的 DATA_DIR，再用 systemd 托管并放在 HTTPS 反向代理后面。",
     "docs.updateHeading": "更新已有部署",
     "docs.updateSelfHostedBody":
-      "Docker 或 Node.js 自托管更新：拉取新代码后执行 pnpm install && pnpm build；Docker 再执行 docker compose up -d --build，systemd 则重启服务。SQLite migration 会在服务启动时自动执行，数据在数据卷或 DATA_DIR 里不受影响。",
+      "Node.js 自托管更新：拉取新代码后执行 pnpm install && pnpm build，再重启 systemd 服务。SQLite migration 会在服务启动时自动执行，数据在 DATA_DIR 里不受影响。",
     "docs.deploySecretsNote":
       "无论选择哪种平台，都请先备份原有数据，并把 EMAIL_ENCRYPTION_KEY 保存到安全位置；更换该密钥后历史邮箱密文将无法解密。",
     "docs.deployCredentialsHeading": "管理员凭据与邮箱加密密钥",
@@ -1142,7 +1134,7 @@ const messages = {
       "请分别生成管理员密码和邮箱加密密钥，不要重复使用。ADMIN_PASSWORD 只用于后台登录，可以修改；EMAIL_ENCRYPTION_KEY 用于加密投稿邮箱，从接收第一份投稿起就必须稳定保存。",
     "docs.changeAdminHeading": "修改管理员用户名或密码",
     "docs.changeAdminBody":
-      "Cloudflare 环境修改 wrangler.jsonc 中的 ADMIN_USERNAME，并用 wrangler secret put 更新 ADMIN_PASSWORD 后重新部署。Docker 或 systemd 环境修改对应的环境变量文件，再重建容器或重启服务。已有会话最长保留 7 天；如需立即全部退出，请清空数据库中的 admin_sessions 表。",
+      "Cloudflare 环境修改 wrangler.jsonc 中的 ADMIN_USERNAME，并用 wrangler secret put 更新 ADMIN_PASSWORD 后重新部署。systemd 环境修改对应的环境变量文件，再重启服务。已有会话最长保留 7 天；如需立即全部退出，请清空数据库中的 admin_sessions 表。",
     "docs.changeAdminNote":
       "修改管理员密码不会改变邮箱加密密钥。不要为了修改管理员密码而更换 EMAIL_ENCRYPTION_KEY。",
     "docs.integrateHeading": "网站集成",
@@ -1699,7 +1691,7 @@ const messages = {
     "docs.tocTips": "常見問題",
     "docs.installHeading": "安裝與部署",
     "docs.installLead":
-      "Doodlebook 使用 pnpm workspace。本機模式不依賴 Cloudflare；正式環境既可部署到 Cloudflare Workers，也可走 Netlify + MongoDB Atlas，或執行在自己的伺服器、Docker 平台。",
+      "Doodlebook 使用 pnpm workspace。本機模式不依賴 Cloudflare；正式環境既可部署到 Cloudflare Workers，也可走 Netlify + MongoDB Atlas，或執行在自己的伺服器上。",
     "docs.installRequirementLabel": "執行需求",
     "docs.installRequirementBody":
       "需要 Node.js 24 或更新版本，以及 pnpm 11 或更新版本。用 node -v 和 pnpm -v 檢查；沒有 pnpm 時執行 corepack enable（或 npm i -g pnpm@11）。",
@@ -1707,7 +1699,7 @@ const messages = {
     "docs.installLocalBody":
       "複製專案後安裝相依套件並啟動完整本機應用程式。首次啟動會自動準備本機 SQLite 與檔案型 R2，無需額外資料庫。",
     "docs.installDataIsolation":
-      "本機資料儲存在 .wrangler/dev 且不會提交到 Git。本機作品、圖片和設定不會自動同步到正式環境；Cloudflare 正式環境使用遠端 D1/R2，Netlify 正式環境使用 MongoDB Atlas，Docker 正式環境使用獨立資料卷。",
+      "本機資料儲存在 .wrangler/dev 且不會提交到 Git。本機作品、圖片和設定不會自動同步到正式環境；Cloudflare 正式環境使用遠端 D1/R2，Netlify 正式環境使用 MongoDB Atlas，自架正式環境使用 DATA_DIR 目錄。",
     "docs.installAppUrl": "應用程式網址",
     "docs.installAdminUrl": "管理後台",
     "docs.installAdminDefault": "本機預設帳號",
@@ -1765,23 +1757,19 @@ const messages = {
       "開啟 https://你的網域/api/health，確認 database、storage、configuration 都是 ok，再到 /admin/login 登入。之後更新只要 git push，Netlify 會自動重建並部署，Atlas 和 GridFS 裡的資料不受影響。",
     "docs.deployNetlifyNote":
       "兩個限制要知道：Netlify 函式請求/回應緩衝上限 6 MB，備份匯出匯入或特別大的投稿要控制在這個範圍（Cloudflare 和自架更寬鬆）。想不註冊 Netlify 先在本地試這套：docker run -d --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7，然後 MONGO_URI=mongodb://127.0.0.1:27077 PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development pnpm netlify:local（監聽 8788）。",
-    "docs.deployDockerBody":
-      "適用於 VPS、獨立伺服器、NAS 或支援持久卷的 Docker 雲平台。",
+    "docs.deployCloudVpsBody":
+      "國內雲主機（阿里雲/騰訊雲）原始碼安裝部署，逐步指南見專案 docs/deploy/cloud-vps.md。",
     "docs.deployNodeBody":
       "直接在 Linux 主機執行，使用 SQLite 和本機檔案目錄。",
-    "docs.deployDockerHeading": "Docker 自架",
-    "docs.deployDockerDescription":
-      "只需要 Docker Engine 和 Compose v2（本機不必裝 Node/pnpm）。複製專案後複製伺服器環境變數範本，填寫 HTTPS 網域和密鑰，再啟動 Compose。資料會儲存在獨立命名卷 doodlebook-data 中，與本機和 Cloudflare 正式資料互不影響。",
-    "docs.deployDockerEnv":
-      "編輯 .env.production 時至少填寫這四項：PUBLIC_APP_URL（最終 HTTPS 網址）、ADMIN_USERNAME、ADMIN_PASSWORD（openssl rand -base64 24 產生）、EMAIL_ENCRYPTION_KEY（openssl rand -base64 32 產生）；不能保留 replace-with-a-strong-password 之類的範例值。其他選項見專案根目錄的 .env.server.example 註解。",
-    "docs.deployDockerProxy":
-      "容器預設監聽 127.0.0.1:8787，請以 Caddy、Nginx 或雲平台負載平衡器提供 HTTPS，並將 PUBLIC_APP_URL 設為最終對外網址。Nginx 需要傳遞 Host、X-Forwarded-Proto、X-Forwarded-Host、X-Forwarded-For，並將 client_max_body_size 設為 64m（否則備份匯入會 413）。範本裡的 TRUST_PROXY=true 適用於反代情境，直接把 8787 埠口暴露到公網時改成 false。",
+    "docs.deployCloudVpsHeading": "雲主機（阿里雲/騰訊雲）",
+    "docs.deployCloudVpsDescription":
+      "面向國內雲主機使用者：不用 Docker，直接原始碼安裝 Node.js 24 + pnpm；先在安全組放行 22/80/443，再照 docs/deploy/cloud-vps.md 逐步執行。",
     "docs.deployNodeHeading": "Node.js + systemd",
     "docs.deployNodeDescription":
       "伺服器已安裝 Node.js 24 時，複製專案後可使用 pnpm start:server 直接執行正式服務。透過環境變數設定網域、管理員密碼、加密密鑰和獨立的 DATA_DIR，再以 systemd 託管並放在 HTTPS 反向代理後方。",
     "docs.updateHeading": "更新現有部署",
     "docs.updateSelfHostedBody":
-      "Docker 或 Node.js 自架更新：拉取新程式碼後執行 pnpm install && pnpm build；Docker 再執行 docker compose up -d --build，systemd 則重新啟動服務。SQLite migration 會在服務啟動時自動執行，資料在資料卷或 DATA_DIR 裡不受影響。",
+      "Node.js 自架更新：拉取新程式碼後執行 pnpm install && pnpm build，再重新啟動 systemd 服務。SQLite migration 會在服務啟動時自動執行，資料在 DATA_DIR 裡不受影響。",
     "docs.deploySecretsNote":
       "無論選擇哪個平台，都請先備份原有資料，並將 EMAIL_ENCRYPTION_KEY 保存到安全位置；更換該密鑰後歷史電子郵件密文將無法解密。",
     "docs.deployCredentialsHeading": "管理員憑證與電子郵件加密密鑰",
@@ -1789,7 +1777,7 @@ const messages = {
       "請分別產生管理員密碼和電子郵件加密密鑰，不要重複使用。ADMIN_PASSWORD 只用於後台登入，可以修改；EMAIL_ENCRYPTION_KEY 用於加密投稿電子郵件，從接收第一份投稿起就必須穩定保存。",
     "docs.changeAdminHeading": "修改管理員使用者名稱或密碼",
     "docs.changeAdminBody":
-      "Cloudflare 環境修改 wrangler.jsonc 中的 ADMIN_USERNAME，並以 wrangler secret put 更新 ADMIN_PASSWORD 後重新部署。Docker 或 systemd 環境修改對應的環境變數檔案，再重建容器或重新啟動服務。既有工作階段最長保留 7 天；如需立即全部登出，請清空資料庫中的 admin_sessions 表。",
+      "Cloudflare 環境修改 wrangler.jsonc 中的 ADMIN_USERNAME，並以 wrangler secret put 更新 ADMIN_PASSWORD 後重新部署。systemd 環境修改對應的環境變數檔案，再重新啟動服務。既有工作階段最長保留 7 天；如需立即全部登出，請清空資料庫中的 admin_sessions 表。",
     "docs.changeAdminNote":
       "修改管理員密碼不會改變電子郵件加密密鑰。不要為了修改管理員密碼而更換 EMAIL_ENCRYPTION_KEY。",
     "docs.integrateHeading": "網站整合",
