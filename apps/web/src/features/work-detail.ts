@@ -115,6 +115,10 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
   );
   const replayControls = required<HTMLElement>(root, "[data-replay-controls]");
   const replayCanvas = required<HTMLCanvasElement>(root, "#replay-canvas");
+  const replayIntroMarker = required<HTMLElement>(
+    root,
+    "[data-replay-intro-marker]",
+  );
   const playButton = required<HTMLButtonElement>(root, "#replay-play");
   const restartButton = required<HTMLButtonElement>(root, "#replay-restart");
   const progress = required<HTMLInputElement>(root, "#replay-progress");
@@ -284,6 +288,10 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
         });
         await nextReplay.load(recording);
         replay = nextReplay;
+        replayIntroMarker.style.left = `${Math.min(
+          100,
+          (replayModule.REPLAY_FINAL_HOLD_MS / nextReplay.state.duration) * 100,
+        )}%`;
       }
 
       replayControls.hidden = false;

@@ -164,14 +164,16 @@ test("shows black and white with a grid color picker", async ({ page }) => {
   await expect(picker).toBeFocused();
 });
 
-test("restores a local draft without storing email", async ({ page }) => {
+test("restores email in a draft and keeps visitor details after publishing", async ({
+  page,
+}) => {
   await page.goto("/");
   await drawStroke(page, [0.2, 0.3], [0.65, 0.55]);
   await page
     .locator('#publish-form textarea[name="description"]')
     .fill("Draft message");
   await page.locator('[name="nickname"]').fill("Draft author");
-  await page.locator('[name="email"]').fill("not-in-draft@example.com");
+  await page.locator('[name="email"]').fill("draft@example.com");
   await page.locator('[name="website"]').fill("draft.example.com");
   await expect(page.locator("[data-draft-status]")).toContainText(
     "草稿已自动保存",
@@ -186,8 +188,23 @@ test("restores a local draft without storing email", async ({ page }) => {
   await expect(page.locator('[name="website"]')).toHaveValue(
     "draft.example.com",
   );
-  await expect(page.locator('[name="email"]')).toHaveValue("");
+  await expect(page.locator('[name="email"]')).toHaveValue("draft@example.com");
   await expect(page.locator('[data-action="undo"]')).toBeEnabled();
+
+  await Promise.all([
+    page.waitForURL(/\/works\/[0-9a-f-]+/u),
+    page.locator(".publish-button").click(),
+  ]);
+  await page.goto("/");
+  await expect(page.locator('[name="nickname"]')).toHaveValue("Draft author");
+  await expect(page.locator('[name="email"]')).toHaveValue("draft@example.com");
+  await expect(page.locator('[name="website"]')).toHaveValue(
+    "https://draft.example.com/",
+  );
+  await expect(
+    page.locator('#publish-form textarea[name="description"]'),
+  ).toHaveValue("");
+  await expect(page.locator('[data-action="undo"]')).toBeDisabled();
 });
 
 test("publishes a work, plays its replay by default, and shows the message", async ({
@@ -241,7 +258,7 @@ test("publishes a work, plays its replay by default, and shows the message", asy
   await expect
     .poll(
       async () => Number(await page.locator("#replay-progress").inputValue()),
-      { timeout: 3_000 },
+      { timeout: 6_000 },
     )
     .toBeGreaterThan(0);
   await expect(page.locator("#replay-speed")).toHaveValue("2");

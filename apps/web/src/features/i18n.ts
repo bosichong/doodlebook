@@ -532,7 +532,7 @@ const messages = {
       "The canvas, toolbar, and gallery adapt to narrow screens. Gallery columns follow the page width and use a single column on phones.",
     "docs.useDraftHeading": "Local drafts",
     "docs.useDraftBody":
-      "A drawing, message, and nickname are restored from IndexedDB after refresh. Email is not stored in the draft, which is cleared after publishing.",
+      "The drawing, message, nickname, email, and website are saved in an IndexedDB draft and restored after refresh. After publishing, only the drawing and message are cleared; nickname, email, and website are kept for your next work.",
     "docs.adminHeading": "Admin guide",
     "docs.adminLead":
       "After signing in at /admin, administrators can manage works, messages, site settings, embed options, and backups.",
@@ -607,13 +607,13 @@ const messages = {
       "After publishing, the nickname, message, artwork, replay, and publication time are visible to all visitors.",
     "privacy.savedHeading": "What we store",
     "privacy.savedBody":
-      "The email, when provided, is encrypted at the application layer and never appears publicly or in drafts. Submission and like limits store only a temporary keyed IP hash, never the raw IP. Submission, like and admin audit logs record the visitor IP address and browser User-Agent; they are visible only in the admin panel.",
+      "The email, when provided, is encrypted at the application layer on the server and never appears publicly. To save you from re-entering your details, nickname, email, and website are kept in this browser's IndexedDB draft; clearing site data removes them. Submission and like limits store only a temporary keyed IP hash, never the raw IP. Submission, like and admin audit logs record the visitor IP address and browser User-Agent; they are visible only in the admin panel.",
     "privacy.anonymousHeading": "Anonymous drawing",
     "privacy.anonymousBody":
       "Doodlebook does not require registration. Coordinates and events stay in your browser while drawing and are uploaded only when you publish.",
     "privacy.draftHeading": "Local drafts",
     "privacy.draftBody":
-      "The current drawing, message, and nickname are saved in IndexedDB and restored after refresh. The draft is cleared after publishing.",
+      "The current drawing and message are saved in IndexedDB and restored after refresh. After publishing, the drawing and message are cleared, while nickname, email, and website remain in this browser for your next work until you clear site data.",
     "notFound.eyebrow": "404",
     "notFound.heading": "This page is still blank.",
     "notFound.lead": "The work may have been hidden or deleted.",
@@ -1190,7 +1190,7 @@ const messages = {
       "画布、工具栏与作品列表均适配窄屏；作品列表会根据页面宽度自动分列，手机上单列展示。",
     "docs.useDraftHeading": "本地草稿",
     "docs.useDraftBody":
-      "刷新后，绘画、留言和昵称会从 IndexedDB 自动恢复；邮箱不会进入草稿，发布成功后会清除草稿。",
+      "绘画、留言、昵称、邮箱和网址会保存在 IndexedDB 草稿中，刷新后可恢复。发布成功后只清除绘画和留言，昵称、邮箱和网址会保留供下一次使用。",
     "docs.adminHeading": "管理后台",
     "docs.adminLead":
       "管理员通过 /admin 登录后，可以维护作品、留言、站点设置、嵌入方式和数据备份。",
@@ -1263,13 +1263,13 @@ const messages = {
       "发布后，昵称、留言、作品图片、绘画回放和发布时间会对所有访客可见。",
     "privacy.savedHeading": "我们保存什么",
     "privacy.savedBody":
-      "邮箱填写后会以应用层加密形式存储，不会公开或进入草稿。投稿与点赞限流只保存临时的密钥哈希 IP；投稿、点赞和管理后台的审计日志会记录访客 IP 地址与浏览器 User-Agent，仅在后台可见。",
+      "提交的邮箱会以应用层加密形式存储在服务器，不会公开。为免每次重复填写，昵称、邮箱和网址会保留在当前浏览器的 IndexedDB 草稿中；清除站点数据后它们会被删除。投稿与点赞限流只保存临时的密钥哈希 IP；投稿、点赞和管理后台的审计日志会记录访客 IP 地址与浏览器 User-Agent，仅在后台可见。",
     "privacy.anonymousHeading": "匿名创作",
     "privacy.anonymousBody":
       "Doodlebook 不要求注册。绘画过程中，坐标与事件只保存在当前浏览器；只有在提交作品时才上传到服务器。",
     "privacy.draftHeading": "本地草稿",
     "privacy.draftBody":
-      "当前绘画、留言和昵称会保存在 IndexedDB，刷新页面后可恢复。发布成功后草稿会被清除。",
+      "当前绘画和留言会保存在 IndexedDB 草稿中，刷新页面后可恢复。发布成功后只清除绘画和留言，昵称、邮箱和网址会保留在浏览器中供下一次创作使用，直到清除站点数据。",
     "notFound.eyebrow": "404",
     "notFound.heading": "这一页还是空白。",
     "notFound.lead": "也许这幅作品已被隐藏或删除。",
@@ -1837,7 +1837,7 @@ const messages = {
       "畫布、工具列與作品列表均適配窄螢幕；作品列表會依頁面寬度自動分欄，手機上單欄顯示。",
     "docs.useDraftHeading": "本機草稿",
     "docs.useDraftBody":
-      "重新整理後，繪畫、留言和暱稱會從 IndexedDB 自動還原；電子郵件不會進入草稿，發布成功後會清除草稿。",
+      "繪畫、留言、暱稱、電子郵件和網址會儲存在 IndexedDB 草稿中，重新整理後可還原。發佈成功後只清除繪畫和留言，暱稱、電子郵件和網址會保留供下一次使用。",
     "docs.adminHeading": "管理後台",
     "docs.adminLead":
       "管理員透過 /admin 登入後，可以維護作品、留言、網站設定、嵌入方式和資料備份。",
@@ -1910,13 +1910,13 @@ const messages = {
       "發布後，暱稱、留言、作品圖片、繪畫回放和發布時間會對所有訪客可見。",
     "privacy.savedHeading": "我們儲存什麼",
     "privacy.savedBody":
-      "電子郵件填寫後會以應用層加密形式保存，不會公開或進入草稿。投稿與按讚限流只保存暫時的密鑰雜湊 IP；投稿、按讚和管理後台的審計日誌會記錄訪客 IP 位址與瀏覽器 User-Agent，僅在後台可見。",
+      "提交的電子郵件會以應用層加密形式儲存在伺服器，不會公開。為免每次重複填寫，暱稱、電子郵件和網址會保留在目前瀏覽器的 IndexedDB 草稿中；清除網站資料後它們會被刪除。投稿與按讚限流只保存暫時的密鑰雜湊 IP；投稿、按讚和管理後台的審計日誌會記錄訪客 IP 位址與瀏覽器 User-Agent，僅在後台可見。",
     "privacy.anonymousHeading": "匿名創作",
     "privacy.anonymousBody":
       "Doodlebook 不要求註冊。繪畫過程中，座標與事件只儲存在目前瀏覽器；只有在提交作品時才上傳到伺服器。",
     "privacy.draftHeading": "本機草稿",
     "privacy.draftBody":
-      "目前的繪畫、留言和暱稱會儲存在 IndexedDB，重新整理頁面後可還原。發布成功後草稿會被清除。",
+      "目前繪畫和留言會儲存在 IndexedDB 草稿中，重新整理頁面後可還原。發佈成功後只清除繪畫和留言，暱稱、電子郵件和網址會保留在瀏覽器中供下一次創作使用，直到清除網站資料。",
     "notFound.eyebrow": "404",
     "notFound.heading": "這一頁還是空白。",
     "notFound.lead": "也許這幅作品已被隱藏或刪除。",

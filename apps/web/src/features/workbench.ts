@@ -16,7 +16,6 @@ import {
   MIN_PEN_SIZE,
   PENCIL_COLORS,
   canvasToBlob,
-  clearDraft,
   createDebouncedDraftSaver,
   createThumbnailBlob,
   loadDraft,
@@ -171,6 +170,7 @@ export const mountWorkbench = async (
   const getDraftFields = () => ({
     description: descriptionInput.value,
     nickname: nicknameInput.value,
+    email: emailInput.value,
     website: websiteInput.value,
   });
 
@@ -421,6 +421,7 @@ export const mountWorkbench = async (
     engine.restore(draft.recording);
     descriptionInput.value = draft.form.description ?? "";
     nicknameInput.value = draft.form.nickname;
+    emailInput.value = draft.form.email ?? "";
     websiteInput.value = draft.form.website ?? "";
     restoringDraft = false;
     undoButton.disabled = !engine.canUndo;
@@ -563,16 +564,25 @@ export const mountWorkbench = async (
       }
 
       const { work } = await publishWork(formData);
+      draftSaver.cancel();
+      restoringDraft = true;
+      engine.reset();
+      restoringDraft = false;
+      form.reset();
+      nicknameInput.value = fields.nickname;
+      emailInput.value = fields.email;
+      websiteInput.value = fields.website;
       try {
-        await clearDraft();
+        await saveDraft({
+          recording: engine.getRecording({ finalizeLive: false }),
+          form: getDraftFields(),
+        });
+        draftStatus.textContent = t("workbench.draftSaved");
       } catch {
         draftStatus.textContent = t("workbench.draftCleanupFailed");
       }
-      draftSaver.cancel();
 
       if (root.dataset.embed === "true") {
-        engine.reset();
-        form.reset();
         turnstile?.reset();
         const link = document.createElement("a");
         link.href = `/works/${encodeURIComponent(work.id)}`;

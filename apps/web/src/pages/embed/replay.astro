@@ -31,6 +31,10 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
             回放进度
           </span>
           <input id="replay-progress" type="range" min="0" max="1" value="0" />
+          <span
+            class="replay-intro-marker"
+            data-replay-intro-marker
+            aria-hidden="true"></span>
         </label>
         <output id="replay-current" for="replay-progress">0:00.0</output>
         <span aria-hidden="true">/</span>

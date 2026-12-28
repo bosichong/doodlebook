@@ -48,6 +48,9 @@ export const mountReplayShare = async (): Promise<void> => {
   const controls = root.querySelector<HTMLElement>("[data-replay-controls]");
   const playButton = root.querySelector<HTMLButtonElement>("#replay-play");
   const progress = root.querySelector<HTMLInputElement>("#replay-progress");
+  const introMarker = root.querySelector<HTMLElement>(
+    "[data-replay-intro-marker]",
+  );
   const currentTime = root.querySelector<HTMLOutputElement>("#replay-current");
   const totalTime = root.querySelector<HTMLOutputElement>("#replay-total");
   if (
@@ -130,6 +133,13 @@ export const mountReplayShare = async (): Promise<void> => {
       onUpdate: (update) => updateControls(update),
     });
     await engineInstance.load(recording);
+    if (introMarker) {
+      introMarker.style.left = `${Math.min(
+        100,
+        (replayModule.REPLAY_FINAL_HOLD_MS / engineInstance.state.duration) *
+          100,
+      )}%`;
+    }
     engineInstance.setSpeed(Number(displaySpeed) as PlaybackSpeed);
     speedSelect.value = displaySpeed;
     engine = engineInstance;

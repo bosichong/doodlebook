@@ -18,7 +18,7 @@ Source code: <https://github.com/bosichong/doodlebook>
 - Pen, eraser, undo, redo and clear events are recorded completely, with normalized coordinates.
 - Standalone replay engine: Play, Pause, Restart, scrubbing, 2×/4×/8×.
 - Replay renders directly from the recorded drawing events; legacy snapshots remain readable.
-- IndexedDB auto-saves the drawing, message, nickname and website; email is not stored locally.
+- The IndexedDB draft auto-saves the drawing, message, nickname, email and website and restores them after refresh. Publishing clears only the drawing and message; nickname, email and website are kept for the next work.
 - Publishing generates only the PNG original and a 480 px WebP thumbnail.
 - Responsive masonry grid, cursor pagination, standalone work detail page, autoplay replay and comment area.
 - Works can be liked from the list and the detail page; each IP counts once per work.
