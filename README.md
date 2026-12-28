@@ -101,157 +101,20 @@ Astro 开发服务器监听 `http://127.0.0.1:4321`，并把 `/api`、`/media` �
 
 ## 生产部署
 
-五种正式运行方式，数据彼此独立：
+五种正式运行方式，数据彼此独立；每种方式的完整步骤见对应文档：
 
-| 方式                | 命令 / 入口                    | 存储                         | 适用场景              |
-| ------------------- | ------------------------------ | ---------------------------- | --------------------- |
-| Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2           | 免运维、自动扩展      |
-| Vercel + MongoDB    | 连接仓库到 Vercel              | MongoDB Atlas（文档+GridFS） | 免运维、自动扩展      |
-| Netlify + MongoDB   | 连接仓库到 Netlify             | MongoDB Atlas（文档+GridFS） | 不用 Cloudflare 账号  |
-| 自有服务器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data`     | VPS、独服、NAS        |
-| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录          | 不用容器的 Linux 主机 |
+| 方式                | 命令 / 入口                    | 存储                         | 适用场景              | 完整文档                                                               |
+| ------------------- | ------------------------------ | ---------------------------- | --------------------- | ---------------------------------------------------------------------- |
+| Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2           | 免运维、自动扩展      | [部署指南](./docs/deploy/cloudflare-workers.md)（推荐）                |
+| Vercel + MongoDB    | 连接仓库到 Vercel              | MongoDB Atlas（文档+GridFS） | 免运维、自动扩展      | [部署指南](./docs/deploy/vercel-mongo.md)                              |
+| Netlify + MongoDB   | 连接仓库到 Netlify             | MongoDB Atlas（文档+GridFS） | 不用 Cloudflare 账号  | [部署指南](./docs/deploy/netlify-mongo.md)                             |
+| 自有服务器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data`     | VPS、独服、NAS        | [部署指南](./docs/deploy/docker.md)                                   |
+| 云主机（阿里云/腾讯云） | 见云主机指南                | 命名卷 `doodlebook-data`     | 国内云主机用户        | [云主机部署指南](./docs/deploy/cloud-vps.md)                         |
+| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录          | 不用容器的 Linux 主机 | [自托管部署](./docs/SELF_HOSTING.md)                                   |
 
-### 方案一：Cloudflare Workers（推荐）
+各语言版本：[English](./docs/deploy/cloudflare-workers.en.md) · [繁體中文](./docs/deploy/cloudflare-workers.zh-TW.md)
 
-前提：Cloudflare 账号；使用自有域名时域名需已托管在 Cloudflare（Custom Domain 才会自动生效）。先准备代码和工具（Node.js 24+、pnpm 11+，没有 pnpm 用 `corepack enable` 或 `npm i -g pnpm@11`）：
-
-```bash
-git clone https://github.com/bosichong/doodlebook.git
-cd doodlebook
-```
-
-以下命令都在仓库根目录运行，`--env production` 指向生产资源，与本地数据互不影响。
-
-1. 安装依赖并登录 Cloudflare（会打开浏览器授权）：
-
-   ```bash
-   pnpm install
-   pnpm dlx wrangler@4.34.0 login
-   ```
-
-2. 创建 D1 与 R2（各执行一次），记下 `d1 create` 输出里的 `database_id`（UUID）：
-
-   ```bash
-   pnpm dlx wrangler@4.34.0 d1 create doodlebook
-   pnpm dlx wrangler@4.34.0 r2 bucket create doodlebook
-   ```
-
-3. 修改仓库根目录的 `wrangler.jsonc`：顶层和 `env.production` 两处 `database_id` 的占位值 `00000000-0000-4000-8000-000000000001` 都换成第 2 步拿到的真实 ID；`env.production.routes[0].pattern` 和 `PUBLIC_APP_URL` 改成你的域名（仓库里默认是作者的 `draw.suiyan.cc`，不改会预检失败）。没有自有域名时：删掉整个 `env.production.routes`，并把 `PUBLIC_APP_URL` 改成 `https://doodlebook-production.<你的子域>.workers.dev`（首次部署后 Wrangler 输出的实际地址）。
-
-4. 初始化生产数据库（先建表，再记录 migration 版本，各做一次）：
-
-   ```bash
-   pnpm dlx wrangler@4.34.0 d1 execute doodlebook --remote --env production --file=database/schema.sql
-   pnpm dlx wrangler@4.34.0 d1 migrations apply doodlebook --remote --env production
-   ```
-
-5. 生成并写入密钥（两个值分别生成、不要混用；`EMAIL_ENCRYPTION_KEY` 开始接收投稿后不要更换）：
-
-   ```bash
-   openssl rand -base64 24   # ADMIN_PASSWORD
-   openssl rand -base64 32   # EMAIL_ENCRYPTION_KEY
-   pnpm dlx wrangler@4.34.0 secret put ADMIN_PASSWORD --env production
-   pnpm dlx wrangler@4.34.0 secret put EMAIL_ENCRYPTION_KEY --env production
-   ```
-
-6. 部署（自动构建页面、预检配置并发布 Worker 与静态资源）：
-
-   ```bash
-   pnpm deploy:production
-   ```
-
-7. 部署后验证：`https://你的域名/api/health` 返回 `"status":"ok"`；打开 `/admin/login`，用户名是 `wrangler.jsonc` 中的 `ADMIN_USERNAME`（默认 `admin`），密码是第 5 步设置的，登录后发布一条带邮箱的测试作品，确认图片、回放和后台「查看邮箱」正常。
-
-8. 可选：开启 Turnstile（Cloudflare 创建 Site → Site Key 写入 `wrangler.jsonc` 的 `env.production.vars.TURNSTILE_SITE_KEY` → `pnpm dlx wrangler@4.34.0 secret put TURNSTILE_SECRET_KEY --env production` → 重新部署并在后台系统设置启用）。
-
-后续更新：改代码后重新执行 `pnpm deploy:production`，不会动数据库数据、图片和密钥；新版本若新增 `database/migrations/*.sql`，先备份再 `d1 migrations apply`。完整说明见
-[部署文档](./docs/DEPLOYMENT.md)。
-
-### 方案二：Netlify + MongoDB Atlas
-
-适合没有 Cloudflare 账号／R2 开不通，又不想自己维护服务器的情况：静态页面托管在 Netlify，接口跑一个函数（`netlify/functions/server.ts`），数据放 MongoDB Atlas，图片走 GridFS。仓库里已带 `netlify.toml`，连仓库即可。
-
-1. 在 [cloud.mongodb.com](https://cloud.mongodb.com) 注册，创建一个免费的 M0 集群；添加数据库用户（对 `doodlebook` 库有读写权限）；Network Access 先放开 `0.0.0.0/0`（Netlify 函数出口 IP 不固定）。复制连接串。
-
-2. 在 Netlify 控制台 Add new site → Import an existing project → GitHub → 选 Doodlebook 仓库。构建命令（含函数预打包，踩坑说明见 [部署文档](./docs/DEPLOYMENT.md)）、发布目录 `apps/web/dist`、函数目录 `.netlify-functions` 和 `included_files` 都由 `netlify.toml` 决定，Netlify 会自动安装 pnpm。
-
-3. 站点设置 → Environment variables 里配置：
-
-   | 变量                   | 说明                                                          |
-   | ---------------------- | ------------------------------------------------------------- |
-   | `MONGO_URI`            | Atlas 连接串（`mongodb+srv://user:pass@cluster.mongodb.net`） |
-   | `PUBLIC_APP_URL`       | 最终 https 地址，例如 `https://你的站点.netlify.app`          |
-   | `ADMIN_USERNAME`       | 管理后台用户名（默认 `admin`）                                |
-   | `ADMIN_PASSWORD`       | 后台密码（`openssl rand -base64 24` 生成）                    |
-   | `EMAIL_ENCRYPTION_KEY` | 邮箱加密密钥（`openssl rand -base64 32` 生成，收稿后不要换）  |
-
-   可选：`MONGO_DB`（默认 `doodlebook`）、`MONGO_GRIDFS_BUCKET`（默认 `doodlebook`）、`TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`、`EMBED_ALLOWED_ORIGINS`、`PUBLIC_API_ALLOWED_ORIGINS`、`STATS_UTC_OFFSET_MINUTES`、`PUBLIC_SUBMISSION_RATE_LIMIT`、`PUBLIC_LIKE_RATE_LIMIT`。
-
-4. 保存后重新部署一次；访问 `https://你的域名/api/health` 确认 `database`、`storage`、`configuration` 都是 `ok`，再到 `/admin/login` 登录。默认「独立站点页面」关闭——`/` 和 `/gallery` 会返回 404，登录后台在「设置 → 独立站点页面」打开即可访问；嵌入用 `/embed?mode=canvas|gallery|full`。
-
-5. 更新：`git push` 即可，Netlify 自动重建并部署，Atlas 和 GridFS 里的数据不动。
-
-限制：Netlify 函数请求/响应缓冲上限 6 MB，备份导出/导入和超大投稿要控制在这个范围内（Cloudflare 和自托管更宽松）。想不注册 Netlify 先在本地验证这套：`docker run -d --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7`，然后 `MONGO_URI=mongodb://127.0.0.1:27077 PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development pnpm netlify:local`（监听 8788）。
-
-### 方案三：Vercel + MongoDB Atlas
-
-与 Netlify 方案同源（共用 worker 核心 + MongoDB Atlas + GridFS），只是托管平台换成 Vercel：静态页面 + 单个 Node.js 函数（`api/server.js`）承接全部路由，`vercel.json` 的 rewrites 把全站转发到函数。仓库里已带 `vercel.json`、`worker/vercel/entry.ts` 和打包脚本，连仓库即可。
-
-1. 在 [cloud.mongodb.com](https://cloud.mongodb.com) 建 Atlas 集群（与 Netlify 方案第 1 步相同：M0 免费、数据库用户、Network Access 放开 `0.0.0.0/0`），复制连接串。
-
-2. 在 Vercel 控制台 Add New → Project → Import an existing project → GitHub → 选 Doodlebook 仓库。构建命令（含函数预打包）、发布目录、函数配置都由 `vercel.json` 决定，不用在界面改。
-
-3. 项目设置 → Environment Variables 里配置（`PUBLIC_APP_URL` 必须选 **Config** 类型——带 `PUBLIC_` 框架前缀的变量不能用 Secret）：
-
-   | 变量                   | 说明                                                         |
-   | ---------------------- | ------------------------------------------------------------ |
-   | `MONGO_URI`            | Atlas 连接串（`mongodb+srv://user:***@cluster.mongodb.net`） |
-   | `PUBLIC_APP_URL`       | 最终 https 地址（Config 类型）                               |
-   | `ADMIN_USERNAME`       | 管理后台用户名（默认 `admin`）                               |
-   | `ADMIN_PASSWORD`       | 后台密码（`openssl rand -base64 24` 生成）                   |
-   | `EMAIL_ENCRYPTION_KEY` | 邮箱加密密钥（`openssl rand -base64 32` 生成，收稿后不要换） |
-
-4. 添加自定义域名：Domains → Add Domain → 输入域名 → Vercel 给出 DNS 记录指引——在域名 DNS 商（Cloudflare 等）把 CNAME 指向 Vercel 给的 `xxx.vercel-dns-017.com`，代理状态保持「仅 DNS」。生效后访问 `https://你的域名/api/health` 确认 `database`、`storage`、`configuration` 都是 `ok`，再到 `/admin/login` 登录。
-
-5. 更新：`git push` 即可，Vercel 自动重建并部署，Atlas 和 GridFS 里的数据不动。
-
-踩坑说明（函数预打包、相对 URL、命名方法导出等）见 [部署文档](./docs/DEPLOYMENT.md) 的 Vercel 一节。
-
-### 方案四：Docker 自托管（自有服务器 / NAS）
-
-1. 在服务器上克隆仓库并准备环境变量（只要求 Docker Engine + Compose v2，不需要本机装 Node/pnpm）：
-
-   ```bash
-   git clone https://github.com/bosichong/doodlebook.git
-   cd doodlebook
-   cp .env.server.example .env.production
-   chmod 600 .env.production
-   ```
-
-   编辑 `.env.production`，至少填写 `PUBLIC_APP_URL`（最终 HTTPS 地址）、`ADMIN_USERNAME`、`ADMIN_PASSWORD`、`EMAIL_ENCRYPTION_KEY`；不能保留 `replace-with-a-strong-password` 之类的示例值。两个密钥用下面的命令分别生成：
-
-   ```bash
-   openssl rand -base64 24   # ADMIN_PASSWORD
-   openssl rand -base64 32   # EMAIL_ENCRYPTION_KEY
-   ```
-
-2. 构建并启动：
-
-   ```bash
-   docker compose up -d --build
-   docker compose logs -f doodlebook
-   ```
-
-   容器只监听 `127.0.0.1:8787`，数据保存在命名卷 `doodlebook-data`（`/data/doodlebook.sqlite` 与 `/data/r2/`）。
-
-3. 用 Caddy / Nginx 提供 HTTPS 反向代理，并把 `PUBLIC_APP_URL` 设为实际对外域名。Nginx 需要传递 `Host`、`X-Forwarded-Proto`、`X-Forwarded-Host`、`X-Forwarded-For` 并设置 `client_max_body_size 64m`（否则备份导入会 413）。模板里 `TRUST_PROXY=true` 适用于反代场景，直接把 8787 端口暴露到公网时改成 `false`。
-
-4. 验证：`curl -s http://127.0.0.1:8787/api/health`；再用 `https://你的域名/admin/login` 登录。
-
-5. 更新版本：`git pull` 后 `docker compose up -d --build`，SQLite migration 会在启动时自动执行。
-
-完整的环境变量、反向代理配置示例、备份、改密码和 systemd 配置见
-[自托管部署](./docs/SELF_HOSTING.md)。
+通用文档：[部署总览](./docs/DEPLOYMENT.md) · [自托管部署](./docs/SELF_HOSTING.md)
 
 ## 常用命令
 
@@ -391,7 +254,12 @@ pnpm check           # 格式、Lint、类型、测试、构建
 - [架构设计](./docs/ARCHITECTURE.md)
 - [数据模型](./docs/DATA_MODEL.md)
 - [API](./docs/API.md)
-- [部署](./docs/DEPLOYMENT.md)
+- [部署总览](./docs/DEPLOYMENT.md)
+- [Cloudflare Workers 部署](./docs/deploy/cloudflare-workers.md)
+- [Vercel + MongoDB 部署](./docs/deploy/vercel-mongo.md)
+- [Netlify + MongoDB 部署](./docs/deploy/netlify-mongo.md)
+- [Docker 自托管部署](./docs/deploy/docker.md)
+- [云主机部署指南（阿里云/腾讯云）](./docs/deploy/cloud-vps.md)
 - [自有服务器与 Docker 部署](./docs/SELF_HOSTING.md)
 - [安全](./docs/SECURITY.md)
 - [iframe 嵌入](./docs/EMBEDDING.md)

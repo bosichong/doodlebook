@@ -101,157 +101,20 @@ Astro 開發伺服器監聽 `http://127.0.0.1:4321`，並將 `/api`、`/media` �
 
 ## 生產部署
 
-五種正式執行方式，資料彼此獨立：
+五種正式執行方式，資料彼此獨立；每種方式的完整步驟見對應文件：
 
-| 方式                | 指令 / 入口                    | 儲存                         | 適用場景              |
-| ------------------- | ------------------------------ | ---------------------------- | --------------------- |
-| Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2           | 免維運、自動擴展      |
-| Vercel + MongoDB    | 連接專案到 Vercel              | MongoDB Atlas（文件+GridFS） | 免維運、自動擴展      |
-| Netlify + MongoDB   | 連接專案到 Netlify             | MongoDB Atlas（文件+GridFS） | 不用 Cloudflare 帳號  |
-| 自有伺服器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data`     | VPS、獨立伺服器、NAS  |
-| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本機目錄          | 不用容器的 Linux 主機 |
+| 方式                | 指令 / 入口                    | 儲存                         | 適用場景              | 完整文件                                                               |
+| ------------------- | ------------------------------ | ---------------------------- | --------------------- | ---------------------------------------------------------------------- |
+| Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2           | 免維運、自動擴展      | [部署指南](./docs/deploy/cloudflare-workers.zh-TW.md)（推薦）          |
+| Vercel + MongoDB    | 連接專案到 Vercel              | MongoDB Atlas（文件+GridFS） | 免維運、自動擴展      | [部署指南](./docs/deploy/vercel-mongo.zh-TW.md)                        |
+| Netlify + MongoDB   | 連接專案到 Netlify             | MongoDB Atlas（文件+GridFS） | 不用 Cloudflare 帳號  | [部署指南](./docs/deploy/netlify-mongo.zh-TW.md)                       |
+| 自有伺服器 + Docker | `docker compose up -d --build` | 命名卷 `doodlebook-data`     | VPS、獨立伺服器、NAS  | [部署指南](./docs/deploy/docker.zh-TW.md)                              |
+| 雲主機（阿里雲/騰訊雲） | 見雲主機指南                | 命名卷 `doodlebook-data`     | 國內雲主機使用者      | [雲主機部署指南](./docs/deploy/cloud-vps.md)                         |
+| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本機目錄          | 不用容器的 Linux 主機 | [自架部署](./docs/SELF_HOSTING.md)                                     |
 
-### 方案一：Cloudflare Workers（推薦）
+各語言版本：[English](./docs/deploy/cloudflare-workers.en.md) · [简体中文](./docs/deploy/cloudflare-workers.md)
 
-前提：Cloudflare 帳號；使用自有網域時網域需已託管在 Cloudflare（Custom Domain 才會自動生效）。先準備程式碼與工具（Node.js 24+、pnpm 11+，沒有 pnpm 用 `corepack enable` 或 `npm i -g pnpm@11`）：
-
-```bash
-git clone https://github.com/bosichong/doodlebook.git
-cd doodlebook
-```
-
-以下指令都在專案根目錄執行，`--env production` 指向生產資源，與本機資料互不影響。
-
-1. 安裝相依套件並登入 Cloudflare（會開啟瀏覽器授權）：
-
-   ```bash
-   pnpm install
-   pnpm dlx wrangler@4.34.0 login
-   ```
-
-2. 建立 D1 與 R2（各執行一次），記下 `d1 create` 輸出中的 `database_id`（UUID）：
-
-   ```bash
-   pnpm dlx wrangler@4.34.0 d1 create doodlebook
-   pnpm dlx wrangler@4.34.0 r2 bucket create doodlebook
-   ```
-
-3. 修改專案根目錄的 `wrangler.jsonc`：頂層與 `env.production` 兩處 `database_id` 的佔位值 `00000000-0000-4000-8000-000000000001` 都換成第 2 步取得的真實 ID；`env.production.routes[0].pattern` 與 `PUBLIC_APP_URL` 改成你的網域（專案預設是作者的 `draw.suiyan.cc`，不改會預檢失敗）。沒有自有網域時：刪掉整個 `env.production.routes`，並把 `PUBLIC_APP_URL` 改成 `https://doodlebook-production.<你的子網域>.workers.dev`（首次部署後 Wrangler 輸出的實際位址）。
-
-4. 初始化生產資料庫（先建表，再記錄 migration 版本，各做一次）：
-
-   ```bash
-   pnpm dlx wrangler@4.34.0 d1 execute doodlebook --remote --env production --file=database/schema.sql
-   pnpm dlx wrangler@4.34.0 d1 migrations apply doodlebook --remote --env production
-   ```
-
-5. 產生並寫入金鑰（兩個值分別產生、不要混用；`EMAIL_ENCRYPTION_KEY` 開始收稿後不要更換）：
-
-   ```bash
-   openssl rand -base64 24   # ADMIN_PASSWORD
-   openssl rand -base64 32   # EMAIL_ENCRYPTION_KEY
-   pnpm dlx wrangler@4.34.0 secret put ADMIN_PASSWORD --env production
-   pnpm dlx wrangler@4.34.0 secret put EMAIL_ENCRYPTION_KEY --env production
-   ```
-
-6. 部署（自動建置頁面、預檢設定並發佈 Worker 與靜態資源）：
-
-   ```bash
-   pnpm deploy:production
-   ```
-
-7. 部署後驗證：`https://你的網域/api/health` 回傳 `"status":"ok"`；開啟 `/admin/login`，使用者名稱是 `wrangler.jsonc` 中的 `ADMIN_USERNAME`（預設 `admin`），密碼是第 5 步設定的，登入後發佈一條帶信箱的測試作品，確認圖片、回放與後台「檢視信箱」正常。
-
-8. 可選：啟用 Turnstile（Cloudflare 建立 Site → Site Key 寫入 `wrangler.jsonc` 的 `env.production.vars.TURNSTILE_SITE_KEY` → `pnpm dlx wrangler@4.34.0 secret put TURNSTILE_SECRET_KEY --env production` → 重新部署並在後台系統設定啟用）。
-
-後續更新：改程式碼後重新執行 `pnpm deploy:production`，不會動資料庫資料、圖片與金鑰；新版本若新增 `database/migrations/*.sql`，先備份再 `d1 migrations apply`。完整說明見
-[部署文件](./docs/DEPLOYMENT.md)。
-
-### 方案二：Netlify + MongoDB Atlas
-
-適合沒有 Cloudflare 帳號／R2 開不通，又不想自己維護伺服器的情境：靜態頁面託管在 Netlify，介面由單一函式（`netlify/functions/server.ts`）承擔，資料存在 MongoDB Atlas，圖片走 GridFS。專案裡已帶 `netlify.toml`，連上專案即可。
-
-1. 在 [cloud.mongodb.com](https://cloud.mongodb.com) 註冊，建立免費的 M0 叢集；新增資料庫使用者（對 `doodlebook` 庫有讀寫權限）；Network Access 先放開 `0.0.0.0/0`（Netlify 函式出口 IP 不固定）。複製連線字串。
-
-2. Netlify 控制台 Add new site → Import an existing project → GitHub → 選 Doodlebook 專案。建置指令 `pnpm build`、發佈目錄 `apps/web/dist`、函式目錄和 `included_files` 都由 `netlify.toml` 決定，Netlify 會自動安裝 pnpm。
-
-3. 站點設定 → Environment variables 裡設定：
-
-   | 變數                   | 說明                                                               |
-   | ---------------------- | ------------------------------------------------------------------ |
-   | `MONGO_URI`            | Atlas 連線字串（`mongodb+srv://user:pass@cluster.mongodb.net`）    |
-   | `PUBLIC_APP_URL`       | 最終 https 網址，例如 `https://你的站點.netlify.app`               |
-   | `ADMIN_USERNAME`       | 後台使用者名稱（預設 `admin`）                                     |
-   | `ADMIN_PASSWORD`       | 後台密碼（`openssl rand -base64 24` 產生）                         |
-   | `EMAIL_ENCRYPTION_KEY` | 電子郵件加密密鑰（`openssl rand -base64 32` 產生，收稿後不要更換） |
-
-   選填：`MONGO_DB`（預設 `doodlebook`）、`MONGO_GRIDFS_BUCKET`（預設 `doodlebook`）、`TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`、`EMBED_ALLOWED_ORIGINS`、`PUBLIC_API_ALLOWED_ORIGINS`、`STATS_UTC_OFFSET_MINUTES`、`PUBLIC_SUBMISSION_RATE_LIMIT`、`PUBLIC_LIKE_RATE_LIMIT`。
-
-4. 儲存後重新部署一次；開啟 `https://你的網域/api/health` 確認 `database`、`storage`、`configuration` 都是 `ok`，再到 `/admin/login` 登入。
-
-5. 更新：`git push` 即可，Netlify 自動重建並部署，Atlas 和 GridFS 裡的資料不動。
-
-限制：Netlify 函式請求/回應緩衝上限 6 MB，備份匯出/匯入和超大的投稿要控制在這個範圍內（Cloudflare 和自架更寬鬆）。想不註冊 Netlify 先在本地驗證這套：`docker run -d --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7`，然後 `MONGO_URI=mongodb://127.0.0.1:27077 PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development pnpm netlify:local`（監聽 8788）。
-
-### 方案三：Vercel + MongoDB Atlas
-
-與 Netlify 方案同源（共用 worker 核心 + MongoDB Atlas + GridFS），只換託管平台：靜態頁面 + 單一 Node.js 函式（`api/server.js`）承擔全部路由，`vercel.json` 的 rewrites 將全站轉發到函式。專案裡已帶 `vercel.json`、`worker/vercel/entry.ts` 和打包腳本，連上專案即可。
-
-1. 在 [cloud.mongodb.com](https://cloud.mongodb.com) 建立 Atlas 叢集（與 Netlify 方案第 1 步相同：M0 免費、資料庫使用者、Network Access 放開 `0.0.0.0/0`），複製連線字串。
-
-2. 在 Vercel 控制台 Add New → Project → Import an existing project → GitHub → 選 Doodlebook 專案。建置指令（含函式預打包）、發佈目錄、函式配置都由 `vercel.json` 決定，不用在介面改。
-
-3. 專案設定 → Environment Variables 裡配置（`PUBLIC_APP_URL` 必須選 **Config** 類型——帶 `PUBLIC_` 框架前綴的變數不能用 Secret）：
-
-   | 變數                   | 說明                                                             |
-   | ---------------------- | ---------------------------------------------------------------- |
-   | `MONGO_URI`            | Atlas 連線字串（`mongodb+srv://user:***@cluster.mongodb.net`）   |
-   | `PUBLIC_APP_URL`       | 最終 https 位址（Config 類型）                                   |
-   | `ADMIN_USERNAME`       | 管理後台使用者名（預設 `admin`）                                 |
-   | `ADMIN_PASSWORD`       | 後台密碼（`openssl rand -base64 24` 生成）                       |
-   | `EMAIL_ENCRYPTION_KEY` | 電子郵件加密金鑰（`openssl rand -base64 32` 生成，收稿後不要換） |
-
-4. 新增自訂網域：Domains → Add Domain → 輸入網域 → Vercel 給出 DNS 記錄指引——在網域 DNS 商（Cloudflare 等）把 CNAME 指向 Vercel 給的 `xxx.vercel-dns-017.com`，代理狀態保持「僅 DNS」。生效後存取 `https://你的網域/api/health` 確認 `database`、`storage`、`configuration` 都是 `ok`，再到 `/admin/login` 登入。
-
-5. 更新：`git push` 即可，Vercel 自動重建並部署，Atlas 和 GridFS 裡的資料不動。
-
-踩坑說明（函式預打包、相對 URL、命名方法匯出等）見 [部署文件](./docs/DEPLOYMENT.md) 的 Vercel 一節。
-
-### 方案四：Docker 自架（自有伺服器 / NAS）
-
-1. 在伺服器上 clone 專案並準備環境變數（只需要 Docker Engine + Compose v2，本機不必裝 Node/pnpm）：
-
-   ```bash
-   git clone https://github.com/bosichong/doodlebook.git
-   cd doodlebook
-   cp .env.server.example .env.production
-   chmod 600 .env.production
-   ```
-
-   編輯 `.env.production`，至少填寫 `PUBLIC_APP_URL`（最終 HTTPS 位址）、`ADMIN_USERNAME`、`ADMIN_PASSWORD`、`EMAIL_ENCRYPTION_KEY`；不能保留 `replace-with-a-strong-password` 之類的範例值。兩個金鑰用以下指令分別產生：
-
-   ```bash
-   openssl rand -base64 24   # ADMIN_PASSWORD
-   openssl rand -base64 32   # EMAIL_ENCRYPTION_KEY
-   ```
-
-2. 建置並啟動：
-
-   ```bash
-   docker compose up -d --build
-   docker compose logs -f doodlebook
-   ```
-
-   容器只監聽 `127.0.0.1:8787`，資料保存在命名卷 `doodlebook-data`（`/data/doodlebook.sqlite` 與 `/data/r2/`）。
-
-3. 用 Caddy / Nginx 提供 HTTPS 反向代理，並把 `PUBLIC_APP_URL` 設為實際對外網域。Nginx 需傳遞 `Host`、`X-Forwarded-Proto`、`X-Forwarded-Host`、`X-Forwarded-For` 並設定 `client_max_body_size 64m`（否則備份匯入會 413）。範本內 `TRUST_PROXY=true` 適用於反代情境，直接把 8787 埠口暴露到公網時改成 `false`。
-
-4. 驗證：`curl -s http://127.0.0.1:8787/api/health`；再用 `https://你的網域/admin/login` 登入。
-
-5. 更新版本：`git pull` 後 `docker compose up -d --build`，SQLite migration 會在啟動時自動執行。
-
-完整的環境變數、反向代理設定範例、備份、改密碼與 systemd 設定見
-[自架部署](./docs/SELF_HOSTING.md)。
+通用文件：[部署總覽](./docs/DEPLOYMENT.md) · [自架部署](./docs/SELF_HOSTING.md)
 
 ## 常用指令
 
@@ -391,9 +254,14 @@ pnpm check           # 格式、Lint、型別、測試、建置
 - [架構設計](./docs/ARCHITECTURE.md)
 - [資料模型](./docs/DATA_MODEL.md)
 - [API](./docs/API.md)
-- [部署](./docs/DEPLOYMENT.md)
+- [部署總覽](./docs/DEPLOYMENT.md)
+- [Cloudflare Workers 部署](./docs/deploy/cloudflare-workers.zh-TW.md)
+- [Vercel + MongoDB 部署](./docs/deploy/vercel-mongo.zh-TW.md)
+- [Netlify + MongoDB 部署](./docs/deploy/netlify-mongo.zh-TW.md)
+- [Docker 自架部署](./docs/deploy/docker.zh-TW.md)
+- [雲主機部署指南（阿里雲/騰訊雲）](./docs/deploy/cloud-vps.md)
 - [自有伺服器與 Docker 部署](./docs/SELF_HOSTING.md)
 - [安全](./docs/SECURITY.md)
 - [iframe 嵌入](./docs/EMBEDDING.md)
 - [備份與還原](./docs/BACKUP.md)
-- [開發任務與驗證紀錄](./docs/CODEX_TASKS.md)
+- [開發任務與驗證記錄](./docs/CODEX_TASKS.md)

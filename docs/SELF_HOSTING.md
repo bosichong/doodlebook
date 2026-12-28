@@ -6,6 +6,10 @@ SQLite 持久化 D1 数据、文件系统持久化 R2 对象，适合部署在�
 持久卷的 Docker 平台；Vercel / Netlify 方案把同样两张表换成 MongoDB Atlas 文档 + GridFS
 （见 [DEPLOYMENT.md](./DEPLOYMENT.md)）。
 
+> **国内云主机用户（阿里云 ECS / 腾讯云 CVM）请直接看
+> [云主机部署指南（阿里云/腾讯云）](../deploy/cloud-vps.md)**：安全组放行、Docker 国内镜像加速、
+> `.env.production` 配置文件逐行讲解、常见坑排查表都在那份文档里。
+
 ## 部署方式
 
 | 方式               | 适用场景                             | 持久化位置               |

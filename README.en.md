@@ -100,157 +100,20 @@ The Astro dev server listens on `http://127.0.0.1:4321` and proxies `/api` and `
 
 ## Production deployment
 
-Five ways to run for real, each with independent data:
+Five ways to run for real, each with independent data; full steps for each method are in its dedicated guide:
 
-| Method                  | Command / entry                | Storage                  | Best for                       |
-| ----------------------- | ------------------------------ | ------------------------ | ------------------------------ |
-| Cloudflare Workers      | `pnpm deploy:production`       | Cloudflare D1 + R2       | Zero ops, auto scaling         |
-| Vercel + MongoDB        | connect the repo to Vercel     | MongoDB Atlas + GridFS   | Zero ops, auto scaling         |
-| Netlify + MongoDB       | connect the repo to Netlify    | MongoDB Atlas + GridFS   | No Cloudflare account needed   |
-| Self-hosted with Docker | `docker compose up -d --build` | Volume `doodlebook-data` | VPS, dedicated servers, NAS    |
-| Node.js + systemd       | `pnpm start:server`            | Local `DATA_DIR`         | Linux hosts without containers |
+| Method                  | Command / entry                | Storage                  | Best for                       | Full guide                                                                             |
+| ----------------------- | ------------------------------ | ------------------------ | ------------------------------ | -------------------------------------------------------------------------------------- |
+| Cloudflare Workers      | `pnpm deploy:production`       | Cloudflare D1 + R2       | Zero ops, auto scaling         | [Deployment guide](./docs/deploy/cloudflare-workers.en.md) (recommended)              |
+| Vercel + MongoDB        | connect the repo to Vercel     | MongoDB Atlas + GridFS   | Zero ops, auto scaling         | [Deployment guide](./docs/deploy/vercel-mongo.en.md)                                  |
+| Netlify + MongoDB       | connect the repo to Netlify    | MongoDB Atlas + GridFS   | No Cloudflare account needed   | [Deployment guide](./docs/deploy/netlify-mongo.en.md)                                 |
+| Self-hosted with Docker | `docker compose up -d --build` | Volume `doodlebook-data` | VPS, dedicated servers, NAS    | [Deployment guide](./docs/deploy/docker.en.md)                                        |
+| Cloud VPS (Aliyun / Tencent) | see the cloud guide      | Volume `doodlebook-data` | Cloud host users in China    | [Cloud VPS guide](./docs/deploy/cloud-vps.md) (Chinese; most detailed)               |
+| Node.js + systemd       | `pnpm start:server`            | Local `DATA_DIR`         | Linux hosts without containers | [Self-hosting guide](./docs/SELF_HOSTING.md)                                          |
 
-### Option 1: Cloudflare Workers (recommended)
+Other languages: [简体中文](./docs/deploy/cloudflare-workers.md) · [繁體中文](./docs/deploy/cloudflare-workers.zh-TW.md)
 
-Prerequisites: a Cloudflare account; with your own domain it must already be on Cloudflare (Custom Domains only work then). Prepare the code and tools first (Node.js 24+, pnpm 11+; without pnpm run `corepack enable` or `npm i -g pnpm@11`):
-
-```bash
-git clone https://github.com/bosichong/doodlebook.git
-cd doodlebook
-```
-
-Run the rest from the repo root — `--env production` targets production resources and never touches local data.
-
-1. Install dependencies and sign in to Cloudflare (opens a browser for authorization):
-
-   ```bash
-   pnpm install
-   pnpm dlx wrangler@4.34.0 login
-   ```
-
-2. Create D1 and R2 (once each) and note the `database_id` (UUID) printed by `d1 create`:
-
-   ```bash
-   pnpm dlx wrangler@4.34.0 d1 create doodlebook
-   pnpm dlx wrangler@4.34.0 r2 bucket create doodlebook
-   ```
-
-3. Edit `wrangler.jsonc` in the repo root: replace the placeholder `00000000-0000-4000-8000-000000000001` in both `database_id` entries (top level and `env.production`) with the real ID from step 2, and change `env.production.routes[0].pattern` and `PUBLIC_APP_URL` to your domain (the repo defaults to the author's `draw.suiyan.cc`; leaving it fails the preflight check). Without your own domain: delete `env.production.routes` entirely and set `PUBLIC_APP_URL` to `https://doodlebook-production.<your-subdomain>.workers.dev` (the address Wrangler prints on the first deploy).
-
-4. Initialize the production database (create tables once, then record migration versions):
-
-   ```bash
-   pnpm dlx wrangler@4.34.0 d1 execute doodlebook --remote --env production --file=database/schema.sql
-   pnpm dlx wrangler@4.34.0 d1 migrations apply doodlebook --remote --env production
-   ```
-
-5. Generate and store the secrets (generate them separately, never reuse; do not change `EMAIL_ENCRYPTION_KEY` once submissions start arriving):
-
-   ```bash
-   openssl rand -base64 24   # ADMIN_PASSWORD
-   openssl rand -base64 32   # EMAIL_ENCRYPTION_KEY
-   pnpm dlx wrangler@4.34.0 secret put ADMIN_PASSWORD --env production
-   pnpm dlx wrangler@4.34.0 secret put EMAIL_ENCRYPTION_KEY --env production
-   ```
-
-6. Deploy (builds pages, runs the config preflight and publishes the Worker plus static assets):
-
-   ```bash
-   pnpm deploy:production
-   ```
-
-7. Verify: `https://your-domain/api/health` returns `"status":"ok"`; open `/admin/login` with the `ADMIN_USERNAME` from `wrangler.jsonc` (default `admin`) and the password from step 5, then publish a test work with an email and confirm the image, replay and the admin “view email” action all work.
-
-8. Optional: enable Turnstile (create a Site on Cloudflare → put the Site Key into `env.production.vars.TURNSTILE_SITE_KEY` in `wrangler.jsonc` → `pnpm dlx wrangler@4.34.0 secret put TURNSTILE_SECRET_KEY --env production` → redeploy and enable it in Admin settings).
-
-Updating later: rerun `pnpm deploy:production` — data, images and secrets stay untouched. If a release adds `database/migrations/*.sql`, back up first and run `d1 migrations apply`. See the
-[deployment docs](./docs/DEPLOYMENT.md) for details.
-
-### Option 2: Netlify + MongoDB Atlas
-
-For when you have no Cloudflare account (or R2 activation fails) and do not want to run a server: static pages are hosted by Netlify, the API runs as one function (`netlify/functions/server.ts`), metadata lives in MongoDB Atlas and images in GridFS. `netlify.toml` ships in the repo, so connecting the repository is enough.
-
-1. Sign up at [cloud.mongodb.com](https://cloud.mongodb.com), create a free M0 cluster, add a database user with readWrite on the `doodlebook` database, and allow network access from `0.0.0.0/0` (Netlify function egress IPs vary). Copy the connection string.
-
-2. In Netlify choose Add new site → Import an existing project → GitHub → the Doodlebook repository. The build command `pnpm build`, publish directory `apps/web/dist`, functions directory and `included_files` all come from `netlify.toml`; Netlify installs pnpm automatically.
-
-3. Under Site configuration → Environment variables set:
-
-   | Variable               | Notes                                                                                    |
-   | ---------------------- | ---------------------------------------------------------------------------------------- |
-   | `MONGO_URI`            | Atlas connection string (`mongodb+srv://user:pass@cluster.mongodb.net`)                  |
-   | `PUBLIC_APP_URL`       | Final https address, e.g. `https://your-site.netlify.app`                                |
-   | `ADMIN_USERNAME`       | Admin username (default `admin`)                                                         |
-   | `ADMIN_PASSWORD`       | Admin password (`openssl rand -base64 24`)                                               |
-   | `EMAIL_ENCRYPTION_KEY` | Email encryption key (`openssl rand -base64 32`; keep it stable once submissions arrive) |
-
-   Optional: `MONGO_DB` (default `doodlebook`), `MONGO_GRIDFS_BUCKET` (default `doodlebook`), `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`, `EMBED_ALLOWED_ORIGINS`, `PUBLIC_API_ALLOWED_ORIGINS`, `STATS_UTC_OFFSET_MINUTES`, `PUBLIC_SUBMISSION_RATE_LIMIT`, `PUBLIC_LIKE_RATE_LIMIT`.
-
-4. Redeploy once after saving the variables, then check `https://your-domain/api/health` reports `database`, `storage` and `configuration` as `ok`, and log in at `/admin/login`.
-
-5. Updates are just `git push`: Netlify rebuilds and redeploys, data in Atlas and GridFS stays untouched.
-
-Limits: Netlify functions buffer requests and responses up to 6 MB, so backup export/import and very large submissions must stay under that (Cloudflare and self-hosting are roomier). To try this path locally without a Netlify account: `docker run -d --name doodlebook-mongo -p 127.0.0.1:27077:27017 mongo:7`, then `MONGO_URI=mongodb://127.0.0.1:27077 PUBLIC_APP_URL=http://127.0.0.1:8788 ENVIRONMENT=development pnpm netlify:local` (listens on 8788).
-
-### Option 3: Vercel + MongoDB Atlas
-
-Same origin as the Netlify option (shared worker core + MongoDB Atlas + GridFS), only the hosting platform changes: static pages plus a single Node.js function (`api/server.js`) serving every route, with `vercel.json` rewrites forwarding the whole site to the function. `vercel.json`, `worker/vercel/entry.ts` and the bundling script ship in the repo, so connecting the repository is enough.
-
-1. Create an Atlas cluster at [cloud.mongodb.com](https://cloud.mongodb.com) (same as Netlify option step 1: M0 free tier, database user, Network Access open to `0.0.0.0/0`) and copy the connection string.
-
-2. In the Vercel dashboard: Add New → Project → Import an existing project → GitHub → pick the Doodlebook repository. The build command (including function pre-bundling), publish directory and function config all come from `vercel.json`.
-
-3. Configure environment variables (Project settings → Environment Variables). `PUBLIC_APP_URL` must be **Config** type — variables with a `PUBLIC_` framework prefix cannot be saved as Secret:
-
-   | Variable               | Type   | Notes                                                                                    |
-   | ---------------------- | ------ | ---------------------------------------------------------------------------------------- |
-   | `MONGO_URI`            | Secret | Atlas connection string (`mongodb+srv://user:***@…`)                                     |
-   | `PUBLIC_APP_URL`       | Config | final https address                                                                      |
-   | `ADMIN_USERNAME`       | Secret | admin username (default `admin`)                                                         |
-   | `ADMIN_PASSWORD`       | Secret | admin password (`openssl rand -base64 24`)                                               |
-   | `EMAIL_ENCRYPTION_KEY` | Secret | email encryption key (`openssl rand -base64 32`, never swap after receiving submissions) |
-
-4. Add a custom domain: Domains → Add Domain → enter the domain → Vercel prints DNS instructions — point the CNAME at the `xxx.vercel-dns-017.com` value Vercel gives you (one per project) in your DNS provider (Cloudflare etc.), proxy status "DNS only". Once live, check `https://your-domain/api/health` reports `"status":"ok"`, then log in at `/admin/login`.
-
-5. Updates are just `git push`: Vercel rebuilds and redeploys, data in Atlas and GridFS stays untouched.
-
-Pitfalls (function pre-bundling, relative URLs, named method exports) are documented in the Vercel section of [the deployment doc](./docs/DEPLOYMENT.md).
-
-### Option 4: Docker self-hosting (your own server / NAS)
-
-1. Clone the repo on the server and prepare environment variables (only Docker Engine + Compose v2 required, no local Node/pnpm needed):
-
-   ```bash
-   git clone https://github.com/bosichong/doodlebook.git
-   cd doodlebook
-   cp .env.server.example .env.production
-   chmod 600 .env.production
-   ```
-
-   Edit `.env.production` and fill in at least `PUBLIC_APP_URL` (final HTTPS URL), `ADMIN_USERNAME`, `ADMIN_PASSWORD` and `EMAIL_ENCRYPTION_KEY`; placeholder values such as `replace-with-a-strong-password` must be replaced. Generate the two keys separately:
-
-   ```bash
-   openssl rand -base64 24   # ADMIN_PASSWORD
-   openssl rand -base64 32   # EMAIL_ENCRYPTION_KEY
-   ```
-
-2. Build and start:
-
-   ```bash
-   docker compose up -d --build
-   docker compose logs -f doodlebook
-   ```
-
-   The container listens on `127.0.0.1:8787` only; data lives in the named volume `doodlebook-data` (`/data/doodlebook.sqlite` and `/data/r2/`).
-
-3. Put Caddy or Nginx in front for HTTPS, and set `PUBLIC_APP_URL` to the public URL. Nginx must forward `Host`, `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-For`, and set `client_max_body_size 64m` (otherwise backup import returns 413). The template ships `TRUST_PROXY=true` for reverse proxies; set it to `false` if you expose port 8787 directly to the internet.
-
-4. Verify: `curl -s http://127.0.0.1:8787/api/health`, then sign in at `https://your-domain/admin/login`.
-
-5. Update: `git pull` then `docker compose up -d --build`; SQLite migrations run automatically on startup.
-
-Full environment variables, reverse proxy samples, backups, password changes and systemd setup are in the
-[self-hosting docs](./docs/SELF_HOSTING.md).
+Shared docs: [deployment overview](./docs/DEPLOYMENT.md) · [self-hosting](./docs/SELF_HOSTING.md)
 
 ## Common commands
 
@@ -390,7 +253,11 @@ The corresponding place on the site is the admin “About” panel.
 - [Architecture](./docs/ARCHITECTURE.md)
 - [Data model](./docs/DATA_MODEL.md)
 - [API](./docs/API.md)
-- [Deployment](./docs/DEPLOYMENT.md)
+- [Deployment overview](./docs/DEPLOYMENT.md)
+- [Cloudflare Workers deployment](./docs/deploy/cloudflare-workers.en.md)
+- [Vercel + MongoDB deployment](./docs/deploy/vercel-mongo.en.md)
+- [Netlify + MongoDB deployment](./docs/deploy/netlify-mongo.en.md)
+- [Docker self-hosting](./docs/deploy/docker.en.md)
 - [Self-hosting and Docker](./docs/SELF_HOSTING.md)
 - [Security](./docs/SECURITY.md)
 - [iframe embedding](./docs/EMBEDDING.md)
