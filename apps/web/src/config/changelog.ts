@@ -9,6 +9,45 @@ export interface ChangelogEntry {
 // 新版本加在最上面；版本号与根目录 package.json 保持一致。
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.6.1",
+    date: "2026-12-28",
+    changes: {
+      "zh-CN": [
+        "嵌入页拆分为独立路由：/embed 配置页与 /embed/full|canvas|gallery 内容页彻底分离，不再闪现",
+        "修复 full 模式只显示画板不显示广场的问题",
+        "移动端作品卡片留言内容改为显示（原来 display:none），最多 2 行截断",
+        "清空对话框加 max-height + overflow-y:auto，防止移动端溢出屏幕",
+        "分享链接优化：嵌入页内分享按钮复制博客页面地址 + ?doodlebook=works/xxx，别人点链接回到博客内嵌展示作品详情，博客端无需改代码",
+        "embed.js 检测 ?doodlebook= 参数自动嵌入作品详情，并隐藏正常嵌入容器",
+        "draw 页面：有 ?doodlebook= 参数时立即加载 embed.js，不等动画播完",
+        "回放工具栏 UI 优化：模糊背景 + 粗边框 + 自定义进度条深浅适配，按钮加实色背景，文字加粗深色",
+        "后台作品列表新增回放记录文件大小显示（KB/MB）",
+      ],
+      en: [
+        "Embed page split into separate routes: /embed for builder, /embed/full|canvas|gallery for content, no more flash",
+        "Fixed full mode showing only the canvas without the gallery",
+        "Mobile gallery card description now visible (was display:none), clamped to 2 lines",
+        "Clear dialog gets max-height + overflow-y:auto to prevent mobile overflow",
+        "Share links: embed mode copies blog page URL + ?doodlebook=works/xxx, visitors land back on the blog with embedded detail, no blog code changes needed",
+        "embed.js detects ?doodlebook= param and auto-embeds work detail, hiding normal embed container",
+        "draw page loads embed.js immediately when ?doodlebook= param is present, skipping animation wait",
+        "Replay toolbar UI: blur background + thick border + custom progress bar for light/dark, solid button backgrounds, bold text",
+        "Admin work list now shows recording file size (KB/MB)",
+      ],
+      "zh-TW": [
+        "嵌入頁拆分為獨立路由：/embed 設定頁與 /embed/full|canvas|gallery 內容頁徹底分離，不再閃現",
+        "修復 full 模式只顯示畫板不顯示廣場的問題",
+        "行動端作品卡片留言內容改為顯示（原本 display:none），最多 2 行截斷",
+        "清空對話框加 max-height + overflow-y:auto，防止行動端溢出螢幕",
+        "分享連結優化：嵌入頁內分享按鈕複製博客頁面網址 + ?doodlebook=works/xxx，別人點連結回到博客內嵌展示作品詳情，博客端無需改程式碼",
+        "embed.js 偵測 ?doodlebook= 參數自動嵌入作品詳情，並隱藏正常嵌入容器",
+        "draw 頁面：有 ?doodlebook= 參數時立即載入 embed.js，不等動畫播完",
+        "回放工具列 UI 優化：模糊背景 + 粗邊框 + 自訂進度條深淺適配，按鈕加實色背景，文字加粗深色",
+        "後台作品列表新增回放記錄檔案大小顯示（KB/MB）",
+      ],
+    },
+  },
+  {
     version: "0.5.1",
     date: "2026-12-27",
     changes: {

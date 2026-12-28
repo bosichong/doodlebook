@@ -238,6 +238,7 @@ const messages = {
     "admin.works.deletePartial":
       "Work deleted, but some files could not be cleaned up. Retry later.",
     "admin.works.noDescription": "No message",
+    "admin.works.recordingSize": "Recording size",
     "admin.works.view": "View",
     "admin.works.hide": "Hide",
     "admin.works.publish": "Publish again",
@@ -907,6 +908,7 @@ const messages = {
     "admin.works.deleteSuccess": "作品已删除，文件清理完成。",
     "admin.works.deletePartial": "作品已删除，但部分文件清理失败，可稍后重试。",
     "admin.works.noDescription": "没有留言",
+    "admin.works.recordingSize": "回放大小",
     "admin.works.view": "查看",
     "admin.works.hide": "隐藏",
     "admin.works.publish": "恢复公开",
@@ -1553,6 +1555,7 @@ const messages = {
     "admin.works.deleteSuccess": "作品已刪除，檔案清理完成。",
     "admin.works.deletePartial": "作品已刪除，但部分檔案清理失敗，可稍後重試。",
     "admin.works.noDescription": "沒有留言",
+    "admin.works.recordingSize": "回放大小",
     "admin.works.view": "檢視",
     "admin.works.hide": "隱藏",
     "admin.works.publish": "恢復公開",

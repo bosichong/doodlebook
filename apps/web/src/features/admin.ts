@@ -249,10 +249,19 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     copy.className = "admin-work-copy";
     copy.textContent =
       work.description || work.website || t("admin.works.noDescription");
+    // 回放记录文件大小
+    const sizeLine = document.createElement("p");
+    sizeLine.className = "admin-work-meta";
+    const sizeKB = (work.recordingSize / 1024).toFixed(1);
+    const sizeMB = (work.recordingSize / 1048576).toFixed(2);
+    sizeLine.textContent =
+      work.recordingSize >= 1048576
+        ? `${t("admin.works.recordingSize")}: ${sizeMB} MB`
+        : `${t("admin.works.recordingSize")}: ${sizeKB} KB`;
     const emailLine = document.createElement("p");
     emailLine.className = "admin-work-meta";
     emailLine.hidden = true;
-    main.append(heading, meta, copy, emailLine);
+    main.append(heading, meta, copy, sizeLine, emailLine);
 
     const side = document.createElement("div");
     side.className = "admin-work-side";

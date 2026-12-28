@@ -8,7 +8,7 @@ import type {
   WorkStatus,
 } from "@doodlebook/data-model";
 import { encodeWorkCursor, type WorkCursor } from "../http/cursor.ts";
-import { getDataStore } from "../platform/index.ts";
+import { getDataStore, getObjectStore } from "../platform/index.ts";
 import type { CreateWorkRow, WorkRow } from "../platform/types.ts";
 import { resolveAvatarHash } from "../security/avatar.ts";
 import type { Env } from "../types.ts";
@@ -63,11 +63,23 @@ export const workRowToAdmin = async (
   request: Request,
 ): Promise<AdminWork> => {
   const publicWork = await workRowToPublic(row, env, request);
+  // 获取回放记录文件大小
+  let recordingSize = 0;
+  try {
+    const store = getObjectStore(env);
+    const object = await store.head(row.recording_key);
+    if (object) {
+      recordingSize = object.size;
+    }
+  } catch {
+    // 获取失败时返回 0
+  }
   return {
     ...publicWork,
     status: row.status,
     recordingUrl: `${getAppOrigin(env, request)}/api/works/${row.id}/recording`,
     hasEmail: Boolean(row.email_encrypted),
+    recordingSize,
   };
 };
 

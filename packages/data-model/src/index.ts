@@ -154,6 +154,7 @@ export interface AdminWork extends PublicWork {
   status: WorkStatus;
   recordingUrl: string;
   hasEmail: boolean;
+  recordingSize: number;
 }
 
 export interface WorkListPayload {
