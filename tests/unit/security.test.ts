@@ -13,6 +13,7 @@ import {
   readCookie,
 } from "../../worker/src/security/crypto";
 import { authenticateAdmin } from "../../worker/src/security/access";
+import type { Env } from "../../worker/src/types";
 import {
   applySecurityHeaders,
   getAllowedEmbedOrigins,
@@ -133,6 +134,24 @@ describe("Worker security primitives", () => {
         new Request("https://draw.example/api/admin/login", {
           headers: { origin: "https://evil.draw.example" },
         }),
+      ),
+    ).toBe(false);
+    // Behind a TLS-terminating proxy the request URL keeps the internal
+    // scheme/host; the PUBLIC_APP_URL origin is still trusted.
+    expect(
+      isTrustedAdminOrigin(
+        new Request("http://intranet.example/api/admin/login", {
+          headers: { origin: "https://public.example" },
+        }),
+        { PUBLIC_APP_URL: "https://public.example" } as Env,
+      ),
+    ).toBe(true);
+    expect(
+      isTrustedAdminOrigin(
+        new Request("http://intranet.example/api/admin/login", {
+          headers: { origin: "https://evil.example" },
+        }),
+        { PUBLIC_APP_URL: "https://public.example" } as Env,
       ),
     ).toBe(false);
   });

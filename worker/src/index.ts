@@ -50,7 +50,7 @@ const route = async (request: Request, env: Env): Promise<Response> => {
     return new Response(null, { status: 204 });
   }
 
-  if (path.startsWith("/api/admin/") && !isTrustedAdminOrigin(request)) {
+  if (path.startsWith("/api/admin/") && !isTrustedAdminOrigin(request, env)) {
     return failure(
       403,
       "CROSS_ORIGIN_ADMIN_REQUEST",

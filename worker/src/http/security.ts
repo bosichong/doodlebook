@@ -92,17 +92,31 @@ export const getPublicApiOrigin = (
   return allowed.has(origin) ? origin : null;
 };
 
-export const isTrustedAdminOrigin = (request: Request): boolean => {
+export const isTrustedAdminOrigin = (request: Request, env?: Env): boolean => {
   const origin = request.headers.get("origin");
   if (!origin) {
     return true;
   }
 
+  let originUrl: URL;
+  let requestUrl: URL;
   try {
-    return new URL(origin).origin === new URL(request.url).origin;
+    originUrl = new URL(origin);
+    requestUrl = new URL(request.url);
   } catch {
     return false;
   }
+
+  if (originUrl.origin === requestUrl.origin) {
+    return true;
+  }
+
+  // Behind a TLS-terminating proxy the reconstructed request URL can keep the
+  // internal scheme/host (http://intranet) while the browser sends the public
+  // origin; the deployer-declared public URL is trusted as well.
+  return splitOrigins(env?.PUBLIC_APP_URL)
+    .map(normalizeOrigin)
+    .includes(originUrl.origin);
 };
 
 export const applyCors = (
