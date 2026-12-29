@@ -50,6 +50,15 @@ export const mountEmbed = async (): Promise<void> => {
       document.documentElement.dataset.embedHostTheme = configuredTheme;
     }
     galleryLimit = config.galleryPageSize;
+    // 仅留言墙模式（gallery）且后台配了宿主嵌入页地址：露出「我也要画画」，
+    // 访客看完留言墙可以直接回宿主页面画画。
+    const hostDrawLink = document.querySelector<HTMLAnchorElement>(
+      "[data-host-draw-link]",
+    );
+    if (mode === "gallery" && hostDrawLink && config.hostEmbedUrl) {
+      hostDrawLink.href = config.hostEmbedUrl;
+      hostDrawLink.hidden = false;
+    }
   } catch {
     // 设置读取失败：保留系统深浅兜底。
   }

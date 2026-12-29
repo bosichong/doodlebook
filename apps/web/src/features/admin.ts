@@ -32,6 +32,7 @@ import {
   type PageCopyKey,
 } from "@doodlebook/shared";
 import { t, translateOptional, type MessageKey } from "./i18n";
+import { mountEmbedBuilder } from "./embed-builder";
 
 const required = <T extends Element>(root: ParentNode, selector: string): T => {
   const element = root.querySelector<T>(selector);
@@ -161,6 +162,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
   let editingWork: AdminWork | null = null;
   let settingsLoaded = false;
   let logsLoaded = false;
+  let embedMounted = false;
 
   const showGlobalError = (error: unknown): string => {
     if (error instanceof ApiError && error.status === 401) {
@@ -590,6 +592,14 @@ export const mountAdmin = (root: HTMLElement | null): void => {
       void loadSettings();
     } else if (name === "logs" && !logsLoaded) {
       void loadLogs(true);
+    } else if (name === "embed" && !embedMounted) {
+      embedMounted = true;
+      const embedPanel = root.querySelector<HTMLElement>(
+        '[data-admin-panel="embed"]',
+      );
+      if (embedPanel) {
+        mountEmbedBuilder(embedPanel);
+      }
     }
   };
 

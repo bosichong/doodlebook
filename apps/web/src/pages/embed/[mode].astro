@@ -20,10 +20,24 @@ const { mode } = Astro.params;
   description="将 Doodlebook 绘画与作品广场嵌入到独立网站或博客。"
   minimal
 >
+  {
+    mode === "gallery" && (
+      <a
+        class="button embed-draw-link"
+        data-host-draw-link
+        hidden
+        data-i18n="embed.hostDraw"
+      >
+        我也要画画
+      </a>
+    )
+  }
   {(mode === "full" || mode === "canvas") && <Workbench embed />}
-  {(mode === "full" || mode === "gallery") && (
-    <Gallery titleKey="gallery.heading" compact />
-  )}
+  {
+    (mode === "full" || mode === "gallery") && (
+      <Gallery titleKey="gallery.heading" compact />
+    )
+  }
 </BaseLayout>
 
 <script>

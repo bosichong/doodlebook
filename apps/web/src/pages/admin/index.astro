@@ -75,6 +75,15 @@ const pageCopyGroups: Array<{
           type="button"
           role="tab"
           aria-selected="false"
+          data-admin-tab="embed"
+          data-i18n="admin.tab.embed"
+        >
+          嵌入
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
           data-admin-tab="about"
           data-i18n="admin.tab.about"
         >
@@ -83,7 +92,6 @@ const pageCopyGroups: Array<{
       </nav>
 
       <div class="admin-tab-links">
-        <a href="/embed" data-i18n="admin.tab.embed">嵌入</a>
         <a href="/docs/admin" data-i18n="admin.tab.docs">帮助</a>
       </div>
     </aside>
@@ -638,6 +646,63 @@ const pageCopyGroups: Array<{
           </div>
         </div>
         <p class="form-status" data-admin-backup-message role="status"></p>
+      </section>
+
+      <section class="admin-panel admin-embed" data-admin-panel="embed" hidden>
+        <div class="embed-builder">
+          <div class="embed-builder-heading">
+            <p class="eyebrow" data-i18n="embedBuilder.eyebrow">嵌入</p>
+            <h2 data-i18n="embedBuilder.heading">把画板嵌入你的网站。</h2>
+            <p class="lead" data-i18n="embedBuilder.lead">
+              选择一个模式，复制一段代码，就能在博客或网站里使用画板和留言墙。
+            </p>
+          </div>
+
+          <div class="embed-builder-panel">
+            <div class="embed-builder-options">
+              <label class="field">
+                <span data-i18n="embedBuilder.mode">显示内容</span>
+                <select data-embed-mode-select>
+                  <option value="full" data-i18n="embedBuilder.modeFull">
+                    画板 + 留言墙
+                  </option>
+                  <option value="canvas" data-i18n="embedBuilder.modeCanvas">
+                    仅画板
+                  </option>
+                  <option value="gallery" data-i18n="embedBuilder.modeGallery">
+                    仅留言墙
+                  </option>
+                </select>
+                <small class="field-help" data-embed-mode-help></small>
+              </label>
+
+              <button class="button" type="button" data-embed-copy>
+                <span data-i18n="embedBuilder.copy">复制嵌入代码</span>
+              </button>
+              <p
+                class="form-status embed-builder-status"
+                data-embed-copy-status
+                role="status"
+                aria-live="polite"
+              >
+              </p>
+            </div>
+
+            <label class="field embed-code-field">
+              <span data-i18n="embedBuilder.code">嵌入代码</span>
+              <textarea data-embed-code rows="7" readonly spellcheck="false"
+              ></textarea>
+            </label>
+          </div>
+
+          <div class="embed-builder-points">
+            <p data-i18n="embedBuilder.pointScript">
+              只需一段脚本，无需自行创建 iframe。
+            </p>
+            <p data-i18n="embedBuilder.pointHeight">会按内容自动调整高度。</p>
+            <p data-i18n="embedBuilder.pointTheme">自动适配深浅背景和主题。</p>
+          </div>
+        </div>
       </section>
 
       <section class="admin-panel admin-about" data-admin-panel="about" hidden>

@@ -35280,6 +35280,7 @@ var getPublicConfig = async (env) => {
     submissionEnabled: settings.submissionEnabled,
     turnstileEnabled: settings.turnstileEnabled,
     turnstileSiteKey: env.TURNSTILE_SITE_KEY ?? "",
+    hostEmbedUrl: settings.hostEmbedUrl,
     cooldownMs: settings.submissionCooldownMs,
     maxRecordingBytes: settings.maxRecordingBytes,
     maxImageBytes: settings.maxImageBytes,

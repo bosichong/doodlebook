@@ -27,6 +27,8 @@
 返回投稿开关、Turnstile、冷却、大小上限、作品广场默认显示个数、画布规格、项目显示信息、页面宽度
 `pageWidth`（前台写入 `--content-width`）、默认语言 `defaultLocale`（`auto` / `zh-CN` / `zh-TW` / `en`，`auto` 跟随浏览器语言；访客没手动选过语言时生效）、主题色
 `accentColor` / `borderColor`（前台写入 `--accent` / `--line-base`）、嵌入颜色适配
+宿主嵌入页地址 `hostEmbedUrl`（嵌入页前端读取：独立站点关闭时的跳转目标，
+嵌入态详情页「返回」按钮和仅留言墙嵌入页「我也要画画」链接都用它）。
 `embedTheme`（`light` / `dark`，默认 `light`，决定透明底嵌入页和嵌入里的作品详情的文字/边线深浅），以及首页和作品广场自定义文案
 `homeEyebrow` / `homeTitle` / `homeLead`、
 `galleryEyebrow` / `galleryHeading` / `galleryLead` / `galleryTitle` / `galleryDescription`

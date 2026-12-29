@@ -9,6 +9,30 @@ export interface ChangelogEntry {
 // 新版本加在最上面；版本号与根目录 package.json 保持一致。
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.7.1",
+    date: "2026-12-29",
+    changes: {
+      "zh-CN": [
+        "新增「宿主嵌入页地址」设置：独立站点页面关闭时访客访问首页或作品广场 3 秒后跳转到此地址，留空回退本站 /embed/full",
+        "嵌入态详情页「返回留言墙」配了宿主地址直接跳宿主嵌入页",
+        "仅留言墙嵌入页（/embed/gallery）顶部新增「我也要画画」链接跳宿主嵌入页",
+        "嵌入构建器从独立 /embed 页搬进后台「嵌入」标签页，侧栏不再外链",
+      ],
+      en: [
+        'New "Host embed page URL" setting: when standalone pages are off, visitors to home/gallery redirect here after 3 seconds; empty falls back to /embed/full',
+        'Embed-detail "Back" button jumps to host embed page when configured',
+        'Gallery-only embed page (/embed/gallery) shows "I want to draw too" link to host embed page',
+        'Embed builder moved from standalone /embed page into admin "Embed" tab',
+      ],
+      "zh-TW": [
+        "新增「宿主嵌入頁地址」設定：獨立站點頁面關閉時訪客訪問首頁或作品廣場 3 秒後跳轉到此地址，留空回退本站 /embed/full",
+        "嵌入態詳情頁「返回留言牆」配了宿主地址直接跳宿主嵌入頁",
+        "僅留言牆嵌入頁（/embed/gallery）頂部新增「我也要畫畫」連結跳宿主嵌入頁",
+        "嵌入建置器從獨立 /embed 頁搬進後台「嵌入」標籤頁，側欄不再外鏈",
+      ],
+    },
+  },
+  {
     version: "0.7.0",
     date: "2026-12-29",
     changes: {

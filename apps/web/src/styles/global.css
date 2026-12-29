@@ -1934,7 +1934,11 @@ kbd {
   padding: 0.8rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-medium);
-  background: color-mix(in srgb, var(--surface-strong, var(--surface)) 88%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--surface-strong, var(--surface)) 88%,
+    transparent
+  );
   backdrop-filter: blur(10px) saturate(130%);
   -webkit-backdrop-filter: blur(10px) saturate(130%);
 }
@@ -2497,6 +2501,28 @@ html[data-embed-detail] .version-notice {
 
 .detail-embed-back {
   margin: 0 0 1rem;
+}
+
+/* 嵌入 builder 在后台 panel 内的适配：去掉独立页的外边距和居中 */
+.admin-embed .embed-builder {
+  max-width: none;
+  margin-inline: 0;
+}
+
+.admin-embed .embed-builder-heading h1 {
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+}
+
+.admin-embed .embed-builder-panel {
+  grid-template-columns: minmax(200px, 0.65fr) minmax(0, 1fr);
+}
+
+/* 仅留言墙嵌入页（/embed/gallery）顶部的「我也要画画」：
+   后台配了宿主嵌入页地址才显示，跳回宿主页面画画 */
+.embed-draw-link {
+  display: block;
+  margin: 0 0 1.25rem;
+  text-align: center;
 }
 
 /* 嵌入态详情页高度完全由内容决定：body/work-detail 的 min-height 会把

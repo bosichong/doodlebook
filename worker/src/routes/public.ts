@@ -138,6 +138,7 @@ const getPublicConfig = async (env: Env): Promise<PublicConfig> => {
     submissionEnabled: settings.submissionEnabled,
     turnstileEnabled: settings.turnstileEnabled,
     turnstileSiteKey: env.TURNSTILE_SITE_KEY ?? "",
+    hostEmbedUrl: settings.hostEmbedUrl,
     cooldownMs: settings.submissionCooldownMs,
     maxRecordingBytes: settings.maxRecordingBytes,
     maxImageBytes: settings.maxImageBytes,

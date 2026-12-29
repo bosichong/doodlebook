@@ -174,6 +174,7 @@ export interface PublicConfig {
   submissionEnabled: boolean;
   turnstileEnabled: boolean;
   turnstileSiteKey: string;
+  hostEmbedUrl: string;
   cooldownMs: number;
   maxRecordingBytes: number;
   maxImageBytes: number;

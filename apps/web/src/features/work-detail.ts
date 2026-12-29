@@ -61,28 +61,40 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
     const back = root.querySelector<HTMLElement>("[data-embed-back]");
     if (back) {
       back.hidden = false;
+      const fallbackBack = (): void => {
+        // 分享模式（embed.js 直接开的详情 iframe）：回宿主嵌入页首页，
+        // iframe 内 history.back() 没有上一页可用。
+        const shareMode = new URLSearchParams(location.search).get(
+          "embedShare",
+        );
+        if (shareMode) {
+          const hostUrl = new URLSearchParams(location.search).get("hostUrl");
+          if (hostUrl) {
+            try {
+              const url = new URL(hostUrl);
+              url.searchParams.delete("doodlebook");
+              window.top?.location.replace(url.href);
+              return;
+            } catch {
+              // hostUrl 非法时退回后退
+            }
+          }
+        }
+        window.history.back();
+      };
       back
         .querySelector<HTMLButtonElement>("[data-embed-back-button]")
         ?.addEventListener("click", () => {
-          // 分享模式（embed.js 直接开的详情 iframe）：回宿主嵌入页首页，
-          // iframe 内 history.back() 没有上一页可用。
-          const shareMode = new URLSearchParams(location.search).get(
-            "embedShare",
-          );
-          if (shareMode) {
-            const hostUrl = new URLSearchParams(location.search).get("hostUrl");
-            if (hostUrl) {
-              try {
-                const url = new URL(hostUrl);
-                url.searchParams.delete("doodlebook");
-                window.top?.location.replace(url.href);
+          // 后台「宿主嵌入页地址」配了就直接回宿主嵌入页（访客是从宿主点进来的）。
+          void getSiteConfig()
+            .then((config) => {
+              if (config.hostEmbedUrl) {
+                window.top?.location.replace(config.hostEmbedUrl);
                 return;
-              } catch {
-                // hostUrl 非法时退回后退
               }
-            }
-          }
-          window.history.back();
+              fallbackBack();
+            })
+            .catch(() => fallbackBack());
         });
     }
     void getSiteConfig()
