@@ -41,13 +41,15 @@ export const mountEmbed = async (): Promise<void> => {
   // 嵌入页透明底，只切文字/边线深浅：后台「嵌入颜色适配」说了算（默认亮色）；
   // 设置读不到时退回访问者系统的深浅。
   document.documentElement.dataset.embedHostTheme = systemHostTheme();
+  let configuredTheme: string | null = null;
+  let galleryLimit: number | undefined;
   try {
-    const configured = normalizeEmbedTheme(
-      (await getSiteConfig()).embedTheme,
-    );
-    if (configured) {
-      document.documentElement.dataset.embedHostTheme = configured;
+    const config = await getSiteConfig();
+    configuredTheme = normalizeEmbedTheme(config.embedTheme);
+    if (configuredTheme) {
+      document.documentElement.dataset.embedHostTheme = configuredTheme;
     }
+    galleryLimit = config.galleryPageSize;
   } catch {
     // 设置读取失败：保留系统深浅兜底。
   }
@@ -62,7 +64,7 @@ export const mountEmbed = async (): Promise<void> => {
     mode === "canvas"
       ? { reload: async () => {} }
       : mountGallery(galleryRoot ?? null, {
-          ...(mode === "gallery" ? {} : { limit: 8 }),
+          ...(mode === "gallery" ? {} : { limit: galleryLimit }),
         });
 
   workbench?.addEventListener("doodlebook:published", () => {
