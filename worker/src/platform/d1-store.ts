@@ -89,6 +89,7 @@ export const settingsUpsertSql = `INSERT INTO system_settings (
       submission_enabled,
       turnstile_enabled,
       standalone_site_enabled,
+      host_embed_url,
       default_locale,
       submission_cooldown_ms,
       max_recording_bytes,
@@ -113,11 +114,12 @@ export const settingsUpsertSql = `INSERT INTO system_settings (
       gallery_title,
       gallery_description,
       updated_at
-    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       submission_enabled = excluded.submission_enabled,
       turnstile_enabled = excluded.turnstile_enabled,
       standalone_site_enabled = excluded.standalone_site_enabled,
+      host_embed_url = excluded.host_embed_url,
       default_locale = excluded.default_locale,
       submission_cooldown_ms = excluded.submission_cooldown_ms,
       max_recording_bytes = excluded.max_recording_bytes,
@@ -150,6 +152,7 @@ const settingsValues = (
   next.submissionEnabled ? 1 : 0,
   next.turnstileEnabled ? 1 : 0,
   next.standaloneSiteEnabled ? 1 : 0,
+  next.hostEmbedUrl,
   next.defaultLocale,
   next.submissionCooldownMs,
   next.maxRecordingBytes,
@@ -444,6 +447,7 @@ export const createD1DataStore = (db: D1Database): DataStore => ({
       submission_enabled,
       turnstile_enabled,
       standalone_site_enabled,
+      host_embed_url,
       default_locale,
       submission_cooldown_ms,
       max_recording_bytes,

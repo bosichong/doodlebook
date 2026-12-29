@@ -39,7 +39,8 @@
 
 - `submission_enabled`
 - `turnstile_enabled`
-- `standalone_site_enabled`（默认 `0`；关闭时首页与作品广场返回 404，只保留嵌入视图、文档、关于、隐私、后台、API 与媒体）
+- `standalone_site_enabled`（默认 `0`；关闭时首页与作品广场不开放，显示提示页 3 秒后跳转到宿主嵌入页或本站 `/embed/full`）
+- `host_embed_url`（默认空；独立站点页面关闭时的跳转目标，访客访问首页或作品广场 3 秒后跳到这里，留空则回退本站 `/embed/full`）
 - `default_locale`（默认 `auto`，可选 `auto` / `zh-CN` / `zh-TW` / `en`；访客没手动选过语言时的默认界面语言，`auto` 跟随浏览器）
 - `submission_cooldown_ms`
 - `max_recording_bytes`

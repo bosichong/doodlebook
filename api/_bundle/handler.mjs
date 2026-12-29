@@ -32034,6 +32034,7 @@ var settingsUpsertSql = `INSERT INTO system_settings (
       submission_enabled,
       turnstile_enabled,
       standalone_site_enabled,
+      host_embed_url,
       default_locale,
       submission_cooldown_ms,
       max_recording_bytes,
@@ -32058,11 +32059,12 @@ var settingsUpsertSql = `INSERT INTO system_settings (
       gallery_title,
       gallery_description,
       updated_at
-    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       submission_enabled = excluded.submission_enabled,
       turnstile_enabled = excluded.turnstile_enabled,
       standalone_site_enabled = excluded.standalone_site_enabled,
+      host_embed_url = excluded.host_embed_url,
       default_locale = excluded.default_locale,
       submission_cooldown_ms = excluded.submission_cooldown_ms,
       max_recording_bytes = excluded.max_recording_bytes,
@@ -32091,6 +32093,7 @@ var settingsValues = (next, updatedAt) => [
   next.submissionEnabled ? 1 : 0,
   next.turnstileEnabled ? 1 : 0,
   next.standaloneSiteEnabled ? 1 : 0,
+  next.hostEmbedUrl,
   next.defaultLocale,
   next.submissionCooldownMs,
   next.maxRecordingBytes,
@@ -32306,6 +32309,7 @@ var createD1DataStore = (db) => ({
       submission_enabled,
       turnstile_enabled,
       standalone_site_enabled,
+      host_embed_url,
       default_locale,
       submission_cooldown_ms,
       max_recording_bytes,
@@ -33895,6 +33899,7 @@ var DEFAULT_SETTINGS = {
   submissionEnabled: true,
   turnstileEnabled: false,
   standaloneSiteEnabled: false,
+  hostEmbedUrl: "",
   defaultLocale: "auto",
   submissionCooldownMs: 3e4,
   maxRecordingBytes: 2 * 1024 * 1024,
@@ -33938,6 +33943,7 @@ var rowToSettings = (row, env) => ({
   submissionEnabled: row.submission_enabled === 1,
   turnstileEnabled: row.turnstile_enabled === 1,
   standaloneSiteEnabled: row.standalone_site_enabled === 1,
+  hostEmbedUrl: row.host_embed_url ?? "",
   defaultLocale: DEFAULT_LOCALES.includes(row.default_locale) ? row.default_locale : DEFAULT_SETTINGS.defaultLocale,
   submissionCooldownMs: row.submission_cooldown_ms,
   maxRecordingBytes: row.max_recording_bytes,
@@ -34651,6 +34657,7 @@ var validateSettings = (value, current) => {
   bool("submissionEnabled");
   bool("turnstileEnabled");
   bool("standaloneSiteEnabled");
+  str("hostEmbedUrl", 500);
   if ("defaultLocale" in value) {
     if (typeof value.defaultLocale !== "string" || !DEFAULT_LOCALES.includes(value.defaultLocale)) {
       throw new BackupValidationError(
@@ -35776,6 +35783,19 @@ var parseSettingsUpdate = (input, current) => {
     }
     next.standaloneSiteEnabled = input.standaloneSiteEnabled;
   }
+  if ("hostEmbedUrl" in input) {
+    if (typeof input.hostEmbedUrl !== "string") {
+      return "hostEmbedUrl must be a string.";
+    }
+    const value = input.hostEmbedUrl.trim();
+    if (Array.from(value).length > 500) {
+      return "hostEmbedUrl must contain at most 500 characters.";
+    }
+    if (value.length > 0 && !/^https?:\/\//i.test(value)) {
+      return "hostEmbedUrl must be empty or an http/https URL.";
+    }
+    next.hostEmbedUrl = value;
+  }
   if ("defaultLocale" in input) {
     if (typeof input.defaultLocale !== "string" || !DEFAULT_LOCALES.includes(input.defaultLocale)) {
       return "defaultLocale must be one of auto, zh-CN, zh-TW, en.";
@@ -36706,15 +36726,15 @@ var STANDALONE_PAGE_PATHS = /* @__PURE__ */ new Set([
   "/gallery",
   "/gallery/"
 ]);
-var serveStandaloneRedirect = async (request) => {
+var serveStandaloneRedirect = (request, hostEmbedUrl) => {
   const url = new URL(request.url);
-  const embedFullUrl = new URL("/embed/full", url).toString();
+  const target = hostEmbedUrl && hostEmbedUrl.length > 0 ? hostEmbedUrl : new URL("/embed/full", url).toString();
   const html = `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="3; url=${embedFullUrl}">
+<meta http-equiv="refresh" content="3; url=${target}">
 <title>\u6B63\u5728\u8DF3\u8F6C</title>
 <style>
   body { margin:0; display:flex; align-items:center; justify-content:center; min-height:100vh; font-family:system-ui,sans-serif; background:#f5f5f5; color:#333; }
@@ -36728,7 +36748,7 @@ var serveStandaloneRedirect = async (request) => {
   <div class="box">
     <h1>\u72EC\u7ACB\u7AD9\u70B9\u9875\u9762\u672A\u542F\u7528</h1>
     <p>3 \u79D2\u540E\u81EA\u52A8\u8DF3\u8F6C\u5230\u753B\u677F\u2026</p>
-    <p><a href="${embedFullUrl}">\u7ACB\u5373\u8DF3\u8F6C</a></p>
+    <p><a href="${target}">\u7ACB\u5373\u8DF3\u8F6C</a></p>
   </div>
 </body>
 </html>`;
@@ -36800,8 +36820,11 @@ var route = async (request, env) => {
       return Response.redirect(loginUrl.toString(), 302);
     }
   }
-  if ((request.method === "GET" || request.method === "HEAD") && STANDALONE_PAGE_PATHS.has(path) && !(await getSettings(env)).standaloneSiteEnabled) {
-    return serveStandaloneRedirect(request);
+  if ((request.method === "GET" || request.method === "HEAD") && STANDALONE_PAGE_PATHS.has(path)) {
+    const settings = await getSettings(env);
+    if (!settings.standaloneSiteEnabled) {
+      return serveStandaloneRedirect(request, settings.hostEmbedUrl);
+    }
   }
   const mediaResponse = await handleMedia(request, env);
   if (mediaResponse) {
@@ -37054,6 +37077,7 @@ var settingsToDoc = (settings, updatedAt) => ({
   submission_enabled: settings.submissionEnabled ? 1 : 0,
   turnstile_enabled: settings.turnstileEnabled ? 1 : 0,
   standalone_site_enabled: settings.standaloneSiteEnabled ? 1 : 0,
+  host_embed_url: settings.hostEmbedUrl,
   default_locale: settings.defaultLocale,
   submission_cooldown_ms: settings.submissionCooldownMs,
   max_recording_bytes: settings.maxRecordingBytes,

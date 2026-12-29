@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS system_settings (
   submission_enabled INTEGER NOT NULL DEFAULT 1,
   turnstile_enabled INTEGER NOT NULL DEFAULT 0,
   standalone_site_enabled INTEGER NOT NULL DEFAULT 0,
+  host_embed_url TEXT NOT NULL DEFAULT '',
   default_locale TEXT NOT NULL DEFAULT 'auto',
   submission_cooldown_ms INTEGER NOT NULL DEFAULT 30000,
   max_recording_bytes INTEGER NOT NULL DEFAULT 2097152,

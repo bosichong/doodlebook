@@ -427,6 +427,7 @@ const validateSettings = (
   bool("submissionEnabled");
   bool("turnstileEnabled");
   bool("standaloneSiteEnabled");
+  str("hostEmbedUrl", 500);
   if ("defaultLocale" in value) {
     if (
       typeof value.defaultLocale !== "string" ||

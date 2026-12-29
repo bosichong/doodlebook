@@ -75,6 +75,7 @@ const settingsToDoc = (
   submission_enabled: settings.submissionEnabled ? 1 : 0,
   turnstile_enabled: settings.turnstileEnabled ? 1 : 0,
   standalone_site_enabled: settings.standaloneSiteEnabled ? 1 : 0,
+  host_embed_url: settings.hostEmbedUrl,
   default_locale: settings.defaultLocale,
   submission_cooldown_ms: settings.submissionCooldownMs,
   max_recording_bytes: settings.maxRecordingBytes,

@@ -414,6 +414,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
     setValue("submissionEnabled", settings.submissionEnabled);
     setValue("turnstileEnabled", settings.turnstileEnabled);
     setValue("standaloneSiteEnabled", settings.standaloneSiteEnabled);
+    setValue("hostEmbedUrl", settings.hostEmbedUrl);
     setValue("submissionCooldownSeconds", settings.submissionCooldownMs / 1000);
     setValue("maxRecordingBytes", settings.maxRecordingBytes);
     setValue("maxImageBytes", settings.maxImageBytes);
@@ -676,6 +677,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
         submissionEnabled: data.get("submissionEnabled") === "on",
         turnstileEnabled: data.get("turnstileEnabled") === "on",
         standaloneSiteEnabled: data.get("standaloneSiteEnabled") === "on",
+        hostEmbedUrl: String(data.get("hostEmbedUrl") ?? "").trim(),
         submissionCooldownMs:
           Number(data.get("submissionCooldownSeconds")) * 1000,
         maxRecordingBytes: Number(data.get("maxRecordingBytes")),

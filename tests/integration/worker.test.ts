@@ -1600,6 +1600,63 @@ describe("Worker API integration", () => {
     );
     expect(aboutBefore.status).toBe(200);
 
+    const hostPatch = await worker.fetch(
+      new Request("https://draw.example/api/admin/settings", {
+        method: "PATCH",
+        headers: {
+          "x-dev-admin-email": "admin@example.com",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          hostEmbedUrl: "https://blog.example/draw",
+        }),
+      }),
+      env,
+    );
+    expect(hostPatch.status).toBe(200);
+    const hostSaved = await parseSuccess<SystemSettings>(hostPatch);
+    expect(hostSaved.hostEmbedUrl).toBe("https://blog.example/draw");
+
+    const homeHost = await worker.fetch(
+      new Request("https://draw.example/"),
+      env,
+    );
+    const homeHostBody = await homeHost.text();
+    expect(homeHostBody).toContain("https://blog.example/draw");
+    expect(homeHostBody).not.toContain('url="/embed/full"');
+
+    const hostClear = await worker.fetch(
+      new Request("https://draw.example/api/admin/settings", {
+        method: "PATCH",
+        headers: {
+          "x-dev-admin-email": "admin@example.com",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ hostEmbedUrl: "" }),
+      }),
+      env,
+    );
+    expect(hostClear.status).toBe(200);
+    const homeFallback = await worker.fetch(
+      new Request("https://draw.example/"),
+      env,
+    );
+    const homeFallbackBody = await homeFallback.text();
+    expect(homeFallbackBody).toContain("/embed/full");
+
+    const badHost = await worker.fetch(
+      new Request("https://draw.example/api/admin/settings", {
+        method: "PATCH",
+        headers: {
+          "x-dev-admin-email": "admin@example.com",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ hostEmbedUrl: "not-a-url" }),
+      }),
+      env,
+    );
+    expect(badHost.status).toBe(400);
+
     const patch = await worker.fetch(
       new Request("https://draw.example/api/admin/settings", {
         method: "PATCH",

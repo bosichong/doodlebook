@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   submissionEnabled: true,
   turnstileEnabled: false,
   standaloneSiteEnabled: false,
+  hostEmbedUrl: "",
   defaultLocale: "auto",
   submissionCooldownMs: 30_000,
   maxRecordingBytes: 2 * 1024 * 1024,
@@ -63,6 +64,7 @@ const rowToSettings = (row: SettingsRow, env: Env): SystemSettings => ({
   submissionEnabled: row.submission_enabled === 1,
   turnstileEnabled: row.turnstile_enabled === 1,
   standaloneSiteEnabled: row.standalone_site_enabled === 1,
+  hostEmbedUrl: row.host_embed_url ?? "",
   defaultLocale: DEFAULT_LOCALES.includes(row.default_locale as DefaultLocale)
     ? (row.default_locale as DefaultLocale)
     : DEFAULT_SETTINGS.defaultLocale,

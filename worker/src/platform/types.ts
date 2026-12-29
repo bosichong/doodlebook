@@ -48,6 +48,7 @@ export interface SettingsRow {
   submission_enabled: number;
   turnstile_enabled: number;
   standalone_site_enabled: number;
+  host_embed_url: string | null;
   default_locale: string;
   submission_cooldown_ms: number;
   max_recording_bytes: number;

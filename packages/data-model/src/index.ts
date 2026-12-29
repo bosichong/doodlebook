@@ -199,6 +199,7 @@ export interface SystemSettings {
   submissionEnabled: boolean;
   turnstileEnabled: boolean;
   standaloneSiteEnabled: boolean;
+  hostEmbedUrl: string;
   defaultLocale: DefaultLocale;
   submissionCooldownMs: number;
   maxRecordingBytes: number;

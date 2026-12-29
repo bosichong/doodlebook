@@ -153,6 +153,20 @@ const parseSettingsUpdate = (
     next.standaloneSiteEnabled = input.standaloneSiteEnabled;
   }
 
+  if ("hostEmbedUrl" in input) {
+    if (typeof input.hostEmbedUrl !== "string") {
+      return "hostEmbedUrl must be a string.";
+    }
+    const value = input.hostEmbedUrl.trim();
+    if (Array.from(value).length > 500) {
+      return "hostEmbedUrl must contain at most 500 characters.";
+    }
+    if (value.length > 0 && !/^https?:\/\//i.test(value)) {
+      return "hostEmbedUrl must be empty or an http/https URL.";
+    }
+    next.hostEmbedUrl = value;
+  }
+
   if ("defaultLocale" in input) {
     if (
       typeof input.defaultLocale !== "string" ||

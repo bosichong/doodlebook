@@ -272,6 +272,9 @@ const messages = {
     "admin.settings.standaloneSite": "Enable standalone site pages",
     "admin.settings.standaloneSiteHelp":
       "Check to enable the home and gallery pages; unchecked by default, only embed views are served. Docs, about and privacy stay reachable.",
+    "admin.settings.hostEmbedUrl": "Host embed page URL",
+    "admin.settings.hostEmbedUrlHelp":
+      "When standalone pages are off, visitors to the home or gallery are redirected here after 3 seconds; leave empty to redirect to this site's /embed/full.",
     "admin.settings.cooldown": "Submission cooldown (seconds)",
     "admin.settings.pageSize": "Works shown in gallery",
     "admin.settings.maxDescriptionLength": "Message character limit",
@@ -937,6 +940,9 @@ const messages = {
     "admin.settings.standaloneSite": "启用独立站点页面",
     "admin.settings.standaloneSiteHelp":
       "勾选后启用首页和作品广场；默认不勾选，只提供嵌入视图，文档、关于、隐私页照常可看。",
+    "admin.settings.hostEmbedUrl": "宿主嵌入页地址",
+    "admin.settings.hostEmbedUrlHelp":
+      "独立站点页面关闭时，访客访问首页或作品广场 3 秒后跳转到此地址；留空则跳转到本站 /embed/full。",
     "admin.settings.cooldown": "投稿冷却（秒）",
     "admin.settings.pageSize": "作品广场默认显示个数",
     "admin.settings.maxDescriptionLength": "留言字数上限",
@@ -1580,6 +1586,9 @@ const messages = {
     "admin.settings.standaloneSite": "啟用獨立站點頁面",
     "admin.settings.standaloneSiteHelp":
       "勾選後啟用首頁和作品廣場；預設不勾選，只提供嵌入檢視，文件、關於、隱私頁照常可看。",
+    "admin.settings.hostEmbedUrl": "宿主嵌入頁地址",
+    "admin.settings.hostEmbedUrlHelp":
+      "獨立站點頁面關閉時，訪客訪問首頁或作品廣場 3 秒後跳轉到此地址；留空則跳轉到本站 /embed/full。",
     "admin.settings.cooldown": "投稿冷卻（秒）",
     "admin.settings.pageSize": "作品廣場預設顯示個數",
     "admin.settings.maxDescriptionLength": "留言字數上限",

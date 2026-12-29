@@ -25,15 +25,21 @@ const STANDALONE_PAGE_PATHS = new Set([
   "/gallery/",
 ]);
 
-const serveStandaloneRedirect = async (request: Request): Promise<Response> => {
+const serveStandaloneRedirect = (
+  request: Request,
+  hostEmbedUrl?: string,
+): Response => {
   const url = new URL(request.url);
-  const embedFullUrl = new URL("/embed/full", url).toString();
+  const target =
+    hostEmbedUrl && hostEmbedUrl.length > 0
+      ? hostEmbedUrl
+      : new URL("/embed/full", url).toString();
   const html = `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="3; url=${embedFullUrl}">
+<meta http-equiv="refresh" content="3; url=${target}">
 <title>正在跳转</title>
 <style>
   body { margin:0; display:flex; align-items:center; justify-content:center; min-height:100vh; font-family:system-ui,sans-serif; background:#f5f5f5; color:#333; }
@@ -47,7 +53,7 @@ const serveStandaloneRedirect = async (request: Request): Promise<Response> => {
   <div class="box">
     <h1>独立站点页面未启用</h1>
     <p>3 秒后自动跳转到画板…</p>
-    <p><a href="${embedFullUrl}">立即跳转</a></p>
+    <p><a href="${target}">立即跳转</a></p>
   </div>
 </body>
 </html>`;
@@ -137,10 +143,12 @@ const route = async (request: Request, env: Env): Promise<Response> => {
 
   if (
     (request.method === "GET" || request.method === "HEAD") &&
-    STANDALONE_PAGE_PATHS.has(path) &&
-    !(await getSettings(env)).standaloneSiteEnabled
+    STANDALONE_PAGE_PATHS.has(path)
   ) {
-    return serveStandaloneRedirect(request);
+    const settings = await getSettings(env);
+    if (!settings.standaloneSiteEnabled) {
+      return serveStandaloneRedirect(request, settings.hostEmbedUrl);
+    }
   }
 
   const mediaResponse = await handleMedia(request, env);
