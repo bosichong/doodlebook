@@ -93,6 +93,45 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
         }
       })
       .catch(() => undefined);
+
+    // 高度同步：iframe 高度跟随内容。嵌入页/分享模式 iframe 初始 1200px，
+    // 详情页不回传高度就会停在旧值，内容比它短 → 下方一片空白。
+    const embedHostOrigin = (() => {
+      try {
+        const host = new URLSearchParams(location.search).get("host");
+        return host ? new URL(host).origin : null;
+      } catch {
+        return null;
+      }
+    })();
+    const sendEmbedHeight = (origin: string | null): void => {
+      if (window.parent === window) {
+        return;
+      }
+      const height = Math.ceil(document.body.getBoundingClientRect().height);
+      window.parent.postMessage(
+        { type: "doodlebook:height", height },
+        origin ?? "*",
+      );
+    };
+    window.addEventListener("message", (event) => {
+      if (
+        typeof event.data !== "object" ||
+        event.data === null ||
+        (event.data as { type?: unknown }).type !== "doodlebook:request-height"
+      ) {
+        return;
+      }
+      sendEmbedHeight(embedHostOrigin);
+    });
+    const embedObserver = new ResizeObserver(() =>
+      sendEmbedHeight(embedHostOrigin),
+    );
+    embedObserver.observe(document.body);
+    window.addEventListener("load", () => sendEmbedHeight(embedHostOrigin), {
+      once: true,
+    });
+    sendEmbedHeight(embedHostOrigin);
   }
 
   const loading = required<HTMLElement>(root, "[data-work-loading]");

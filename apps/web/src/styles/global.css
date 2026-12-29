@@ -2499,6 +2499,13 @@ html[data-embed-detail] .version-notice {
   margin: 0 0 1rem;
 }
 
+/* 嵌入态详情页高度完全由内容决定：body/work-detail 的 min-height 会把
+   iframe 高度顶住（iframe 内 100vh = iframe 自身高度），空白永远缩不掉 */
+html[data-embed-detail] body,
+html[data-embed-detail] .work-detail {
+  min-height: 0;
+}
+
 html[data-embed-host-theme="dark"] {
   color-scheme: dark;
   --ink: #d6dbe1;
