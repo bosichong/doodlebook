@@ -31859,16 +31859,23 @@ var getPublicApiOrigin = (env, request) => {
   ]);
   return allowed.has(origin) ? origin : null;
 };
-var isTrustedAdminOrigin = (request) => {
+var isTrustedAdminOrigin = (request, env) => {
   const origin = request.headers.get("origin");
   if (!origin) {
     return true;
   }
+  let originUrl;
+  let requestUrl;
   try {
-    return new URL(origin).origin === new URL(request.url).origin;
+    originUrl = new URL(origin);
+    requestUrl = new URL(request.url);
   } catch {
     return false;
   }
+  if (originUrl.origin === requestUrl.origin) {
+    return true;
+  }
+  return splitOrigins(env?.PUBLIC_APP_URL).map(normalizeOrigin).includes(originUrl.origin);
 };
 var applyCors = (response, env, request) => {
   const path = new URL(request.url).pathname;
@@ -34095,11 +34102,21 @@ var workRowToPublicView = async (row, env, request) => ({
 });
 var workRowToAdmin = async (row, env, request) => {
   const publicWork = await workRowToPublic(row, env, request);
+  let recordingSize = 0;
+  try {
+    const store = getObjectStore(env);
+    const object = await store.head(row.recording_key);
+    if (object) {
+      recordingSize = object.size;
+    }
+  } catch {
+  }
   return {
     ...publicWork,
     status: row.status,
     recordingUrl: `${getAppOrigin(env, request)}/api/works/${row.id}/recording`,
-    hasEmail: Boolean(row.email_encrypted)
+    hasEmail: Boolean(row.email_encrypted),
+    recordingSize
   };
 };
 var getWorkById = async (env, id) => getDataStore(env).getWork(id);
@@ -34230,13 +34247,26 @@ var findMissingObjectKeys = async (env, keys) => {
   );
   return results.filter((result) => !result.exists).map((result) => result.key);
 };
+var gzipBytes = async (json) => new Response(
+  new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))
+).arrayBuffer();
+var gunzipBytes = async (bytes) => new Response(
+  new Blob([bytes]).stream().pipeThrough(
+    new DecompressionStream("gzip")
+  )
+).text();
+var isGzip = (bytes) => bytes.byteLength >= 2 && bytes[0] === 31 && bytes[1] === 139;
+var parseStoredRecording = async (bytes) => JSON.parse(
+  isGzip(bytes) ? await gunzipBytes(bytes) : new TextDecoder().decode(bytes)
+);
 var uploadRecording = async (env, id, recording) => {
   const keys = createWorkObjectKeys(id);
+  const compressed = await gzipBytes(JSON.stringify(recording));
   await putObject(
     env,
     keys.recording,
-    JSON.stringify(recording),
-    "application/json; charset=utf-8",
+    compressed,
+    "application/gzip",
     "public, max-age=86400"
   );
 };
@@ -34246,7 +34276,8 @@ var readRecordingWithSnapshots = async (env, work) => {
   if (!recordingObject) {
     return null;
   }
-  const recording = await recordingObject.json();
+  const bytes = await recordingObject.bytes();
+  const recording = await parseStoredRecording(bytes);
   const recordingSnapshots = Array.isArray(recording.snapshots) ? recording.snapshots : [];
   const keys = parseSnapshotKeys(work.snapshot_key);
   const snapshotKeys = recordingSnapshots.map(
@@ -34276,10 +34307,10 @@ var readRecordingWithSnapshots = async (env, work) => {
       if (!object) {
         return snapshot;
       }
-      const bytes = new Uint8Array(await object.arrayBuffer());
+      const bytes2 = new Uint8Array(await object.arrayBuffer());
       return {
         ...snapshot,
-        imageData: `data:image/png;base64,${bytesToBase64(bytes)}`
+        imageData: `data:image/png;base64,${bytesToBase64(bytes2)}`
       };
     })
   );
@@ -34842,7 +34873,7 @@ var importBackup = async (env, payload) => {
       }
       let recording;
       try {
-        recording = JSON.parse(new TextDecoder().decode(recordingBytes));
+        recording = await parseStoredRecording(recordingBytes);
       } catch {
         throw new BackupValidationError(
           "INVALID_BACKUP",
@@ -34981,6 +35012,7 @@ var consumeFixedWindowRateLimit = async (env, scope, identifier, limit, windowMs
 
 // worker/src/validators/work.ts
 var MAX_REQUEST_BYTES = 32 * 1024 * 1024;
+var MAX_DECOMPRESSED_RECORDING_BYTES = 16 * 1024 * 1024;
 var isFile = (value) => typeof value !== "string" && value !== null;
 var readFileBytes = async (file, maximumBytes, label) => {
   if (file.size <= 0) {
@@ -34990,6 +35022,35 @@ var readFileBytes = async (file, maximumBytes, label) => {
     return `${label} exceeds the configured size limit.`;
   }
   return new Uint8Array(await file.arrayBuffer());
+};
+var isGzip2 = (bytes) => bytes[0] === 31 && bytes[1] === 139;
+var concatBytes = (chunks) => {
+  const total = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0);
+  const result = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return result;
+};
+var decompressGzip = async (bytes, maxBytes) => {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const reader = stream.getReader();
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done || !value) {
+      break;
+    }
+    total += value.byteLength;
+    if (total > maxBytes) {
+      return null;
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(concatBytes(chunks));
 };
 var parseWorkSubmission = async (formData, settings) => {
   const fields = normalizeWorkFields({
@@ -35011,11 +35072,12 @@ var parseWorkSubmission = async (formData, settings) => {
   if (!isFile(thumbnail)) {
     errors.push("thumbnail WebP is required.");
   }
-  const recordingValue = formData.get("recording");
-  if (typeof recordingValue !== "string") {
+  const recordingEntry = formData.get("recording");
+  const recordingIsFile = isFile(recordingEntry);
+  if (!recordingIsFile && typeof recordingEntry !== "string") {
     errors.push("recording JSON is required.");
   }
-  if (errors.length > 0 || Object.keys(fieldErrors).length > 0 || !isFile(original) || !isFile(thumbnail) || typeof recordingValue !== "string") {
+  if (errors.length > 0 || Object.keys(fieldErrors).length > 0 || !isFile(original) || !isFile(thumbnail) || !recordingIsFile && typeof recordingEntry !== "string") {
     return {
       valid: false,
       fieldErrors,
@@ -35048,28 +35110,59 @@ var parseWorkSubmission = async (formData, settings) => {
       errors.push("thumbnail is not a valid, supported WebP or PNG image.");
     }
   }
-  const recordingBytes = new TextEncoder().encode(recordingValue).byteLength;
-  let recording = null;
-  if (recordingBytes > settings.maxRecordingBytes) {
-    errors.push("recording exceeds the configured data limit.");
-  } else {
-    try {
-      const parsed = JSON.parse(recordingValue);
-      const validation = validateRecording(parsed, {
-        maxBytes: settings.maxRecordingBytes,
-        canvasWidth: settings.canvasWidth,
-        canvasHeight: settings.canvasHeight
-      });
-      if (!validation.valid) {
-        errors.push(...validation.errors);
+  let recordingJson = null;
+  let recordingMaxBytes = settings.maxRecordingBytes;
+  let sizeChecked = false;
+  if (recordingIsFile) {
+    const compressed = await readFileBytes(
+      recordingEntry,
+      settings.maxRecordingBytes,
+      "recording"
+    );
+    if (typeof compressed === "string") {
+      errors.push(compressed);
+    } else if (isGzip2(compressed)) {
+      sizeChecked = true;
+      const decompressed = await decompressGzip(
+        compressed,
+        MAX_DECOMPRESSED_RECORDING_BYTES
+      );
+      if (decompressed === null) {
+        errors.push("recording exceeds the decompressed size limit.");
       } else {
-        recording = {
-          ...parsed,
-          snapshots: []
-        };
+        recordingJson = decompressed;
+        recordingMaxBytes = MAX_DECOMPRESSED_RECORDING_BYTES;
       }
-    } catch {
-      errors.push("recording must be valid JSON.");
+    } else {
+      recordingJson = new TextDecoder().decode(compressed);
+    }
+  } else {
+    recordingJson = recordingEntry;
+  }
+  let recording = null;
+  if (recordingJson !== null) {
+    const recordingBytes = new TextEncoder().encode(recordingJson).byteLength;
+    if (!sizeChecked && recordingBytes > settings.maxRecordingBytes) {
+      errors.push("recording exceeds the configured data limit.");
+    } else {
+      try {
+        const parsed = JSON.parse(recordingJson);
+        const validation = validateRecording(parsed, {
+          maxBytes: recordingMaxBytes,
+          canvasWidth: settings.canvasWidth,
+          canvasHeight: settings.canvasHeight
+        });
+        if (!validation.valid) {
+          errors.push(...validation.errors);
+        } else {
+          recording = {
+            ...parsed,
+            snapshots: []
+          };
+        }
+      } catch {
+        errors.push("recording must be valid JSON.");
+      }
     }
   }
   if (recording && originalDimensions) {
@@ -36613,17 +36706,38 @@ var STANDALONE_PAGE_PATHS = /* @__PURE__ */ new Set([
   "/gallery",
   "/gallery/"
 ]);
-var serveNotFoundPage = async (request, env) => {
+var serveStandaloneRedirect = async (request) => {
   const url = new URL(request.url);
-  const notFound = await env.ASSETS.fetch(
-    new Request(new URL("/404.html", url).toString(), request)
-  );
-  const headers = new Headers(notFound.headers);
-  headers.set("cache-control", "no-store");
-  return new Response(notFound.body, {
-    status: 404,
-    statusText: "Not Found",
-    headers
+  const embedFullUrl = new URL("/embed/full", url).toString();
+  const html = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="3; url=${embedFullUrl}">
+<title>\u6B63\u5728\u8DF3\u8F6C</title>
+<style>
+  body { margin:0; display:flex; align-items:center; justify-content:center; min-height:100vh; font-family:system-ui,sans-serif; background:#f5f5f5; color:#333; }
+  .box { text-align:center; padding:2rem; }
+  .box h1 { font-size:1.25rem; font-weight:600; margin:0 0 .5rem; }
+  .box p { margin:0; color:#888; font-size:.9rem; }
+  .box a { color:#3b82f6; text-decoration:none; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>\u72EC\u7ACB\u7AD9\u70B9\u9875\u9762\u672A\u542F\u7528</h1>
+    <p>3 \u79D2\u540E\u81EA\u52A8\u8DF3\u8F6C\u5230\u753B\u677F\u2026</p>
+    <p><a href="${embedFullUrl}">\u7ACB\u5373\u8DF3\u8F6C</a></p>
+  </div>
+</body>
+</html>`;
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store"
+    }
   });
 };
 var route = async (request, env) => {
@@ -36632,7 +36746,7 @@ var route = async (request, env) => {
   if (request.method === "OPTIONS" && path.startsWith("/api/")) {
     return new Response(null, { status: 204 });
   }
-  if (path.startsWith("/api/admin/") && !isTrustedAdminOrigin(request)) {
+  if (path.startsWith("/api/admin/") && !isTrustedAdminOrigin(request, env)) {
     return failure(
       403,
       "CROSS_ORIGIN_ADMIN_REQUEST",
@@ -36687,7 +36801,7 @@ var route = async (request, env) => {
     }
   }
   if ((request.method === "GET" || request.method === "HEAD") && STANDALONE_PAGE_PATHS.has(path) && !(await getSettings(env)).standaloneSiteEnabled) {
-    return serveNotFoundPage(request, env);
+    return serveStandaloneRedirect(request);
   }
   const mediaResponse = await handleMedia(request, env);
   if (mediaResponse) {
@@ -36750,7 +36864,7 @@ var src_default = {
 var import_mongodb2 = __toESM(require_lib3(), 1);
 
 // worker/netlify/asset-fetcher.ts
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36828,7 +36942,8 @@ var resolveAssetsDirectory = (options = {}) => {
     }
   }
   for (const candidate of candidates) {
-    if (existsSync(join(candidate, "index.html")) && existsSync(join(candidate, "404.html"))) {
+    const stats = statSync(candidate, { throwIfNoEntry: false });
+    if (stats?.isDirectory() && existsSync(join(candidate, "404.html"))) {
       cachedAssetsDirectory = candidate;
       return candidate;
     }

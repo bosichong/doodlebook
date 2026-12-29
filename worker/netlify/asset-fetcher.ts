@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -105,8 +105,12 @@ export const resolveAssetsDirectory = (
   }
 
   for (const candidate of candidates) {
+    // Marker is 404.html, not index.html: the Vercel build removes
+    // index.html/gallery.html from dist so those requests reach the
+    // server function (which can then 404/redirect them per settings).
+    const stats = statSync(candidate, { throwIfNoEntry: false });
     if (
-      existsSync(join(candidate, "index.html")) &&
+      stats?.isDirectory() &&
       existsSync(join(candidate, "404.html"))
     ) {
       cachedAssetsDirectory = candidate;
