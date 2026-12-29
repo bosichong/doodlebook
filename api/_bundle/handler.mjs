@@ -36729,14 +36729,15 @@ var STANDALONE_PAGE_PATHS = /* @__PURE__ */ new Set([
 ]);
 var serveStandaloneRedirect = (request, hostEmbedUrl) => {
   const url = new URL(request.url);
-  const target = hostEmbedUrl && hostEmbedUrl.length > 0 ? hostEmbedUrl : new URL("/embed/full", url).toString();
+  const hasHost = Boolean(hostEmbedUrl && hostEmbedUrl.length > 0);
+  const target = hasHost ? hostEmbedUrl : new URL("/embed/full", url).toString();
   const html = `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="3; url=${target}">
-<title>\u6B63\u5728\u8DF3\u8F6C</title>
+${hasHost ? `<meta http-equiv="refresh" content="3; url=${target}">` : ""}
+<title>${hasHost ? "\u6B63\u5728\u8DF3\u8F6C" : "\u7AD9\u70B9\u9875\u9762\u5DF2\u5173\u95ED"}</title>
 <style>
   body { margin:0; display:flex; align-items:center; justify-content:center; min-height:100vh; font-family:system-ui,sans-serif; background:#f5f5f5; color:#333; }
   .box { text-align:center; padding:2rem; }
@@ -36747,9 +36748,10 @@ var serveStandaloneRedirect = (request, hostEmbedUrl) => {
 </head>
 <body>
   <div class="box">
-    <h1>\u72EC\u7ACB\u7AD9\u70B9\u9875\u9762\u672A\u542F\u7528</h1>
+    ${hasHost ? `<h1>\u72EC\u7ACB\u7AD9\u70B9\u9875\u9762\u672A\u542F\u7528</h1>
     <p>3 \u79D2\u540E\u81EA\u52A8\u8DF3\u8F6C\u5230\u753B\u677F\u2026</p>
-    <p><a href="${target}">\u7ACB\u5373\u8DF3\u8F6C</a></p>
+    <p><a href="${target}">\u7ACB\u5373\u8DF3\u8F6C</a></p>` : `<h1>\u7AD9\u70B9\u9875\u9762\u5DF2\u5173\u95ED\u5C55\u793A</h1>
+    <p>\u8BF7\u8054\u7CFB\u7BA1\u7406\u5458\u5F00\u542F\u72EC\u7ACB\u7AD9\u70B9\u9875\u9762\u3002</p>`}
   </div>
 </body>
 </html>`;

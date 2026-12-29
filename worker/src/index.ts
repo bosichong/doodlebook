@@ -30,17 +30,17 @@ const serveStandaloneRedirect = (
   hostEmbedUrl?: string,
 ): Response => {
   const url = new URL(request.url);
-  const target =
-    hostEmbedUrl && hostEmbedUrl.length > 0
-      ? hostEmbedUrl
-      : new URL("/embed/full", url).toString();
+  const hasHost = Boolean(hostEmbedUrl && hostEmbedUrl.length > 0);
+  const target = hasHost
+    ? hostEmbedUrl!
+    : new URL("/embed/full", url).toString();
   const html = `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="3; url=${target}">
-<title>正在跳转</title>
+${hasHost ? `<meta http-equiv="refresh" content="3; url=${target}">` : ""}
+<title>${hasHost ? "正在跳转" : "站点页面已关闭"}</title>
 <style>
   body { margin:0; display:flex; align-items:center; justify-content:center; min-height:100vh; font-family:system-ui,sans-serif; background:#f5f5f5; color:#333; }
   .box { text-align:center; padding:2rem; }
@@ -51,9 +51,14 @@ const serveStandaloneRedirect = (
 </head>
 <body>
   <div class="box">
-    <h1>独立站点页面未启用</h1>
+    ${
+      hasHost
+        ? `<h1>独立站点页面未启用</h1>
     <p>3 秒后自动跳转到画板…</p>
-    <p><a href="${target}">立即跳转</a></p>
+    <p><a href="${target}">立即跳转</a></p>`
+        : `<h1>站点页面已关闭展示</h1>
+    <p>请联系管理员开启独立站点页面。</p>`
+    }
   </div>
 </body>
 </html>`;

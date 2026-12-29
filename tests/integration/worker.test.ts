@@ -1579,8 +1579,8 @@ describe("Worker API integration", () => {
     expect(home.status).toBe(200);
     expect(home.headers.get("content-type")).toContain("text/html");
     const homeBody = await home.text();
-    expect(homeBody).toContain("独立站点页面未启用");
-    expect(homeBody).toContain("/embed/full");
+    expect(homeBody).toContain("站点页面已关闭展示");
+    expect(homeBody).not.toContain("/embed/full");
     const gallery = await worker.fetch(
       new Request("https://draw.example/gallery"),
       env,
@@ -1588,7 +1588,7 @@ describe("Worker API integration", () => {
     expect(gallery.status).toBe(200);
     expect(gallery.headers.get("content-type")).toContain("text/html");
     const galleryBody = await gallery.text();
-    expect(galleryBody).toContain("独立站点页面未启用");
+    expect(galleryBody).toContain("站点页面已关闭展示");
     const embed = await worker.fetch(
       new Request("https://draw.example/embed?mode=full"),
       env,
@@ -1642,7 +1642,8 @@ describe("Worker API integration", () => {
       env,
     );
     const homeFallbackBody = await homeFallback.text();
-    expect(homeFallbackBody).toContain("/embed/full");
+    expect(homeFallbackBody).toContain("站点页面已关闭展示");
+    expect(homeFallbackBody).not.toContain("/embed/full");
 
     const badHost = await worker.fetch(
       new Request("https://draw.example/api/admin/settings", {

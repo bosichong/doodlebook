@@ -262,7 +262,7 @@ Turnstile 但当前环境没有 Site Key/Secret 时返回 `400 TURNSTILE_UNCONFI
 `embedTheme` 为 `light` / `dark`（默认 `light`）：嵌入页背景透明，只切换文字和边线的深浅，管理员按宿主页面背景选择；设置读不到时前台退回系统深浅。
 `standaloneSiteEnabled` 默认 `false`：关闭时独立应用页面（`/`、`/gallery`）不开放，
 显示「独立站点页面未启用」提示页，3 秒后跳转。跳转目标由 `hostEmbedUrl` 决定
-（默认空 = 本站 `/embed/full`；填宿主嵌入页地址如 `https://example.com/draw` 则跳过去）。
+（填宿主嵌入页地址如 `https://example.com/draw` 则跳过去；留空则显示「站点页面已关闭展示」提示页，不跳转）。
 项目只通过 `/embed?mode=…` 嵌入视图、`/works/:id`、`/admin`、API 与媒体访问；`/docs`、`/about`、`/privacy` 照常可看。开启后恢复完整站点。
 `hostEmbedUrl` 必须为空或以 `http://` / `https://` 开头，最长 500 字符。
 首页和作品广场文案字段支持自定义覆盖；后台表单会预填当前生效的默认文案，更新时文案字段不能为空。
