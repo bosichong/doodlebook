@@ -269,9 +269,9 @@ const messages = {
     "admin.settings.turnstile": "Enable Turnstile",
     "admin.settings.turnstileHelp":
       "Submissions must pass server-side Cloudflare Turnstile verification.",
-    "admin.settings.standaloneSite": "Standalone site pages",
+    "admin.settings.standaloneSite": "Enable standalone site pages",
     "admin.settings.standaloneSiteHelp":
-      "Off by default: only embed views are served; the standalone home and gallery pages return 404. Docs, about and privacy stay reachable.",
+      "Check to enable the home and gallery pages; unchecked by default, only embed views are served. Docs, about and privacy stay reachable.",
     "admin.settings.cooldown": "Submission cooldown (seconds)",
     "admin.settings.pageSize": "Works shown in gallery",
     "admin.settings.maxDescriptionLength": "Message character limit",
@@ -934,9 +934,9 @@ const messages = {
     "admin.settings.turnstile": "启用 Turnstile",
     "admin.settings.turnstileHelp":
       "提交时必须通过 Cloudflare Turnstile 服务端验证。",
-    "admin.settings.standaloneSite": "独立站点页面",
+    "admin.settings.standaloneSite": "启用独立站点页面",
     "admin.settings.standaloneSiteHelp":
-      "默认关闭：只提供嵌入视图，首页和作品广场返回 404；文档、关于、隐私页照常可看。",
+      "勾选后启用首页和作品广场；默认不勾选，只提供嵌入视图，文档、关于、隐私页照常可看。",
     "admin.settings.cooldown": "投稿冷却（秒）",
     "admin.settings.pageSize": "作品广场默认显示个数",
     "admin.settings.maxDescriptionLength": "留言字数上限",
@@ -1577,9 +1577,9 @@ const messages = {
     "admin.settings.turnstile": "啟用 Turnstile",
     "admin.settings.turnstileHelp":
       "提交時必須通過 Cloudflare Turnstile 伺服器端驗證。",
-    "admin.settings.standaloneSite": "獨立站點頁面",
+    "admin.settings.standaloneSite": "啟用獨立站點頁面",
     "admin.settings.standaloneSiteHelp":
-      "預設關閉：只提供嵌入檢視，首頁和作品廣場返回 404；文件、關於、隱私頁照常可看。",
+      "勾選後啟用首頁和作品廣場；預設不勾選，只提供嵌入檢視，文件、關於、隱私頁照常可看。",
     "admin.settings.cooldown": "投稿冷卻（秒）",
     "admin.settings.pageSize": "作品廣場預設顯示個數",
     "admin.settings.maxDescriptionLength": "留言字數上限",

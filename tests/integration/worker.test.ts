@@ -1576,12 +1576,19 @@ describe("Worker API integration", () => {
   it("hides standalone pages until standaloneSiteEnabled is turned on", async () => {
     const { env } = createTestWorkerContext();
     const home = await worker.fetch(new Request("https://draw.example/"), env);
-    expect(home.status).toBe(404);
+    expect(home.status).toBe(200);
+    expect(home.headers.get("content-type")).toContain("text/html");
+    const homeBody = await home.text();
+    expect(homeBody).toContain("独立站点页面未启用");
+    expect(homeBody).toContain("/embed/full");
     const gallery = await worker.fetch(
       new Request("https://draw.example/gallery"),
       env,
     );
-    expect(gallery.status).toBe(404);
+    expect(gallery.status).toBe(200);
+    expect(gallery.headers.get("content-type")).toContain("text/html");
+    const galleryBody = await gallery.text();
+    expect(galleryBody).toContain("独立站点页面未启用");
     const embed = await worker.fetch(
       new Request("https://draw.example/embed?mode=full"),
       env,

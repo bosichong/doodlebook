@@ -4,12 +4,12 @@
 
 Doodlebook 支持多种正式生产方式，它们使用同一份 Worker 请求处理代码：
 
-| 平台                | 命令 / 入口                    | 存储                           | 适用场景                             |
-| ------------------- | ------------------------------ | ------------------------------ | ------------------------------------ |
-| Cloudflare Workers  | `pnpm deploy:production`       | Cloudflare D1 + R2             | 免运维、自动扩展                     |
-| Vercel + MongoDB    | 连接仓库到 Vercel              | MongoDB Atlas（文档 + GridFS） | 免运维、自动扩展                     |
-| Netlify + MongoDB   | 连接仓库到 Netlify             | MongoDB Atlas（文档 + GridFS） | 不用 Cloudflare 账号、不想维护服务器 |
-| Node.js + systemd   | `pnpm start:server`            | `DATA_DIR` 本地目录            | VPS、独服、NAS、云主机               |
+| 平台               | 命令 / 入口              | 存储                           | 适用场景                             |
+| ------------------ | ------------------------ | ------------------------------ | ------------------------------------ |
+| Cloudflare Workers | `pnpm deploy:production` | Cloudflare D1 + R2             | 免运维、自动扩展                     |
+| Vercel + MongoDB   | 连接仓库到 Vercel        | MongoDB Atlas（文档 + GridFS） | 免运维、自动扩展                     |
+| Netlify + MongoDB  | 连接仓库到 Netlify       | MongoDB Atlas（文档 + GridFS） | 不用 Cloudflare 账号、不想维护服务器 |
+| Node.js + systemd  | `pnpm start:server`      | `DATA_DIR` 本地目录            | VPS、独服、NAS、云主机               |
 
 自有服务器的完整反向代理、systemd、备份和更新步骤见
 [SELF_HOSTING.md](./SELF_HOSTING.md)；国内云主机（阿里云/腾讯云）的逐步安装指南见
@@ -19,13 +19,13 @@ Doodlebook 支持多种正式生产方式，它们使用同一份 Worker 请求�
 
 本地环境与各生产环境是几套独立数据：
 
-| 环境            | 入口                           | D1                                | R2                   | 是否自动同步 |
-| --------------- | ------------------------------ | --------------------------------- | -------------------- | ------------ |
-| 本地部署        | `pnpm local:start`             | `.wrangler/dev/doodlebook.sqlite` | `.wrangler/dev/r2/`  | 否           |
-| Cloudflare 生产 | `pnpm deploy:production`       | Cloudflare 远程 D1                | Cloudflare 远程 R2   | 否           |
-| Netlify 生产    | `git push`（Netlify 自动构建） | MongoDB Atlas 库 `MONGO_DB`       | GridFS（同库）       | 否           |
-| Vercel 生产     | `git push`（Vercel 自动构建）  | MongoDB Atlas 库 `MONGO_DB`       | GridFS（同库）       | 否           |
-| 自托管生产     | `pnpm start:server`            | `DATA_DIR` 目录                  | `DATA_DIR` 目录      | 否           |
+| 环境            | 入口                           | D1                                | R2                  | 是否自动同步 |
+| --------------- | ------------------------------ | --------------------------------- | ------------------- | ------------ |
+| 本地部署        | `pnpm local:start`             | `.wrangler/dev/doodlebook.sqlite` | `.wrangler/dev/r2/` | 否           |
+| Cloudflare 生产 | `pnpm deploy:production`       | Cloudflare 远程 D1                | Cloudflare 远程 R2  | 否           |
+| Netlify 生产    | `git push`（Netlify 自动构建） | MongoDB Atlas 库 `MONGO_DB`       | GridFS（同库）      | 否           |
+| Vercel 生产     | `git push`（Vercel 自动构建）  | MongoDB Atlas 库 `MONGO_DB`       | GridFS（同库）      | 否           |
+| 自托管生产      | `pnpm start:server`            | `DATA_DIR` 目录                   | `DATA_DIR` 目录     | 否           |
 
 本地模式使用 Node SQLite 与文件系统适配器，不使用 Cloudflare 凭据；生产部署显式使用
 `--env production`。本地数据目录、SQLite 文件和 `backups/` 均被 Git 忽略。
@@ -242,7 +242,7 @@ system_settings / admin_sessions / admin_login_attempts / request_rate_limits）
    - 发布一条带邮箱的测试作品：`/media/:id/original.png` 能出图、回放正常、后台「查看邮箱」
      能解密
 
-7. **开启独立站点页面**：后台「设置 → 独立站点页面」默认关闭，关闭时只服务嵌入视图，
+7. **开启独立站点页面**：后台「设置 → 启用独立站点页面」默认关闭，关闭时只服务嵌入视图，
    `/` 和 `/gallery` 返回 404。登录后台打开它之后，`/`（画板）和 `/gallery` 才能访问。
    嵌入用 `/embed?mode=canvas`、`/embed?mode=gallery`、`/embed?mode=full`，允许的站点在
    后台「嵌入设置」里配。`/docs`、`/admin/login`、`/api/*` 不受这个开关影响。

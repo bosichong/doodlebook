@@ -25,20 +25,38 @@ const STANDALONE_PAGE_PATHS = new Set([
   "/gallery/",
 ]);
 
-const serveNotFoundPage = async (
-  request: Request,
-  env: Env,
-): Promise<Response> => {
+const serveStandaloneRedirect = async (request: Request): Promise<Response> => {
   const url = new URL(request.url);
-  const notFound = await env.ASSETS.fetch(
-    new Request(new URL("/404.html", url).toString(), request),
-  );
-  const headers = new Headers(notFound.headers);
-  headers.set("cache-control", "no-store");
-  return new Response(notFound.body, {
-    status: 404,
-    statusText: "Not Found",
-    headers,
+  const embedFullUrl = new URL("/embed/full", url).toString();
+  const html = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="3; url=${embedFullUrl}">
+<title>正在跳转</title>
+<style>
+  body { margin:0; display:flex; align-items:center; justify-content:center; min-height:100vh; font-family:system-ui,sans-serif; background:#f5f5f5; color:#333; }
+  .box { text-align:center; padding:2rem; }
+  .box h1 { font-size:1.25rem; font-weight:600; margin:0 0 .5rem; }
+  .box p { margin:0; color:#888; font-size:.9rem; }
+  .box a { color:#3b82f6; text-decoration:none; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>独立站点页面未启用</h1>
+    <p>3 秒后自动跳转到画板…</p>
+    <p><a href="${embedFullUrl}">立即跳转</a></p>
+  </div>
+</body>
+</html>`;
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+    },
   });
 };
 
@@ -122,7 +140,7 @@ const route = async (request: Request, env: Env): Promise<Response> => {
     STANDALONE_PAGE_PATHS.has(path) &&
     !(await getSettings(env)).standaloneSiteEnabled
   ) {
-    return serveNotFoundPage(request, env);
+    return serveStandaloneRedirect(request);
   }
 
   const mediaResponse = await handleMedia(request, env);

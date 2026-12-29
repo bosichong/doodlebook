@@ -17,6 +17,16 @@ const bundleDir = join(root, "api", "_bundle");
 await rm(bundleDir, { recursive: true, force: true });
 await mkdir(bundleDir, { recursive: true });
 
+// Vercel serves static files from outputDirectory BEFORE applying rewrites.
+// Astro (output: "static") generates index.html and gallery.html for the
+// standalone pages; if those files exist Vercel serves them directly and
+// the server function (which checks standaloneSiteEnabled) never runs.
+// Delete them so requests fall through to the rewrite → server function.
+const distDir = join(root, "apps", "web", "dist");
+for (const file of ["index.html", "gallery.html", "gallery/index.html"]) {
+  await rm(join(distDir, file), { force: true });
+}
+
 await build({
   absWorkingDir: root,
   entryPoints: ["worker/vercel/entry.ts"],

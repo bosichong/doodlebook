@@ -9,6 +9,27 @@ export interface ChangelogEntry {
 // 新版本加在最上面；版本号与根目录 package.json 保持一致。
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.7.0",
+    date: "2026-12-29",
+    changes: {
+      "zh-CN": [
+        "「独立站点页面」改名为「启用独立站点页面」，语义更明确，勾选即启用",
+        "修复 Vercel 部署下独立站点页面开关不生效的问题：构建后删除静态首页和广场页，请求走 server function 执行开关检查",
+        "独立站点页面关闭时访问首页或作品广场，显示提示页「独立站点页面未启用」，3 秒后自动跳转到画板嵌入页",
+      ],
+      en: [
+        'Renamed "Standalone site pages" to "Enable standalone site pages" for clarity; checking the box enables them',
+        "Fixed the standalone-site toggle not working on Vercel: the build now removes the static home and gallery pages so requests reach the server function that checks the setting",
+        "When standalone pages are disabled, visiting the home or gallery shows a notice page that auto-redirects to the embed view after 3 seconds",
+      ],
+      "zh-TW": [
+        "「獨立站點頁面」改名為「啟用獨立站點頁面」，語意更明確，勾選即啟用",
+        "修復 Vercel 部署下獨立站點頁面開關不生效的問題：建置後刪除靜態首頁和廣場頁，請求走 server function 執行開關檢查",
+        "獨立站點頁面關閉時訪問首頁或作品廣場，顯示提示頁「獨立站點頁面未啟用」，3 秒後自動跳轉到畫板嵌入頁",
+      ],
+    },
+  },
+  {
     version: "0.6.1",
     date: "2026-12-28",
     changes: {
