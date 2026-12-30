@@ -9,6 +9,30 @@ export interface ChangelogEntry {
 // 新版本加在最上面；版本号与根目录 package.json 保持一致。
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.7.3",
+    date: "2026-12-30",
+    changes: {
+      "zh-CN": [
+        "画板工具栏改为图标按钮：画笔、橡皮、撤销、重做、清空全部图标化，鼠标悬停显示工具名称提示（含快捷键），不再占文字按钮的空间",
+        "工具栏更紧凑：粗细滑块压细，删除画布下方快捷键提示行，工具栏高度明显降低",
+        "回放控制改为图标按钮：播放/暂停同一按钮图标切换，重新开始为图标按钮，速度由下拉框改为 2×/4×/8× 分段按钮",
+        "作品详情页与嵌入回放页的回放控制统一为同一套紧凑图标设计",
+      ],
+      en: [
+        'Workbench toolbar reworked into compact icon buttons: pen, eraser, undo, redo and clear are all icons with hover tooltips (including shortcuts), no more text buttons',
+        'Toolbar is tighter: slimmer size slider, shortcut hint row removed under the canvas, noticeably shorter toolbar',
+        'Replay controls reworked into icon buttons: play/pause toggle icons in one button, restart as icon, speed selector replaced by 2x/4x/8x segmented buttons',
+        'Work detail and embed replay pages share the same compact icon design',
+      ],
+      "zh-TW": [
+        "畫板工具列改為圖示按鈕：畫筆、橡皮、復原、重做、清除全部圖示化，滑鼠懸停顯示工具名稱提示（含快捷鍵），不再佔文字按鈕的空間",
+        "工具列更緊湊：粗細滑桿壓細，刪除畫布下方快捷鍵提示列，工具列高度明顯降低",
+        "回放控制改為圖示按鈕：播放/暫停同一按鈕圖示切換，重新開始為圖示按鈕，速度由下拉框改為 2×/4×/8× 分段按鈕",
+        "作品詳情頁與嵌入回放頁的回放控制統一為同一套緊湊圖示設計",
+      ],
+    },
+  },
+  {
     version: "0.7.2",
     date: "2026-12-30",
     changes: {
