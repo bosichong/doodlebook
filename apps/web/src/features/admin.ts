@@ -171,6 +171,18 @@ export const mountAdmin = (root: HTMLElement | null): void => {
       }
       return t("admin.message.unauthorized");
     }
+    if (
+      error instanceof ApiError &&
+      error.code === "WORK_PARTIALLY_PURGED" &&
+      typeof error.details === "object" &&
+      error.details !== null &&
+      typeof (error.details as { missingObjectCount?: unknown })
+        .missingObjectCount === "number"
+    ) {
+      const count = (error.details as { missingObjectCount: number })
+        .missingObjectCount;
+      return `${t("apiError.WORK_PARTIALLY_PURGED")}（${count} 个文件）`;
+    }
     return error instanceof Error ? error.message : t("admin.message.failed");
   };
 
@@ -192,12 +204,17 @@ export const mountAdmin = (root: HTMLElement | null): void => {
   const performStatusChange = async (
     work: AdminWork,
     status: WorkStatus,
+    labels: { updating?: MessageKey; restored?: MessageKey } = {},
   ): Promise<void> => {
     try {
-      worksMessage.textContent = t("admin.works.updating");
+      worksMessage.textContent = labels.updating
+        ? t(labels.updating)
+        : t("admin.works.updating");
       await patchAdminWorkStatus(work.id, status);
       await Promise.all([loadWorks(true), refreshStats()]);
-      worksMessage.textContent = t("admin.works.updated");
+      worksMessage.textContent = labels.restored
+        ? t(labels.restored)
+        : t("admin.works.updated");
     } catch (error) {
       worksMessage.textContent = showGlobalError(error);
     }
@@ -314,9 +331,15 @@ export const mountAdmin = (root: HTMLElement | null): void => {
       );
     } else {
       actions.append(
-        button(t("admin.works.restore"), "small-button", () => {
-          void performStatusChange(work, "published");
-        }),
+        button(
+          t("admin.works.restore"),
+          "small-button",
+          () =>
+            void performStatusChange(work, "published", {
+              updating: "admin.works.restoring",
+              restored: "admin.works.restored",
+            }),
+        ),
       );
     }
 

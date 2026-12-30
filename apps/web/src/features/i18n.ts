@@ -242,6 +242,8 @@ const messages = {
     "admin.works.loading": "Loading works…",
     "admin.works.updating": "Updating work…",
     "admin.works.updated": "Work status updated.",
+    "admin.works.restoring": "Restoring the work…",
+    "admin.works.restored": "The work has been restored and is public again.",
     "admin.works.empty": "No matching works.",
     "admin.works.deleting": "Deleting work…",
     "admin.works.deleteConfirm":
@@ -693,6 +695,8 @@ const messages = {
       "The backup is incomplete because some media files are missing.",
     "apiError.TURNSTILE_UNCONFIGURED":
       "Turnstile is enabled but its keys are not configured.",
+    "apiError.WORK_PURGED":
+      "The artwork files were already removed and this work cannot be restored.",
     "apiError.WORK_PARTIALLY_PURGED":
       "Some artwork files were already removed and this work cannot be restored.",
     "apiError.CROSS_ORIGIN_ADMIN_REQUEST":
@@ -932,6 +936,8 @@ const messages = {
     "admin.works.loading": "正在加载作品…",
     "admin.works.updating": "正在更新作品…",
     "admin.works.updated": "作品状态已更新。",
+    "admin.works.restoring": "正在恢复作品…",
+    "admin.works.restored": "作品已恢复为公开。",
     "admin.works.empty": "没有匹配的作品。",
     "admin.works.deleting": "正在删除作品…",
     "admin.works.deleteConfirm":
@@ -1361,6 +1367,7 @@ const messages = {
     "apiError.RATE_LIMITED": "请求过于频繁，请稍后再试。",
     "apiError.BACKUP_MISSING_OBJECTS": "部分媒体文件缺失，无法生成完整备份。",
     "apiError.TURNSTILE_UNCONFIGURED": "Turnstile 已启用，但尚未配置密钥。",
+    "apiError.WORK_PURGED": "作品文件已被清理，无法恢复该作品。",
     "apiError.WORK_PARTIALLY_PURGED": "部分作品文件已被清理，无法恢复该作品。",
     "apiError.CROSS_ORIGIN_ADMIN_REQUEST": "管理请求必须来自本站。",
     "apiError.SERVICE_UNAVAILABLE": "服务暂时不可用。",
@@ -1598,6 +1605,8 @@ const messages = {
     "admin.works.loading": "正在載入作品…",
     "admin.works.updating": "正在更新作品…",
     "admin.works.updated": "作品狀態已更新。",
+    "admin.works.restoring": "正在還原作品…",
+    "admin.works.restored": "作品已還原並重新公開。",
     "admin.works.empty": "沒有符合的作品。",
     "admin.works.deleting": "正在刪除作品…",
     "admin.works.deleteConfirm":
@@ -2027,6 +2036,7 @@ const messages = {
     "apiError.RATE_LIMITED": "請求過於頻繁，請稍後再試。",
     "apiError.BACKUP_MISSING_OBJECTS": "部分媒體檔案缺失，無法產生完整備份。",
     "apiError.TURNSTILE_UNCONFIGURED": "Turnstile 已啟用，但尚未設定金鑰。",
+    "apiError.WORK_PURGED": "作品檔案已被清理，無法還原該作品。",
     "apiError.WORK_PARTIALLY_PURGED": "部分作品檔案已被清理，無法還原該作品。",
     "apiError.CROSS_ORIGIN_ADMIN_REQUEST": "管理請求必須來自本站。",
     "apiError.SERVICE_UNAVAILABLE": "服務暫時無法使用。",
