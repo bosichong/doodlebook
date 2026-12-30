@@ -1959,12 +1959,12 @@ kbd {
   -webkit-backdrop-filter: blur(10px) saturate(130%);
 }
 
-/* 回放图标按钮：播放/暂停、重新开始 */
+/* 回放图标按钮：播放/暂停、重新开始 —— 与画板工具栏同款轻量设计 */
 .replay-play-button,
 .replay-icon-button {
   display: grid;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   place-items: center;
   border: 1px solid var(--line);
   border-radius: var(--radius-small);
@@ -1980,8 +1980,8 @@ kbd {
 
 .replay-play-button svg,
 .replay-icon-button svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 
 /* 速度分段按钮组 */
@@ -2633,15 +2633,9 @@ html[data-embed-host-theme="dark"] .field strong {
   color: var(--accent-strong);
 }
 
-/* 嵌入模式回放工具栏：确保按钮/进度条在深浅背景上都醒目 */
-.replay-controls .replay-play-button,
-.replay-controls .replay-icon-button {
-  min-height: 38px;
-  font-weight: 700;
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 18%, transparent);
+/* 嵌入模式回放工具栏：进度条在深浅背景上都醒目 */
+.replay-controls .replay-progress input {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 .replay-controls .secondary-button {
