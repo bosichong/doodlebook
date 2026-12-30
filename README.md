@@ -241,9 +241,16 @@ pnpm check           # 格式、Lint、类型、测试、构建
 
 详见 [CODEX_TASKS.md](./docs/CODEX_TASKS.md)。
 
-## 作者
+## 贡献者
 
-**J.sky** — 独立开发者，碎言博客作者。
+[![Contributors](https://img.shields.io/github/contributors/bosichong/doodlebook?style=social)](https://github.com/bosichong/doodlebook/graphs/contributors)
+
+感谢以下开发者为本项目贡献代码（按提交数排序）：
+
+- [![bosichong](https://avatars.githubusercontent.com/u/22513703?s=48)](https://github.com/bosichong) — 77 次提交
+- [![liWanr](https://avatars.githubusercontent.com/u/114280055?s=48)](https://github.com/liWanr) — 3 次提交
+
+项目作者 **J.sky** — 独立开发者，碎言博客作者。
 
 - 博客：<https://suiyan.cc/>
 - GitHub：<https://github.com/bosichong>

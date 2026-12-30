@@ -240,9 +240,16 @@ Current automated coverage:
 
 See [CODEX_TASKS.md](./docs/CODEX_TASKS.md) for details.
 
-## Author
+## Contributors
 
-**J.sky** — indie developer and author of the Suiyan blog.
+[![Contributors](https://img.shields.io/github/contributors/bosichong/doodlebook?style=social)](https://github.com/bosichong/doodlebook/graphs/contributors)
+
+Thanks to the developers who contributed code to this project (sorted by commits):
+
+- [![bosichong](https://avatars.githubusercontent.com/u/22513703?s=48)](https://github.com/bosichong) — 77 commits
+- [![liWanr](https://avatars.githubusercontent.com/u/114280055?s=48)](https://github.com/liWanr) — 3 commits
+
+Project author **J.sky** — indie developer and author of the Suiyan blog.
 
 - Blog: <https://suiyan.cc/>
 - GitHub: <https://github.com/bosichong>
