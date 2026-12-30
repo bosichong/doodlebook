@@ -1967,7 +1967,7 @@ kbd {
   align-items: center;
   justify-content: center;
   width: 32px;
-  height: 32px;
+  min-height: 32px;
   border: 1px solid var(--line);
   border-radius: var(--radius-small);
   background: transparent;
@@ -1983,12 +1983,6 @@ kbd {
 .replay-icon-button:hover:not(:disabled) {
   border-color: var(--accent-border);
   background: var(--accent-soft);
-}
-
-.replay-play-button svg,
-.replay-icon-button svg {
-  width: 16px;
-  height: 16px;
 }
 
 /* 速度分段按钮组 */

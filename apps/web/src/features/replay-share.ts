@@ -2,6 +2,7 @@ import type { PlaybackSpeed } from "@doodlebook/data-model";
 import { fetchRecording, fetchWork } from "./api";
 import { normalizeEmbedTheme, systemHostTheme } from "./embed-theme";
 import { formatReplayTime } from "./format";
+import { setReplayPlayIcon } from "./replay-icons";
 import { t } from "./i18n";
 import { getSiteConfig } from "./site-config";
 
@@ -72,6 +73,7 @@ export const mountReplayShare = async (): Promise<void> => {
     playing: boolean;
     currentTime: number;
     duration: number;
+    ended: boolean;
   }): void => {
     progress.max = String(Math.max(1, Math.round(state.duration)));
     progress.value = String(Math.round(state.currentTime));
@@ -84,10 +86,9 @@ export const mountReplayShare = async (): Promise<void> => {
       totalTime.textContent = formatReplayTime(state.duration);
     }
     playButton.setAttribute("aria-pressed", String(state.playing));
-    // 图标切换：播放 ▶ / 暂停 ⏸
+    // 图标切换：播放 ▶ / 暂停 ⏸（ended 回到 ▶，实现见 replay-icons.ts）
     if (playIcon && pauseIcon) {
-      playIcon.hidden = state.playing;
-      pauseIcon.hidden = !state.playing;
+      setReplayPlayIcon(playIcon, pauseIcon, state.playing, state.ended);
     }
     playButton.setAttribute(
       "aria-label",

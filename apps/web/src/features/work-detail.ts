@@ -11,6 +11,7 @@ import {
 } from "./format";
 import { t } from "./i18n";
 import { normalizeEmbedTheme, systemHostTheme } from "./embed-theme";
+import { setReplayPlayIcon } from "./replay-icons";
 import { getSiteConfig } from "./site-config";
 import { bindLikeButton } from "./like-button";
 import { buildWorkShareText } from "./share-text";
@@ -205,9 +206,8 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
     totalTime.value = formatReplayTime(update.duration);
     totalTime.textContent = formatReplayTime(update.duration);
     playButton.setAttribute("aria-pressed", String(update.playing));
-    // 图标切换：播放 ▶ / 暂停 ⏸（ended 回到 ▶）
-    playIcon.hidden = update.playing;
-    pauseIcon.hidden = !update.playing;
+    // 图标切换：播放 ▶ / 暂停 ⏸（ended 回到 ▶，实现见 replay-icons.ts）
+    setReplayPlayIcon(playIcon, pauseIcon, update.playing, update.ended);
     playButton.setAttribute(
       "aria-label",
       update.playing
