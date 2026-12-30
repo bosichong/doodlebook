@@ -6,6 +6,10 @@ Languages: [简体中文](./README.md) | [English](./README.en.md) | [繁體中�
 
 Doodlebook is a lightweight online drawing and replay guestbook. Visitors draw on a fixed canvas, undo and redo, then publish immediately with a message, nickname, email and optional personal website; others can like works and replay the whole drawing process at 2×/4×/8× speed.
 
+Online demo: <https://suiyan.cc/draw/>
+
+![Doodlebook online demo](./docs/doodlebook.png)
+
 The project keeps the serverless Cloudflare Workers deployment and also supports Vercel, Netlify + MongoDB Atlas or Node.js self-hosting; local development and each hosted production environment use separate data.
 
 Source code: <https://github.com/bosichong/doodlebook>
@@ -35,6 +39,14 @@ Source code: <https://github.com/bosichong/doodlebook>
 - The embed script validates postMessage safely and auto-resizes height; the site uses a single universal theme (works on light/dark/coloured backgrounds) with configurable accent and border colours.
 - Home, gallery and footer copy can be edited in the admin panel; forms are prefilled with the currently effective built-in copy in your language.
 - Instant switching between English, Simplified Chinese and Traditional Chinese, with automatic browser language detection and a locally remembered choice.
+
+### User flow
+
+![Doodlebook user flow](./docs/user-flow.png)
+
+### Admin flow
+
+![Doodlebook admin flow](./docs/admin-flow.png)
 
 ## Tech stack
 
