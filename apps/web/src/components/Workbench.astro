@@ -45,51 +45,117 @@ const colorNameKeys: Record<string, string> = {
       data-i18n-attr="aria-label:workbench.toolsAria"
     >
       <button
-        class="tool-button is-selected"
+        class="tool-button icon-button is-selected"
         type="button"
         data-tool="pen"
         aria-pressed="true"
         data-i18n="workbench.pen"
+        data-i18n-attr="title:workbench.tooltip.pen"
       >
-        Pen
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M17 3l4 4L7 21H3v-4L17 3z" />
+        </svg>
       </button>
       <button
-        class="tool-button"
+        class="tool-button icon-button"
         type="button"
         data-tool="eraser"
         aria-pressed="false"
         data-i18n="workbench.eraser"
+        data-i18n-attr="title:workbench.tooltip.eraser"
       >
-        Eraser
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
+          <path d="M22 21H7" />
+          <path d="m5 11 9 9" />
+        </svg>
       </button>
       <span class="toolbar-divider" aria-hidden="true"></span>
       <button
-        class="tool-button"
+        class="tool-button icon-button"
         type="button"
         data-action="undo"
-        title="Ctrl/Cmd + Z"
         data-i18n="workbench.undo"
+        data-i18n-attr="title:workbench.tooltip.undo"
       >
-        Undo
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="1 4 1 10 7 10" />
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+        </svg>
       </button>
       <button
-        class="tool-button"
+        class="tool-button icon-button"
         type="button"
         data-action="redo"
-        title="Ctrl/Cmd + Shift + Z"
         data-i18n="workbench.redo"
+        data-i18n-attr="title:workbench.tooltip.redo"
       >
-        Redo
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="23 4 23 10 17 10" />
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+        </svg>
       </button>
       <button
-        class="tool-button"
+        class="tool-button icon-button"
         type="button"
         data-action="clear"
-        title="清空前会再次确认"
         data-i18n="workbench.clear"
-        data-i18n-attr="title:workbench.clearTitle"
+        data-i18n-attr="title:workbench.tooltip.clear"
       >
-        Clear
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="3 6 5 6 21 6" />
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+        </svg>
       </button>
     </div>
 
@@ -155,7 +221,21 @@ const colorNameKeys: Record<string, string> = {
     </div>
 
     <label class="size-control" for="brush-size">
-      <span data-i18n="workbench.size">粗细</span>
+      <span class="size-control-label" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M8 12h8" />
+        </svg>
+      </span>
       <input
         id="brush-size"
         type="range"
@@ -177,14 +257,6 @@ const colorNameKeys: Record<string, string> = {
   </div>
 
   <div class="workbench-note-row">
-    <p class="shortcut-hint">
-      <kbd>Ctrl/Cmd</kbd> + <kbd>Z</kbd>
-      <span data-i18n="workbench.undoShortcut">撤销</span> ·
-      <kbd>Shift</kbd> + <kbd>Z</kbd>
-      <span data-i18n="workbench.or">或</span>
-      <kbd>Y</kbd>
-      <span data-i18n="workbench.redoShortcut">重做</span>
-    </p>
     <p data-draft-status role="status" data-i18n="workbench.draftInitial">
       草稿会保存在此浏览器
     </p>

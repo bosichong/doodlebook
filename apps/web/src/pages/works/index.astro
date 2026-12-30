@@ -74,20 +74,57 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
         </div>
         <div class="replay-controls" data-replay-controls hidden>
           <button
-            class="button secondary-button"
+            class="replay-play-button"
             type="button"
             id="replay-play"
             data-i18n="replay.play"
+            data-i18n-attr="aria-label:replay.play"
+            aria-label="播放"
           >
-            播放
+            <svg
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="currentColor"
+              aria-hidden="true"
+              data-replay-play-icon
+            >
+              <path d="M8 5.14v14l11-7-11-7z" />
+            </svg>
+            <svg
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="currentColor"
+              aria-hidden="true"
+              data-replay-pause-icon
+              hidden
+            >
+              <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
+            </svg>
           </button>
           <button
-            class="text-button"
+            class="replay-icon-button"
             type="button"
             id="replay-restart"
             data-i18n="replay.restart"
+            data-i18n-attr="aria-label:replay.restart"
+            aria-label="重新开始"
           >
-            重新开始
+            <svg
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12a9 9 0 1 0 3-6.7" />
+              <polyline points="3 4 3 10 9 10" />
+            </svg>
           </button>
           <label class="replay-progress">
             <span class="visually-hidden" data-i18n="replay.progress">
@@ -108,14 +145,37 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
           <output id="replay-current" for="replay-progress">0:00.0</output>
           <span aria-hidden="true">/</span>
           <output id="replay-total">0:00.0</output>
-          <label class="speed-control">
-            <span data-i18n="replay.speed">速度</span>
-            <select id="replay-speed">
-              <option value="2" selected>2×</option>
-              <option value="4">4×</option>
-              <option value="8">8×</option>
-            </select>
-          </label>
+          <div
+            class="speed-buttons"
+            role="group"
+            aria-label="回放速度"
+            data-i18n-attr="aria-label:replay.speed"
+          >
+            <button
+              type="button"
+              data-speed="2"
+              aria-pressed="true"
+              data-i18n="replay.speed2"
+            >
+              2×
+            </button>
+            <button
+              type="button"
+              data-speed="4"
+              aria-pressed="false"
+              data-i18n="replay.speed4"
+            >
+              4×
+            </button>
+            <button
+              type="button"
+              data-speed="8"
+              aria-pressed="false"
+              data-i18n="replay.speed8"
+            >
+              8×
+            </button>
+          </div>
         </div>
       </section>
 

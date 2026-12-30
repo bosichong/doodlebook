@@ -171,11 +171,15 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
     "[data-replay-intro-marker]",
   );
   const playButton = required<HTMLButtonElement>(root, "#replay-play");
+  const playIcon = required<HTMLElement>(root, "[data-replay-play-icon]");
+  const pauseIcon = required<HTMLElement>(root, "[data-replay-pause-icon]");
   const restartButton = required<HTMLButtonElement>(root, "#replay-restart");
   const progress = required<HTMLInputElement>(root, "#replay-progress");
   const currentTime = required<HTMLOutputElement>(root, "#replay-current");
   const totalTime = required<HTMLOutputElement>(root, "#replay-total");
-  const speedSelect = required<HTMLSelectElement>(root, "#replay-speed");
+  const speedButtons = Array.from(
+    root.querySelectorAll<HTMLButtonElement>("[data-speed]"),
+  );
   const replayMessage = required<HTMLElement>(root, "[data-replay-message]");
   let work: PublicWorkView | null = null;
   let replay: ReplayEngine | null = null;
@@ -200,12 +204,18 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
     currentTime.textContent = formatReplayTime(update.currentTime);
     totalTime.value = formatReplayTime(update.duration);
     totalTime.textContent = formatReplayTime(update.duration);
-    playButton.textContent = update.playing
-      ? t("replay.pause")
-      : update.ended
-        ? t("replay.playAgain")
-        : t("replay.play");
     playButton.setAttribute("aria-pressed", String(update.playing));
+    // 图标切换：播放 ▶ / 暂停 ⏸（ended 回到 ▶）
+    playIcon.hidden = update.playing;
+    pauseIcon.hidden = !update.playing;
+    playButton.setAttribute(
+      "aria-label",
+      update.playing
+        ? t("replay.pause")
+        : update.ended
+          ? t("replay.playAgain")
+          : t("replay.play"),
+    );
     if (update.playing) {
       setReplayMessage("");
     }
@@ -390,9 +400,21 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
     replay?.seek(Number(progress.value));
   });
 
-  speedSelect.addEventListener("change", () => {
-    replay?.setSpeed(Number(speedSelect.value) as PlaybackSpeed);
-  });
+  for (const button of speedButtons) {
+    button.addEventListener("click", () => {
+      if (!replay) {
+        return;
+      }
+      const speed = Number(button.dataset.speed) as PlaybackSpeed;
+      replay.setSpeed(speed);
+      for (const item of speedButtons) {
+        item.setAttribute(
+          "aria-pressed",
+          String(item.dataset.speed === button.dataset.speed),
+        );
+      }
+    });
+  }
 
   const load = async (): Promise<void> => {
     const id = getWorkIdFromPath();

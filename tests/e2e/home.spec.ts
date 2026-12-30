@@ -261,7 +261,10 @@ test("publishes a work, plays its replay by default, and shows the message", asy
       { timeout: 6_000 },
     )
     .toBeGreaterThan(0);
-  await expect(page.locator("#replay-speed")).toHaveValue("2");
+  await expect(page.locator('[data-speed="2"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   const replayDuration = Number(
     await page.locator("#replay-progress").getAttribute("max"),
   );

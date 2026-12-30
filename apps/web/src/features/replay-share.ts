@@ -43,10 +43,14 @@ export const mountReplayShare = async (): Promise<void> => {
 
   const canvas = root.querySelector<HTMLCanvasElement>("#replay-canvas");
   const stage = root.querySelector<HTMLElement>("[data-replay-stage]");
-  const speedSelect = root.querySelector<HTMLSelectElement>("#replay-speed");
+  const speedButtons = Array.from(
+    root.querySelectorAll<HTMLButtonElement>("[data-speed]"),
+  );
   const message = root.querySelector<HTMLElement>("[data-replay-message]");
   const controls = root.querySelector<HTMLElement>("[data-replay-controls]");
   const playButton = root.querySelector<HTMLButtonElement>("#replay-play");
+  const playIcon = root.querySelector<HTMLElement>("[data-replay-play-icon]");
+  const pauseIcon = root.querySelector<HTMLElement>("[data-replay-pause-icon]");
   const progress = root.querySelector<HTMLInputElement>("#replay-progress");
   const introMarker = root.querySelector<HTMLElement>(
     "[data-replay-intro-marker]",
@@ -56,7 +60,7 @@ export const mountReplayShare = async (): Promise<void> => {
   if (
     !canvas ||
     !stage ||
-    !speedSelect ||
+    speedButtons.length === 0 ||
     !playButton ||
     !progress ||
     !controls
@@ -79,10 +83,16 @@ export const mountReplayShare = async (): Promise<void> => {
       totalTime.value = formatReplayTime(state.duration);
       totalTime.textContent = formatReplayTime(state.duration);
     }
-    playButton.textContent = state.playing
-      ? t("replay.pause")
-      : t("replay.play");
     playButton.setAttribute("aria-pressed", String(state.playing));
+    // 图标切换：播放 ▶ / 暂停 ⏸
+    if (playIcon && pauseIcon) {
+      playIcon.hidden = state.playing;
+      pauseIcon.hidden = !state.playing;
+    }
+    playButton.setAttribute(
+      "aria-label",
+      state.playing ? t("replay.pause") : t("replay.play"),
+    );
   };
 
   document.documentElement.dataset.embedHostTheme = systemHostTheme();
@@ -141,7 +151,12 @@ export const mountReplayShare = async (): Promise<void> => {
       )}%`;
     }
     engineInstance.setSpeed(Number(displaySpeed) as PlaybackSpeed);
-    speedSelect.value = displaySpeed;
+    for (const button of speedButtons) {
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.speed === displaySpeed),
+      );
+    }
     engine = engineInstance;
     controls.hidden = false;
     updateControls(engineInstance.state);
@@ -170,9 +185,21 @@ export const mountReplayShare = async (): Promise<void> => {
     engine?.seek(Number(progress.value));
   });
 
-  speedSelect.addEventListener("change", () => {
-    engine?.setSpeed(Number(speedSelect.value) as PlaybackSpeed);
-  });
+  for (const button of speedButtons) {
+    button.addEventListener("click", () => {
+      if (!engine) {
+        return;
+      }
+      const speed = Number(button.dataset.speed) as PlaybackSpeed;
+      engine.setSpeed(speed);
+      for (const item of speedButtons) {
+        item.setAttribute(
+          "aria-pressed",
+          String(item.dataset.speed === button.dataset.speed),
+        );
+      }
+    });
+  }
 
   const explicitHostOrigin = normalizeOrigin(params.get("host"));
   const referrerOrigin = normalizeOrigin(document.referrer);
