@@ -953,11 +953,12 @@ html[data-locale="zh-TW"] [data-locale-only="zh-TW"] {
 
 /* 图标工具按钮：方形紧凑，hover/选中显示名称 tooltip（title 属性） */
 .tool-button.icon-button {
-  display: grid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 34px;
   min-height: 34px;
   padding: 0;
-  place-items: center;
 }
 
 .tool-button:hover:not(:disabled),
@@ -1959,17 +1960,23 @@ kbd {
   -webkit-backdrop-filter: blur(10px) saturate(130%);
 }
 
-/* 回放图标按钮：播放/暂停、重新开始 —— 与画板工具栏同款轻量设计 */
+/* 回放图标按钮：播放/暂停、重新开始 —— 与画板工具栏同款轻量设计（flex 居中兼容 iPhone Safari） */
 .replay-play-button,
 .replay-icon-button {
-  display: grid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 32px;
   height: 32px;
-  place-items: center;
   border: 1px solid var(--line);
   border-radius: var(--radius-small);
   background: transparent;
   color: var(--ink);
+}
+
+/* iPhone Safari 对 SVG 的 hidden 属性兼容性差，显式兜底 */
+.replay-play-button svg[hidden] {
+  display: none !important;
 }
 
 .replay-play-button:hover:not(:disabled),
