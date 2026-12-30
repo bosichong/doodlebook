@@ -139,6 +139,7 @@ describe("self-hosted runtime", () => {
       "0009_max_description_length.sql",
       "0010_embed_theme_setting.sql",
       "0011_host_embed_url.sql",
+      "0012_moderation.sql",
     ]);
     await data.database
       .prepare(

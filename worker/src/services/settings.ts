@@ -13,6 +13,7 @@ export type { SettingsRow } from "../platform/types.ts";
 export const DEFAULT_SETTINGS: SystemSettings = {
   submissionEnabled: true,
   turnstileEnabled: false,
+  moderationEnabled: false,
   standaloneSiteEnabled: false,
   hostEmbedUrl: "",
   defaultLocale: "auto",
@@ -63,6 +64,7 @@ const parseStoredPageCopy = (value: string): Record<string, string> => {
 const rowToSettings = (row: SettingsRow, env: Env): SystemSettings => ({
   submissionEnabled: row.submission_enabled === 1,
   turnstileEnabled: row.turnstile_enabled === 1,
+  moderationEnabled: row.moderation_enabled === 1,
   standaloneSiteEnabled: row.standalone_site_enabled === 1,
   hostEmbedUrl: row.host_embed_url ?? "",
   defaultLocale: DEFAULT_LOCALES.includes(row.default_locale as DefaultLocale)

@@ -419,14 +419,17 @@ const createPublicWorkRoute = async (
     canvas_width: submission.recording.canvas.width,
     canvas_height: submission.recording.canvas.height,
     duration: submission.recording.duration,
-    status: "published",
+    status: settings.moderationEnabled ? "pending" : "published",
     created_at: createdAt,
     updated_at: createdAt,
   };
   const cookie = await createCooldownCookie(request, env);
 
-  return success<{ work: PublicWork }>(
-    { work: await workRowToPublic(row, env, request) },
+  return success<{ work: PublicWork; moderation: boolean }>(
+    {
+      work: await workRowToPublic(row, env, request),
+      moderation: settings.moderationEnabled,
+    },
     {
       status: 201,
       headers: {

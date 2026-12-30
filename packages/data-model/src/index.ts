@@ -5,7 +5,7 @@ export const CANVAS_WIDTH = 640;
 export const CANVAS_HEIGHT = 480;
 
 export type DrawingTool = "pen" | "eraser";
-export type WorkStatus = "published" | "hidden" | "deleted";
+export type WorkStatus = "published" | "pending" | "rejected" | "hidden" | "deleted";
 export type PlaybackSpeed = 0.5 | 1 | 2 | 4 | 6 | 8;
 export type SiteLocale = "en" | "zh-CN" | "zh-TW";
 export type DefaultLocale = SiteLocale | "auto";
@@ -199,6 +199,7 @@ export interface PublicConfig {
 export interface SystemSettings {
   submissionEnabled: boolean;
   turnstileEnabled: boolean;
+  moderationEnabled: boolean;
   standaloneSiteEnabled: boolean;
   hostEmbedUrl: string;
   defaultLocale: DefaultLocale;
@@ -267,6 +268,7 @@ export interface BackupImportResult {
 export interface AdminStats {
   total: number;
   published: number;
+  pending: number;
   hidden: number;
   deleted: number;
   today: number;

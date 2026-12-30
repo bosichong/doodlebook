@@ -116,6 +116,10 @@ const pageCopyGroups: Array<{
           <strong data-admin-stat="published">—</strong>
         </article>
         <article>
+          <span data-i18n="admin.stats.pending">待审核</span>
+          <strong data-admin-stat="pending">—</strong>
+        </article>
+        <article>
           <span data-i18n="admin.stats.hidden">隐藏</span>
           <strong data-admin-stat="hidden">—</strong>
         </article>
@@ -133,6 +137,12 @@ const pageCopyGroups: Array<{
               <option value="all" data-i18n="admin.filter.all">全部</option>
               <option value="published" data-i18n="admin.status.published">
                 公开
+              </option>
+              <option value="pending" data-i18n="admin.status.pending">
+                待审核
+              </option>
+              <option value="rejected" data-i18n="admin.status.rejected">
+                已拒绝
               </option>
               <option value="hidden" data-i18n="admin.status.hidden"
                 >隐藏</option
@@ -209,6 +219,17 @@ const pageCopyGroups: Array<{
                   </strong>
                   <small data-i18n="admin.settings.turnstileHelp">
                     提交时必须通过 Cloudflare Turnstile 服务端验证。
+                  </small>
+                </span>
+              </label>
+              <label class="check-field">
+                <input name="moderationEnabled" type="checkbox" />
+                <span>
+                  <strong data-i18n="admin.settings.moderation">
+                    启用作品审核
+                  </strong>
+                  <small data-i18n="admin.settings.moderationHelp">
+                    开启后用户提交的作品先进入「待审核」，审核通过后才在作品广场展示；拒绝的作品保留数据，可在列表中撤销或删除。
                   </small>
                 </span>
               </label>

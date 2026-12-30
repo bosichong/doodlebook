@@ -563,7 +563,7 @@ export const mountWorkbench = async (
         formData.set("turnstileToken", token);
       }
 
-      const { work } = await publishWork(formData);
+      const { work, moderation } = await publishWork(formData);
       draftSaver.cancel();
       restoringDraft = true;
       engine.reset();
@@ -580,6 +580,26 @@ export const mountWorkbench = async (
         draftStatus.textContent = t("workbench.draftSaved");
       } catch {
         draftStatus.textContent = t("workbench.draftCleanupFailed");
+      }
+
+      if (moderation) {
+        // 审核模式：作品待站长审核，不跳转详情页（详情页对未公开作品返回 404）
+        turnstile?.reset();
+        status.replaceChildren(
+          (() => {
+            const ok = document.createElement("p");
+            ok.className = "form-status form-status-ok";
+            ok.textContent = t("workbench.moderationPending");
+            return ok;
+          })(),
+        );
+        root.dispatchEvent(
+          new CustomEvent<PublicWork>("doodlebook:published", {
+            bubbles: true,
+            detail: work,
+          }),
+        );
+        return;
       }
 
       if (root.dataset.embed === "true") {

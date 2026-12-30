@@ -47,6 +47,7 @@ export interface CreateWorkRow {
 export interface SettingsRow {
   submission_enabled: number;
   turnstile_enabled: number;
+  moderation_enabled: number;
   standalone_site_enabled: number;
   host_embed_url: string | null;
   default_locale: string;

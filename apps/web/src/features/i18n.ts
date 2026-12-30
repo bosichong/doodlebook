@@ -66,6 +66,8 @@ const messages = {
     "workbench.draftInitial": "Drafts are saved in this browser",
     "workbench.draftSaving": "Saving draft…",
     "workbench.draftSaved": "Draft saved automatically",
+    "workbench.moderationPending":
+      "Submitted! Your work is waiting for the site owner's review; it will appear in the gallery once approved.",
     "workbench.draftRestored": "Restored your previous draft",
     "workbench.draftCleanupFailed":
       "Draft cleanup failed, but the work was published",
@@ -186,6 +188,7 @@ const messages = {
     "admin.stats.total": "All works",
     "admin.stats.today": "Added today",
     "admin.stats.published": "Published",
+    "admin.stats.pending": "Pending review",
     "admin.stats.hidden": "Hidden",
     "admin.stats.deleted": "Deleted",
     "admin.tabsAria": "Admin sections",
@@ -243,6 +246,9 @@ const messages = {
     "admin.works.view": "View",
     "admin.works.hide": "Hide",
     "admin.works.publish": "Publish again",
+    "admin.works.approve": "Approve",
+    "admin.works.reject": "Reject",
+    "admin.works.unreject": "Un-reject",
     "admin.works.restore": "Try restore",
     "admin.works.edit": "Edit",
     "admin.works.delete": "Delete",
@@ -270,6 +276,9 @@ const messages = {
     "admin.settings.turnstile": "Enable Turnstile",
     "admin.settings.turnstileHelp":
       "Submissions must pass server-side Cloudflare Turnstile verification.",
+    "admin.settings.moderation": "Enable work review",
+    "admin.settings.moderationHelp":
+      "When enabled, new submissions wait in review before they appear in the gallery; rejected works keep their data and can be un-rejected or deleted from the list.",
     "admin.settings.standaloneSite": "Enable standalone site pages",
     "admin.settings.standaloneSiteHelp":
       "Check to enable the home and gallery pages; unchecked by default, only embed views are served. Docs, about and privacy stay reachable.",
@@ -336,6 +345,8 @@ const messages = {
     "admin.logout": "Log out",
     "admin.message.failed": "Request failed.",
     "admin.status.published": "Published",
+    "admin.status.pending": "Pending review",
+    "admin.status.rejected": "Rejected",
     "admin.status.hidden": "Hidden",
     "admin.status.deleted": "Deleted",
     "admin.result.pending": "Pending",
@@ -744,6 +755,8 @@ const messages = {
     "workbench.draftInitial": "草稿会保存在此浏览器",
     "workbench.draftSaving": "正在保存草稿…",
     "workbench.draftSaved": "草稿已自动保存",
+    "workbench.moderationPending":
+      "提交成功！作品正在等待站长审核，通过后即可在涂鸦广场展示。",
     "workbench.draftRestored": "已恢复上次草稿",
     "workbench.draftCleanupFailed": "草稿清理失败，但作品已发布",
     "workbench.submissionsClosed": "投稿暂未开放",
@@ -858,6 +871,7 @@ const messages = {
     "admin.stats.total": "全部作品",
     "admin.stats.today": "今日新增",
     "admin.stats.published": "公开",
+    "admin.stats.pending": "待审核",
     "admin.stats.hidden": "隐藏",
     "admin.stats.deleted": "已删除",
     "admin.tabsAria": "管理模块",
@@ -913,6 +927,9 @@ const messages = {
     "admin.works.view": "查看",
     "admin.works.hide": "隐藏",
     "admin.works.publish": "恢复公开",
+    "admin.works.approve": "通过",
+    "admin.works.reject": "拒绝",
+    "admin.works.unreject": "撤销拒绝",
     "admin.works.restore": "尝试恢复",
     "admin.works.edit": "编辑",
     "admin.works.delete": "删除",
@@ -939,6 +956,9 @@ const messages = {
     "admin.settings.turnstile": "启用 Turnstile",
     "admin.settings.turnstileHelp":
       "提交时必须通过 Cloudflare Turnstile 服务端验证。",
+    "admin.settings.moderation": "启用作品审核",
+    "admin.settings.moderationHelp":
+      "开启后用户提交的作品先进入「待审核」，审核通过后才在作品广场展示；拒绝的作品保留数据，可在列表中撤销或删除。",
     "admin.settings.standaloneSite": "启用独立站点页面",
     "admin.settings.standaloneSiteHelp":
       "勾选后启用首页和作品广场；默认不勾选，只提供嵌入视图，文档、关于、隐私页照常可看。",
@@ -1001,6 +1021,8 @@ const messages = {
     "admin.logout": "退出登录",
     "admin.message.failed": "请求失败。",
     "admin.status.published": "公开",
+    "admin.status.pending": "待审核",
+    "admin.status.rejected": "已拒绝",
     "admin.status.hidden": "隐藏",
     "admin.status.deleted": "已删除",
     "admin.result.pending": "等待中",
@@ -1391,6 +1413,8 @@ const messages = {
     "workbench.draftInitial": "草稿會儲存在此瀏覽器",
     "workbench.draftSaving": "正在儲存草稿…",
     "workbench.draftSaved": "草稿已自動儲存",
+    "workbench.moderationPending":
+      "提交成功！作品正在等待站長審核，通過後即可在塗鴉廣場展示。",
     "workbench.draftRestored": "已還原上次草稿",
     "workbench.draftCleanupFailed": "草稿清理失敗，但作品已發布",
     "workbench.submissionsClosed": "投稿暫未開放",
@@ -1505,6 +1529,7 @@ const messages = {
     "admin.stats.total": "全部作品",
     "admin.stats.today": "今日新增",
     "admin.stats.published": "公開",
+    "admin.stats.pending": "待審核",
     "admin.stats.hidden": "隱藏",
     "admin.stats.deleted": "已刪除",
     "admin.tabsAria": "管理模組",
@@ -1560,6 +1585,9 @@ const messages = {
     "admin.works.view": "檢視",
     "admin.works.hide": "隱藏",
     "admin.works.publish": "恢復公開",
+    "admin.works.approve": "通過",
+    "admin.works.reject": "拒絕",
+    "admin.works.unreject": "撤銷拒絕",
     "admin.works.restore": "嘗試恢復",
     "admin.works.edit": "編輯",
     "admin.works.delete": "刪除",
@@ -1586,6 +1614,9 @@ const messages = {
     "admin.settings.turnstile": "啟用 Turnstile",
     "admin.settings.turnstileHelp":
       "提交時必須通過 Cloudflare Turnstile 伺服器端驗證。",
+    "admin.settings.moderation": "啟用作品審核",
+    "admin.settings.moderationHelp":
+      "開啟後使用者提交的作品先進入「待審核」，審核通過後才在作品廣場顯示；拒絕的作品保留資料，可在列表中撤銷或刪除。",
     "admin.settings.standaloneSite": "啟用獨立站點頁面",
     "admin.settings.standaloneSiteHelp":
       "勾選後啟用首頁和作品廣場；預設不勾選，只提供嵌入檢視，文件、關於、隱私頁照常可看。",
@@ -1648,6 +1679,8 @@ const messages = {
     "admin.logout": "登出",
     "admin.message.failed": "請求失敗。",
     "admin.status.published": "公開",
+    "admin.status.pending": "待審核",
+    "admin.status.rejected": "已拒絕",
     "admin.status.hidden": "隱藏",
     "admin.status.deleted": "已刪除",
     "admin.result.pending": "等待中",

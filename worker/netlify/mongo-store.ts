@@ -74,6 +74,7 @@ const settingsToDoc = (
   _id: "global",
   submission_enabled: settings.submissionEnabled ? 1 : 0,
   turnstile_enabled: settings.turnstileEnabled ? 1 : 0,
+  moderation_enabled: settings.moderationEnabled ? 1 : 0,
   standalone_site_enabled: settings.standaloneSiteEnabled ? 1 : 0,
   host_embed_url: settings.hostEmbedUrl,
   default_locale: settings.defaultLocale,
@@ -358,14 +359,16 @@ export const createMongoDataStore = (db: Db): DataStore => {
     },
 
     getWorkStats: async (startOfDay: number): Promise<AdminStats> => {
-      const [total, published, hidden, deleted, today] = await Promise.all([
-        works.countDocuments({}),
-        works.countDocuments({ status: "published" }),
-        works.countDocuments({ status: "hidden" }),
-        works.countDocuments({ status: "deleted" }),
-        works.countDocuments({ created_at: { $gte: startOfDay } }),
-      ]);
-      return { total, published, hidden, deleted, today };
+      const [total, published, pending, hidden, deleted, today] =
+        await Promise.all([
+          works.countDocuments({}),
+          works.countDocuments({ status: "published" }),
+          works.countDocuments({ status: "pending" }),
+          works.countDocuments({ status: "hidden" }),
+          works.countDocuments({ status: "deleted" }),
+          works.countDocuments({ created_at: { $gte: startOfDay } }),
+        ]);
+      return { total, published, pending, hidden, deleted, today };
     },
 
     addWorkLike: async (

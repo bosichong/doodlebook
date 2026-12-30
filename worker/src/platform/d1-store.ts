@@ -88,6 +88,7 @@ export const settingsUpsertSql = `INSERT INTO system_settings (
       id,
       submission_enabled,
       turnstile_enabled,
+      moderation_enabled,
       standalone_site_enabled,
       host_embed_url,
       default_locale,
@@ -114,10 +115,11 @@ export const settingsUpsertSql = `INSERT INTO system_settings (
       gallery_title,
       gallery_description,
       updated_at
-    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       submission_enabled = excluded.submission_enabled,
       turnstile_enabled = excluded.turnstile_enabled,
+      moderation_enabled = excluded.moderation_enabled,
       standalone_site_enabled = excluded.standalone_site_enabled,
       host_embed_url = excluded.host_embed_url,
       default_locale = excluded.default_locale,
@@ -151,6 +153,7 @@ const settingsValues = (
 ): Array<string | number> => [
   next.submissionEnabled ? 1 : 0,
   next.turnstileEnabled ? 1 : 0,
+  next.moderationEnabled ? 1 : 0,
   next.standaloneSiteEnabled ? 1 : 0,
   next.hostEmbedUrl,
   next.defaultLocale,
@@ -390,6 +393,7 @@ export const createD1DataStore = (db: D1Database): DataStore => ({
         `SELECT
       COUNT(*) AS total,
       SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) AS published,
+      SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
       SUM(CASE WHEN status = 'hidden' THEN 1 ELSE 0 END) AS hidden,
       SUM(CASE WHEN status = 'deleted' THEN 1 ELSE 0 END) AS deleted,
       SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS today
@@ -399,6 +403,7 @@ export const createD1DataStore = (db: D1Database): DataStore => ({
       .first<{
         total: number;
         published: number | null;
+        pending: number | null;
         hidden: number | null;
         deleted: number | null;
         today: number | null;
@@ -407,6 +412,7 @@ export const createD1DataStore = (db: D1Database): DataStore => ({
     return {
       total: row?.total ?? 0,
       published: row?.published ?? 0,
+      pending: row?.pending ?? 0,
       hidden: row?.hidden ?? 0,
       deleted: row?.deleted ?? 0,
       today: row?.today ?? 0,

@@ -34,7 +34,13 @@ export const MAX_EXPORT_OBJECT_BYTES = 32 * 1024 * 1024;
 export const MAX_WORK_LIKES = 100_000;
 const MAX_LIKE_HASH_LENGTH = 128;
 const KEY_PREFIX = "doodlebook/";
-const STATUSES = new Set<WorkStatus>(["published", "hidden", "deleted"]);
+const STATUSES = new Set<WorkStatus>([
+  "published",
+  "pending",
+  "rejected",
+  "hidden",
+  "deleted",
+]);
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 

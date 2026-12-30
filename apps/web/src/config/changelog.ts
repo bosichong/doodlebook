@@ -9,6 +9,27 @@ export interface ChangelogEntry {
 // 新版本加在最上面；版本号与根目录 package.json 保持一致。
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.7.2",
+    date: "2026-12-30",
+    changes: {
+      "zh-CN": [
+        "新增作品审核模式：后台设置开启后，用户提交的作品先进入「待审核」，审核通过后才在作品广场展示；拒绝的作品保留数据，可撤销拒绝或彻底删除",
+        "后台作品列表新增「待审核 / 已拒绝」筛选，待审核作品提供「通过 / 拒绝」快捷操作，统计概览新增待审核计数",
+        "审核模式下前端提交成功提示「作品正在等待站长审核」，不再跳转未公开的作品详情页",
+      ],
+      en: [
+        'New work review mode: when enabled in admin settings, submissions wait in review before appearing in the gallery; rejected works keep their data and can be un-rejected or deleted',
+        'Admin works list gains pending/rejected filters with quick approve/reject actions, and stats show a pending count',
+        'In review mode the front end shows a "waiting for review" notice after submitting instead of redirecting to a private detail page',
+      ],
+      "zh-TW": [
+        "新增作品審核模式：後台設定開啟後，使用者提交的作品先進入「待審核」，審核通過後才在作品廣場顯示；拒絕的作品保留資料，可撤銷拒絕或徹底刪除",
+        "後台作品列表新增「待審核 / 已拒絕」篩選，待審核作品提供「通過 / 拒絕」快捷操作，統計概覽新增待審核計數",
+        "審核模式下前端提交成功提示「作品正在等待站長審核」，不再跳轉未公開的作品詳情頁",
+      ],
+    },
+  },
+  {
     version: "0.7.1",
     date: "2026-12-29",
     changes: {

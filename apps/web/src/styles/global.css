@@ -2255,8 +2255,16 @@ body:has(.admin-app) main {
   color: var(--success);
 }
 
-.status-hidden {
+.status-pending {
   color: var(--warning);
+}
+
+.status-rejected {
+  color: var(--danger);
+}
+
+.status-hidden {
+  color: var(--muted);
 }
 
 .status-deleted {

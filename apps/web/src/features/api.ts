@@ -108,7 +108,7 @@ export const likeWork = (id: string): Promise<WorkLikeResult> =>
 
 export const publishWork = (
   formData: FormData,
-): Promise<{ work: PublicWork }> =>
+): Promise<{ work: PublicWork; moderation: boolean }> =>
   request("/api/works", {
     method: "POST",
     body: formData,

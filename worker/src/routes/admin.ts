@@ -61,7 +61,13 @@ import {
 } from "../services/works.ts";
 import { isUuid } from "./public.ts";
 
-const STATUS_VALUES = new Set<WorkStatus>(["published", "hidden", "deleted"]);
+const STATUS_VALUES = new Set<WorkStatus>([
+  "published",
+  "pending",
+  "rejected",
+  "hidden",
+  "deleted",
+]);
 const MAX_ADMIN_WORK_FORM_BYTES = 64 * 1024;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -586,7 +592,7 @@ const handleWorkAction = async (
     return failure(
       400,
       "INVALID_STATUS",
-      "status must be published, hidden, or deleted.",
+      "status must be published, pending, rejected, hidden, or deleted.",
     );
   }
 

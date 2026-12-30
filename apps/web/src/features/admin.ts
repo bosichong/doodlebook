@@ -295,6 +295,23 @@ export const mountAdmin = (root: HTMLElement | null): void => {
           void performStatusChange(work, "published");
         }),
       );
+    } else if (work.status === "pending") {
+      actions.append(
+        button(t("admin.works.approve"), "small-button", () => {
+          void performStatusChange(work, "published");
+        }),
+      );
+      actions.append(
+        button(t("admin.works.reject"), "small-button danger-button", () => {
+          void performStatusChange(work, "rejected");
+        }),
+      );
+    } else if (work.status === "rejected") {
+      actions.append(
+        button(t("admin.works.unreject"), "small-button", () => {
+          void performStatusChange(work, "pending");
+        }),
+      );
     } else {
       actions.append(
         button(t("admin.works.restore"), "small-button", () => {
@@ -415,6 +432,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
 
     setValue("submissionEnabled", settings.submissionEnabled);
     setValue("turnstileEnabled", settings.turnstileEnabled);
+    setValue("moderationEnabled", settings.moderationEnabled);
     setValue("standaloneSiteEnabled", settings.standaloneSiteEnabled);
     setValue("hostEmbedUrl", settings.hostEmbedUrl);
     setValue("submissionCooldownSeconds", settings.submissionCooldownMs / 1000);
@@ -686,6 +704,7 @@ export const mountAdmin = (root: HTMLElement | null): void => {
       const saved = await updateAdminSettings({
         submissionEnabled: data.get("submissionEnabled") === "on",
         turnstileEnabled: data.get("turnstileEnabled") === "on",
+        moderationEnabled: data.get("moderationEnabled") === "on",
         standaloneSiteEnabled: data.get("standaloneSiteEnabled") === "on",
         hostEmbedUrl: String(data.get("hostEmbedUrl") ?? "").trim(),
         submissionCooldownMs:

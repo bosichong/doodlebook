@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS works (
   canvas_height INTEGER NOT NULL DEFAULT 480,
   duration INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'published'
-    CHECK (status IN ('published', 'hidden', 'deleted')),
+    CHECK (status IN ('published', 'pending', 'rejected', 'hidden', 'deleted')),
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS system_settings (
   id TEXT PRIMARY KEY CHECK (id = 'global'),
   submission_enabled INTEGER NOT NULL DEFAULT 1,
   turnstile_enabled INTEGER NOT NULL DEFAULT 0,
+  moderation_enabled INTEGER NOT NULL DEFAULT 0,
   standalone_site_enabled INTEGER NOT NULL DEFAULT 0,
   host_embed_url TEXT NOT NULL DEFAULT '',
   default_locale TEXT NOT NULL DEFAULT 'auto',
