@@ -2037,21 +2037,6 @@ kbd {
   accent-color: var(--accent);
 }
 
-.replay-intro-marker {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  z-index: 1;
-  width: 2px;
-  height: 14px;
-  border-radius: 999px;
-  background: var(--ink);
-  box-shadow: 0 0 0 1px
-    color-mix(in srgb, var(--canvas-paper, #fff) 75%, transparent);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
 .replay-controls output {
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;

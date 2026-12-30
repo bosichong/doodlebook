@@ -88,7 +88,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
               aria-hidden="true"
               data-replay-play-icon
             >
-              <path d="M8 5.14v14l11-7-11-7z" />
+              <path d="M8 5.14v14l11-7-11-7z"></path>
             </svg>
             <svg
               viewBox="0 0 24 24"
@@ -99,7 +99,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
               data-replay-pause-icon
               hidden
             >
-              <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
+              <path d="M6 5h4v14H6zM14 5h4v14h-4z"></path>
             </svg>
           </button>
           <button
@@ -120,8 +120,8 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
               stroke-linejoin="round"
               aria-hidden="true"
             >
-              <path d="M3 12a9 9 0 1 0 3-6.7" />
-              <polyline points="3 4 3 10 9 10" />
+              <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+              <polyline points="3 4 3 10 9 10"></polyline>
             </svg>
           </button>
           <label class="replay-progress">
@@ -135,10 +135,6 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
               max="1"
               value="0"
             />
-            <span
-              class="replay-intro-marker"
-              data-replay-intro-marker
-              aria-hidden="true"></span>
           </label>
           <output id="replay-current" for="replay-progress">0:00.0</output>
           <span aria-hidden="true">/</span>
