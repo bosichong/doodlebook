@@ -2537,7 +2537,9 @@ html[data-embed-detail] {
   --line-strong: color-mix(in srgb, var(--line-base) 52%, transparent);
   --shadow: rgb(0 0 0 / 18%);
   --shadow-strong: rgb(0 0 0 / 28%);
-  color-scheme: light;
+  /* 必须是 light dark：声明单一 color-scheme 且与宿主不同时，
+     Chrome 会把 iframe 画成不透明白底（把宿主深色背景挡住）。 */
+  color-scheme: light dark;
   overscroll-behavior: contain;
 }
 
