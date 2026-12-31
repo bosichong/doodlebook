@@ -28,7 +28,7 @@ import {
   type WorkFieldErrors,
 } from "@doodlebook/shared";
 import { ApiError, fetchPublicConfig, publishWork } from "./api";
-import { onBeforeLocaleReload, t } from "./i18n";
+import { t } from "./i18n";
 import { mountTurnstile, type TurnstileWidget } from "./turnstile";
 
 const required = <T extends Element>(root: ParentNode, selector: string): T => {
@@ -204,7 +204,6 @@ export const mountWorkbench = async (
     },
     650,
   );
-  onBeforeLocaleReload(() => draftSaver.flush());
 
   const saveCurrentDraft = (): void => {
     if (restoringDraft) {

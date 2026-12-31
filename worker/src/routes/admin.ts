@@ -1,12 +1,10 @@
 import {
-  DEFAULT_LOCALES,
   type AdminStats,
   type AdminWork,
   type AdminWorkEmail,
   type AdminWorkListPayload,
   type AuditLogEntry,
   type BackupImportResult,
-  type DefaultLocale,
   type SystemSettings,
   type WorkStatus,
 } from "@doodlebook/data-model";
@@ -173,16 +171,6 @@ const parseSettingsUpdate = (
     next.hostEmbedUrl = value;
   }
 
-  if ("defaultLocale" in input) {
-    if (
-      typeof input.defaultLocale !== "string" ||
-      !DEFAULT_LOCALES.includes(input.defaultLocale as DefaultLocale)
-    ) {
-      return "defaultLocale must be one of auto, zh-CN, zh-TW, en.";
-    }
-    next.defaultLocale = input.defaultLocale as DefaultLocale;
-  }
-
   const numericFields: Array<{
     key:
       | "submissionCooldownMs"
@@ -276,13 +264,6 @@ const parseSettingsUpdate = (
       return "embedAllowedOrigins must contain http/https origins, wildcard subdomains, or exactly *.";
     }
     next.embedAllowedOrigins = normalized;
-  }
-
-  if ("embedTheme" in input) {
-    if (input.embedTheme !== "light" && input.embedTheme !== "dark") {
-      return "embedTheme must be light or dark.";
-    }
-    next.embedTheme = input.embedTheme;
   }
 
   const galleryCopyFields: Array<{

@@ -1,4 +1,3 @@
-import { normalizeEmbedTheme, systemHostTheme } from "./embed-theme";
 import { mountGallery } from "./gallery";
 import { getSiteConfig } from "./site-config";
 import { mountWorkbench } from "./workbench";
@@ -38,17 +37,11 @@ export const mountEmbed = async (): Promise<void> => {
 
   document.documentElement.dataset.embedMode = mode;
 
-  // 嵌入页透明底，只切文字/边线深浅：后台「嵌入颜色适配」说了算（默认亮色）；
-  // 设置读不到时退回访问者系统的深浅。
-  document.documentElement.dataset.embedHostTheme = systemHostTheme();
-  let configuredTheme: string | null = null;
+  // 嵌入页自带实底面板与实色按钮（单一通用主题），不识别宿主页面明暗，
+  // 所以不会有先亮后暗的闪动。
   let galleryLimit: number | undefined;
   try {
     const config = await getSiteConfig();
-    configuredTheme = normalizeEmbedTheme(config.embedTheme);
-    if (configuredTheme) {
-      document.documentElement.dataset.embedHostTheme = configuredTheme;
-    }
     galleryLimit = config.galleryPageSize;
     // 仅留言墙模式（gallery）且后台配了宿主嵌入页地址：露出「我也要画画」，
     // 访客看完留言墙可以直接回宿主页面画画。
@@ -60,7 +53,7 @@ export const mountEmbed = async (): Promise<void> => {
       hostDrawLink.hidden = false;
     }
   } catch {
-    // 设置读取失败：保留系统深浅兜底。
+    // 设置读取失败：画廊仍可按默认分页渲染。
   }
 
   const workbench = document.querySelector<HTMLElement>("[data-workbench]");

@@ -1,10 +1,8 @@
 import type { PlaybackSpeed } from "@doodlebook/data-model";
 import { fetchRecording, fetchWork } from "./api";
-import { normalizeEmbedTheme, systemHostTheme } from "./embed-theme";
 import { formatReplayTime } from "./format";
 import { setReplayPlayIcon } from "./replay-icons";
 import { t } from "./i18n";
-import { getSiteConfig } from "./site-config";
 
 const normalizeOrigin = (value: string | null): string | null => {
   if (!value) {
@@ -93,15 +91,8 @@ export const mountReplayShare = async (): Promise<void> => {
     );
   };
 
-  document.documentElement.dataset.embedHostTheme = systemHostTheme();
-  try {
-    const configured = normalizeEmbedTheme((await getSiteConfig()).embedTheme);
-    if (configured) {
-      document.documentElement.dataset.embedHostTheme = configured;
-    }
-  } catch {
-    // 设置读取失败：保留系统深浅兜底。
-  }
+  // 回放嵌入页同样走单一通用主题（实底白色面板），不识别宿主明暗。
+  document.documentElement.dataset.embedMode = "replay";
 
   if (!workParam) {
     if (message) {

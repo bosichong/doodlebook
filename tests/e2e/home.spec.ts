@@ -1,13 +1,5 @@
 import { expect, test, type Page } from "playwright/test";
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!localStorage.getItem("doodlebook.locale")) {
-      localStorage.setItem("doodlebook.locale", "zh-CN");
-    }
-  });
-});
-
 // 独立页面默认关闭（只走嵌入视图）；E2E 用例需要访问首页/广场/文档等，先打开。
 test.beforeAll(async ({ request }) => {
   const login = await request.post("/api/admin/login", {
@@ -428,38 +420,6 @@ test("adapts gallery columns to the page width and uses one column on narrow scr
 
   await page.setViewportSize({ width: 430, height: 900 });
   expect(await countColumns()).toBe(1);
-});
-
-test("switches and remembers English, Simplified Chinese, and Traditional Chinese", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const selector = page.locator("[data-locale-select]").first();
-  await expect(page.locator('[data-i18n="home.title"]')).toHaveText(
-    "随手画几笔。",
-  );
-
-  await selector.selectOption("en");
-  await expect(page.locator('[data-i18n="home.title"]')).toHaveText(
-    "Draw a little.",
-  );
-  await expect(page.locator('nav [href="/gallery"]')).toHaveText("Gallery");
-  await expect(page.locator(".publish-button")).toHaveText("Publish");
-
-  await selector.selectOption("zh-TW");
-  await expect(page.locator('[data-i18n="home.title"]')).toHaveText(
-    "隨手畫幾筆。",
-  );
-  await expect(page.locator('nav [href="/gallery"]')).toHaveText("作品廣場");
-  await expect(page.locator(".publish-button")).toHaveText("發布");
-
-  await page.reload();
-  await expect(page.locator('[data-i18n="home.title"]')).toHaveText(
-    "隨手畫幾筆。",
-  );
-  await expect(page.locator("[data-locale-select]").first()).toHaveValue(
-    "zh-TW",
-  );
 });
 
 test("lets a local development admin hide, restore, and delete a work", async ({

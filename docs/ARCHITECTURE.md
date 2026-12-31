@@ -95,12 +95,10 @@ clear
 
 ### Internationalization
 
-`apps/web/src/features/i18n.ts` 提供无第三方依赖的轻量 i18n：
+`apps/web/src/features/i18n.ts` 提供无第三方依赖的轻量文案模块，界面只有简体中文一种语言：
 
-- 支持 `en`、`zh-CN`、`zh-TW`。
-- 首次访问按浏览器语言自动选择，随后用 localStorage 与 Cookie 记住用户选择。
 - 静态 Astro 元素使用 `data-i18n` / `data-i18n-attr`，动态模块直接调用 `t()`。
-- 日期、时长、回放控制、表单校验、API 错误、管理后台和分享卡片均跟随当前语言。
+- 日期、时长、回放控制、表单校验、API 错误、管理后台和分享卡片统一使用简体中文文案。
 - 用户作品标题、简介和昵称保持原文，不会被自动翻译。
 
 ## Worker 分层

@@ -19,6 +19,7 @@ const { mode } = Astro.params;
   titleKey="meta.embed"
   description="将 Doodlebook 绘画与作品广场嵌入到独立网站或博客。"
   minimal
+  embedMode={mode}
 >
   {
     mode === "gallery" && (

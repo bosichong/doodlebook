@@ -1,9 +1,5 @@
-import {
-  DEFAULT_LOCALES,
-  type DefaultLocale,
-  type SystemSettings,
-} from "@doodlebook/data-model";
 import { PAGE_COPY_FIELDS } from "@doodlebook/shared";
+import type { SystemSettings } from "@doodlebook/data-model";
 import { getDataStore } from "../platform/index.ts";
 import type { SettingsRow } from "../platform/types.ts";
 import type { Env } from "../types.ts";
@@ -16,7 +12,6 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   moderationEnabled: false,
   standaloneSiteEnabled: false,
   hostEmbedUrl: "",
-  defaultLocale: "auto",
   submissionCooldownMs: 30_000,
   maxRecordingBytes: 2 * 1024 * 1024,
   maxImageBytes: 3 * 1024 * 1024,
@@ -29,7 +24,6 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   embedAllowedOrigins: "*",
   accentColor: "#557694",
   borderColor: "#546474",
-  embedTheme: "light",
   homeEyebrow: "",
   homeTitle: "",
   homeLead: "",
@@ -67,9 +61,6 @@ const rowToSettings = (row: SettingsRow, env: Env): SystemSettings => ({
   moderationEnabled: row.moderation_enabled === 1,
   standaloneSiteEnabled: row.standalone_site_enabled === 1,
   hostEmbedUrl: row.host_embed_url ?? "",
-  defaultLocale: DEFAULT_LOCALES.includes(row.default_locale as DefaultLocale)
-    ? (row.default_locale as DefaultLocale)
-    : DEFAULT_SETTINGS.defaultLocale,
   submissionCooldownMs: row.submission_cooldown_ms,
   maxRecordingBytes: row.max_recording_bytes,
   maxImageBytes: row.max_image_bytes,
@@ -85,7 +76,6 @@ const rowToSettings = (row: SettingsRow, env: Env): SystemSettings => ({
     DEFAULT_SETTINGS.embedAllowedOrigins,
   accentColor: row.accent_color,
   borderColor: row.border_color,
-  embedTheme: row.embed_theme === "dark" ? "dark" : "light",
   homeEyebrow: row.home_eyebrow,
   homeTitle: row.home_title,
   homeLead: row.home_lead,

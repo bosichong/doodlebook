@@ -25,14 +25,13 @@
 ### `GET /api/config`
 
 返回投稿开关、Turnstile、冷却、大小上限、作品广场默认显示个数、画布规格、项目显示信息、页面宽度
-`pageWidth`（前台写入 `--content-width`）、默认语言 `defaultLocale`（`auto` / `zh-CN` / `zh-TW` / `en`，`auto` 跟随浏览器语言；访客没手动选过语言时生效）、主题色
-`accentColor` / `borderColor`（前台写入 `--accent` / `--line-base`）、嵌入颜色适配
+`pageWidth`（前台写入 `--content-width`）、主题色
+`accentColor` / `borderColor`（前台写入 `--accent` / `--line-base`；嵌入页透明主题的按钮实底色与面板框线色也来自这两项）、
 宿主嵌入页地址 `hostEmbedUrl`（嵌入页前端读取：独立站点关闭时的跳转目标，
-嵌入态详情页「返回」按钮和仅留言墙嵌入页「我也要画画」链接都用它）。
-`embedTheme`（`light` / `dark`，默认 `light`，决定透明底嵌入页和嵌入里的作品详情的文字/边线深浅），以及首页和作品广场自定义文案
+嵌入态详情页「返回」按钮和仅留言墙嵌入页「我也要画画」链接都用它），以及首页和作品广场自定义文案
 `homeEyebrow` / `homeTitle` / `homeLead`、
 `galleryEyebrow` / `galleryHeading` / `galleryLead` / `galleryTitle` / `galleryDescription`
-（空字符串表示使用前台内置多语言文案），并通过 `pageCopy` 对象下发页脚等通用自定义文案。
+（空字符串表示使用前台内置文案），并通过 `pageCopy` 对象下发页脚等通用自定义文案。
 
 ### `GET /api/works`
 
@@ -254,12 +253,10 @@ Turnstile 但当前环境没有 Site Key/Secret 时返回 `400 TURNSTILE_UNCONFI
 `640` / `480`，用于控制新作品的逻辑画布尺寸。
 `pageWidth` 范围为 `320–1920` 像素，默认 `700`，用于页头、正文和页脚的最大宽度。
 `galleryPageSize` 范围为 `4–50`，默认 `9`，控制作品广场初始加载以及每次「加载更多」拉取的作品个数。`maxDescriptionLength` 范围为 `10–2000`，默认 `500`，控制访客留言字数上限，并通过 `/api/config` 下发给前台。
-`defaultLocale` 为 `auto` / `zh-CN` / `zh-TW` / `en` 之一，默认 `auto`（跟随浏览器语言）；它只在访客未手动切换过语言时生效（访客自己的选择保存在浏览器里，优先于该设置）。
 `embedAllowedOrigins` 为逗号分隔的嵌入来源白名单，允许 `http://`、`https://` 和
 `https://*.example.com` 子域通配写法；`*` 允许任意网站嵌入，空字符串仅允许本站嵌入。
 它直接控制 `/embed` 响应的 CSP `frame-ancestors`。
-`accentColor` / `borderColor` 为 6 位十六进制色值（如 `#557694`），用于单一通用主题的主色与边线色。
-`embedTheme` 为 `light` / `dark`（默认 `light`）：嵌入页背景透明，只切换文字和边线的深浅，管理员按宿主页面背景选择；设置读不到时前台退回系统深浅。
+`accentColor` / `borderColor` 为 6 位十六进制色值（如 `#557694`），用于单一通用主题的主色与边线色（嵌入页的实色按钮与面板框线同样取这两项，嵌入页只有一套不挑宿主背景的主题，没有明暗开关）。
 `standaloneSiteEnabled` 默认 `false`：关闭时独立应用页面（`/`、`/gallery`）不开放，
 显示「独立站点页面未启用」提示页，3 秒后跳转。跳转目标由 `hostEmbedUrl` 决定
 （填宿主嵌入页地址如 `https://example.com/draw` 则跳过去；留空则显示「站点页面已关闭展示」提示页，不跳转）。

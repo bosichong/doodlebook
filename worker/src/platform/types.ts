@@ -50,7 +50,6 @@ export interface SettingsRow {
   moderation_enabled: number;
   standalone_site_enabled: number;
   host_embed_url: string | null;
-  default_locale: string;
   submission_cooldown_ms: number;
   max_recording_bytes: number;
   max_image_bytes: number;
@@ -63,7 +62,6 @@ export interface SettingsRow {
   embed_allowed_origins: string | null;
   accent_color: string;
   border_color: string;
-  embed_theme: string | null;
   home_eyebrow: string;
   home_title: string;
   home_lead: string;

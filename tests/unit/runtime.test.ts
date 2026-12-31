@@ -140,6 +140,8 @@ describe("self-hosted runtime", () => {
       "0010_embed_theme_setting.sql",
       "0011_host_embed_url.sql",
       "0012_moderation.sql",
+      "0013_drop_default_locale.sql",
+      "0014_drop_embed_theme.sql",
     ]);
     await data.database
       .prepare(

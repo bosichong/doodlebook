@@ -10,7 +10,6 @@ import {
   getWorkIdFromPath,
 } from "./format";
 import { t } from "./i18n";
-import { normalizeEmbedTheme, systemHostTheme } from "./embed-theme";
 import { setReplayPlayIcon } from "./replay-icons";
 import { getSiteConfig } from "./site-config";
 import { bindLikeButton } from "./like-button";
@@ -58,7 +57,6 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
   // 在宿主 iframe 里打开（从嵌入页留言墙点进来）：沿用后台的嵌入配色，露出返回按钮。
   if (window.self !== window.top) {
     document.documentElement.dataset.embedDetail = "true";
-    document.documentElement.dataset.embedHostTheme = systemHostTheme();
     const back = root.querySelector<HTMLElement>("[data-embed-back]");
     if (back) {
       back.hidden = false;
@@ -98,15 +96,6 @@ export const mountWorkDetail = (root: HTMLElement | null): void => {
             .catch(() => fallbackBack());
         });
     }
-    void getSiteConfig()
-      .then((config) => {
-        const configured = normalizeEmbedTheme(config.embedTheme);
-        if (configured) {
-          document.documentElement.dataset.embedHostTheme = configured;
-        }
-      })
-      .catch(() => undefined);
-
     // 高度同步：iframe 高度跟随内容。嵌入页/分享模式 iframe 初始 1200px，
     // 详情页不回传高度就会停在旧值，内容比它短 → 下方一片空白。
     const embedHostOrigin = (() => {

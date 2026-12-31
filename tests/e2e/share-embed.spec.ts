@@ -5,14 +5,6 @@ import { expect, test, type Page } from "playwright/test";
 // hostUrl 由 embed.js 传入、经留言墙卡片链接带到详情页；不能靠 document.referrer
 // （iframe 内翻页时 referrer 是嵌入页自身，跨域加载时又只剩 origin）。
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!localStorage.getItem("doodlebook.locale")) {
-      localStorage.setItem("doodlebook.locale", "zh-CN");
-    }
-  });
-});
-
 test.beforeAll(async ({ request }) => {
   const login = await request.post("/api/admin/login", {
     data: { username: "admin", password: "admin" },

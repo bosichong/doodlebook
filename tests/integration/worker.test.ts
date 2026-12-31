@@ -864,48 +864,6 @@ describe("Worker API integration", () => {
     expect(publicConfig).toMatchObject(expectedCopy);
   });
 
-  it("updates the default locale setting and exposes it publicly", async () => {
-    const { env } = createTestWorkerContext();
-    const initialConfig = await parseSuccess<PublicConfig>(
-      await worker.fetch(new Request("https://draw.example/api/config"), env),
-    );
-    expect(initialConfig.defaultLocale).toBe("auto");
-
-    const patchResponse = await worker.fetch(
-      new Request("https://draw.example/api/admin/settings", {
-        method: "PATCH",
-        headers: {
-          "content-type": "application/json",
-          "x-dev-admin-email": "admin@example.com",
-        },
-        body: JSON.stringify({ defaultLocale: "en" }),
-      }),
-      env,
-    );
-    expect(patchResponse.status).toBe(200);
-    expect(await parseSuccess<SystemSettings>(patchResponse)).toMatchObject({
-      defaultLocale: "en",
-    });
-
-    const publicConfig = await parseSuccess<PublicConfig>(
-      await worker.fetch(new Request("https://draw.example/api/config"), env),
-    );
-    expect(publicConfig.defaultLocale).toBe("en");
-
-    const invalidResponse = await worker.fetch(
-      new Request("https://draw.example/api/admin/settings", {
-        method: "PATCH",
-        headers: {
-          "content-type": "application/json",
-          "x-dev-admin-email": "admin@example.com",
-        },
-        body: JSON.stringify({ defaultLocale: "fr" }),
-      }),
-      env,
-    );
-    expect(invalidResponse.status).toBe(400);
-  });
-
   it("updates configurable home copy and exposes it publicly", async () => {
     const { env } = createTestWorkerContext();
     const expectedCopy = {
@@ -975,44 +933,6 @@ describe("Worker API integration", () => {
       env,
     );
     expect(empty.status).toBe(400);
-  });
-
-  it("stores the embed colour theme and exposes it in public config", async () => {
-    const { env } = createTestWorkerContext();
-    const adminHeaders = { "x-dev-admin-email": "admin@example.com" };
-
-    const initialConfig = await parseSuccess<PublicConfig>(
-      await worker.fetch(new Request("https://draw.example/api/config"), env),
-    );
-    expect(initialConfig.embedTheme).toBe("light");
-
-    const patchResponse = await worker.fetch(
-      new Request("https://draw.example/api/admin/settings", {
-        method: "PATCH",
-        headers: { ...adminHeaders, "content-type": "application/json" },
-        body: JSON.stringify({ embedTheme: "dark" }),
-      }),
-      env,
-    );
-    expect(patchResponse.status).toBe(200);
-    expect(await parseSuccess<SystemSettings>(patchResponse)).toMatchObject({
-      embedTheme: "dark",
-    });
-
-    const publicConfig = await parseSuccess<PublicConfig>(
-      await worker.fetch(new Request("https://draw.example/api/config"), env),
-    );
-    expect(publicConfig.embedTheme).toBe("dark");
-
-    const invalid = await worker.fetch(
-      new Request("https://draw.example/api/admin/settings", {
-        method: "PATCH",
-        headers: { ...adminHeaders, "content-type": "application/json" },
-        body: JSON.stringify({ embedTheme: "auto" }),
-      }),
-      env,
-    );
-    expect(invalid.status).toBe(400);
   });
 
   it("updates the page width and exposes it in public config", async () => {

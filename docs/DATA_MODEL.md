@@ -41,7 +41,6 @@
 - `turnstile_enabled`
 - `standalone_site_enabled`（默认 `0`；关闭时首页与作品广场不开放，显示提示页，有宿主嵌入页地址则 3 秒跳转，留空则提示「站点页面已关闭展示」不跳转）
 - `host_embed_url`（默认空；独立站点页面关闭时的跳转目标，访客访问首页或作品广场 3 秒后跳到这里，留空则显示「站点页面已关闭展示」提示页不跳转）
-- `default_locale`（默认 `auto`，可选 `auto` / `zh-CN` / `zh-TW` / `en`；访客没手动选过语言时的默认界面语言，`auto` 跟随浏览器）
 - `submission_cooldown_ms`
 - `max_recording_bytes`
 - `max_image_bytes`
@@ -55,16 +54,15 @@
 - `accent_color`（默认 `#557694`，主色）
 - `border_color`（默认 `#546474`，边线色）
 - `embed_allowed_origins`（嵌入域名白名单；为空时回退环境变量 `EMBED_ALLOWED_ORIGINS`）
-- `embed_theme`（默认 `light`；嵌入页和嵌入态作品详情的透明底配色：`light` / `dark`）
-- `home_eyebrow`（首页顶部标签；未设置时使用内置多语言文案）
-- `home_title`（首页主标题；未设置时使用内置多语言文案）
-- `home_lead`（首页页面介绍；未设置时使用内置多语言文案）
-- `page_copy`（页脚等通用内容区的 JSON 自定义文案，空对象或缺少 key 时使用内置多语言文案）
-- `gallery_eyebrow`（作品广场顶部标签；未设置时使用内置多语言文案）
-- `gallery_heading`（作品广场主标题；未设置时使用内置多语言文案）
-- `gallery_lead`（作品广场页面介绍；未设置时使用内置多语言文案）
-- `gallery_title`（作品区标题；未设置时使用内置多语言文案）
-- `gallery_description`（作品区说明；未设置时使用内置多语言文案）
+- `home_eyebrow`（首页顶部标签；未设置时使用内置文案）
+- `home_title`（首页主标题；未设置时使用内置文案）
+- `home_lead`（首页页面介绍；未设置时使用内置文案）
+- `page_copy`（页脚等通用内容区的 JSON 自定义文案，空对象或缺少 key 时使用内置文案）
+- `gallery_eyebrow`（作品广场顶部标签；未设置时使用内置文案）
+- `gallery_heading`（作品广场主标题；未设置时使用内置文案）
+- `gallery_lead`（作品广场页面介绍；未设置时使用内置文案）
+- `gallery_title`（作品区标题；未设置时使用内置文案）
+- `gallery_description`（作品区说明；未设置时使用内置文案）
 - `updated_at`
 
 结构变更同时更新完整 `database/schema.sql` 与 `database/migrations` 中的增量文件；
@@ -72,7 +70,7 @@ Cloudflare 部署使用 Wrangler migrations，自托管 SQLite 启动时自动�
 
 `page_copy` 的可配置 key 由 `packages/shared` 的 `PAGE_COPY_FIELDS` 注册，当前只保存页脚
 通用标语；首页和作品广场使用各自的配置字段。隐私页、作品详情、404、管理后台、管理员登录和
-嵌入页面继续使用内置多语言文案。以后新增内容区时只需注册 key、在页面标记
+嵌入页面继续使用内置文案。以后新增内容区时只需注册 key、在页面标记
 `data-config-copy`，无需再次修改数据库结构。
 
 ### work_likes

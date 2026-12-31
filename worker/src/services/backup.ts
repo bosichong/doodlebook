@@ -1,10 +1,8 @@
 import {
   validateRecording,
-  DEFAULT_LOCALES,
   type BackupFile,
   type BackupImportResult,
   type BackupWork,
-  type DefaultLocale,
   type Recording,
   type SystemSettings,
   type WorkStatus,
@@ -434,18 +432,6 @@ const validateSettings = (
   bool("turnstileEnabled");
   bool("standaloneSiteEnabled");
   str("hostEmbedUrl", 500);
-  if ("defaultLocale" in value) {
-    if (
-      typeof value.defaultLocale !== "string" ||
-      !DEFAULT_LOCALES.includes(value.defaultLocale as DefaultLocale)
-    ) {
-      throw new BackupValidationError(
-        "INVALID_BACKUP",
-        "settings.defaultLocale is invalid.",
-      );
-    }
-    next.defaultLocale = value.defaultLocale as DefaultLocale;
-  }
   num("submissionCooldownMs", 0, 3_600_000);
   num("maxRecordingBytes", 10_000, 4 * 1024 * 1024);
   num("maxImageBytes", 100_000, 5 * 1024 * 1024);
@@ -472,15 +458,6 @@ const validateSettings = (
   }
   str("accentColor", 7, false);
   str("borderColor", 7, false);
-  if ("embedTheme" in value) {
-    if (value.embedTheme !== "light" && value.embedTheme !== "dark") {
-      throw new BackupValidationError(
-        "INVALID_BACKUP",
-        "settings.embedTheme must be light or dark.",
-      );
-    }
-    next.embedTheme = value.embedTheme;
-  }
   str("homeEyebrow", 60);
   str("homeTitle", 60);
   str("homeLead", 200);

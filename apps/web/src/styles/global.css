@@ -159,31 +159,6 @@ nav a:hover {
   color: var(--ink);
 }
 
-.locale-picker {
-  justify-self: end;
-}
-
-.locale-picker select {
-  min-height: 32px;
-  padding: 0.25rem 1.7rem 0.25rem 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--field);
-  color: var(--ink);
-  font-size: 0.75rem;
-}
-
-.locale-picker select:hover {
-  border-color: var(--line-strong);
-}
-
-.embed-locale-picker {
-  position: fixed;
-  top: 0.75rem;
-  right: 0.75rem;
-  z-index: 20;
-}
-
 main {
   padding-block: clamp(2.5rem, 6vw, 5rem);
 }
@@ -399,17 +374,6 @@ h3 {
   padding: 0;
   list-style: none;
   font-size: 0.88rem;
-}
-
-[data-locale-only] {
-  display: none;
-}
-
-html:not([data-locale]) [data-locale-only="zh-CN"],
-html[data-locale="zh-CN"] [data-locale-only="zh-CN"],
-html[data-locale="en"] [data-locale-only="en"],
-html[data-locale="zh-TW"] [data-locale-only="zh-TW"] {
-  display: block;
 }
 
 .about-version-current {
@@ -2557,13 +2521,74 @@ html[data-embed-mode]:not([data-embed-mode="builder"])::-webkit-scrollbar {
   user-select: text;
 }
 
-/* 嵌入页（含从嵌入页点进的作品详情）不铺底色，只留边线；
-   深浅跟宿主页面走（embed.js 探测后传 theme=dark|light） */
-html[data-embed-host-theme] {
+/* 嵌入页单一通用主题（含嵌入态作品详情、回放嵌入）：不铺底色，直接透出
+   宿主页面背景；文字用中性灰，在白底和黑底上都看得清，所以不用识别宿主
+   明暗、也不会先亮后暗地闪一下。画布和作品图片仍是白底，按钮是实色主色底。 */
+html[data-embed-mode]:not([data-embed-mode="builder"]),
+html[data-embed-detail] {
   --paper: transparent;
   --surface: transparent;
+  --surface-strong: rgb(128 128 128 / 22%);
   --field: transparent;
+  --ink: #767676;
+  --muted: #909399;
+  /* 边框透明度照 Twikoo 默认样式（常态 31% / 悬停 50%） */
+  --line: color-mix(in srgb, var(--line-base) 32%, transparent);
+  --line-strong: color-mix(in srgb, var(--line-base) 52%, transparent);
+  --shadow: rgb(0 0 0 / 18%);
+  --shadow-strong: rgb(0 0 0 / 28%);
+  color-scheme: light;
   overscroll-behavior: contain;
+}
+
+/* 透明底上面板只靠边框成形，用较实的边线色（取后台「边线色」） */
+html[data-embed-mode] .workbench-toolbar,
+html[data-embed-mode] .workbench-canvas-area,
+html[data-embed-mode] .publish-form,
+html[data-embed-mode] .gallery-card,
+html[data-embed-mode] .empty-state,
+html[data-embed-mode] .replay-controls,
+html[data-embed-detail] .detail-message-panel,
+html[data-embed-detail] .replay-controls {
+  border-color: var(--line-strong);
+}
+
+/* 回放控制条压在画布上，透明底会让按钮看不清：给一层中性玻璃底 */
+html[data-embed-mode] .replay-controls,
+html[data-embed-detail] .replay-controls {
+  background: rgb(96 104 112 / 26%);
+}
+
+/* 嵌入页按钮统一实色底：主色填充 + 反白文字，深浅宿主上都醒目 */
+html[data-embed-mode] .button,
+html[data-embed-mode] .publish-button,
+html[data-embed-mode] .secondary-button,
+html[data-embed-mode] .small-button,
+html[data-embed-mode] .tool-button[aria-pressed="true"],
+html[data-embed-mode] .replay-play-button,
+html[data-embed-mode] .speed-buttons button[aria-pressed="true"],
+html[data-embed-detail] .button,
+html[data-embed-detail] .secondary-button,
+html[data-embed-detail] .small-button,
+html[data-embed-detail] .replay-play-button,
+html[data-embed-detail] .speed-buttons button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+html[data-embed-mode] .button:hover:not(:disabled),
+html[data-embed-mode] .secondary-button:hover:not(:disabled),
+html[data-embed-mode] .small-button:hover,
+html[data-embed-mode] .tool-button[aria-pressed="true"]:hover:not(:disabled),
+html[data-embed-mode] .replay-play-button:hover:not(:disabled),
+html[data-embed-detail] .button:hover:not(:disabled),
+html[data-embed-detail] .secondary-button:hover:not(:disabled),
+html[data-embed-detail] .small-button:hover,
+html[data-embed-detail] .replay-play-button:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: var(--on-accent);
 }
 
 /* 嵌入页里打开的作品详情：隐藏站点外壳，只留内容和返回按钮 */
@@ -2604,29 +2629,6 @@ html[data-embed-detail] .version-notice {
 html[data-embed-detail] body,
 html[data-embed-detail] .work-detail {
   min-height: 0;
-}
-
-html[data-embed-host-theme="dark"] {
-  color-scheme: dark;
-  --ink: #d6dbe1;
-  --muted: #98a1aa;
-  --line-base: #98a1aa;
-  --accent-strong: color-mix(in srgb, var(--accent) 58%, #ffffff);
-  --accent-soft: color-mix(in srgb, var(--accent) 24%, transparent);
-  --surface-strong: rgb(26 28 31 / 94%);
-  --shadow: rgb(0 0 0 / 38%);
-  --shadow-strong: rgb(0 0 0 / 55%);
-  --success: #74c0a2;
-  --warning: #dcae62;
-  --danger: #e08079;
-  --danger-strong: #cc6a63;
-}
-
-/* 深色宿主上直接用 --accent 当文字色对比太弱，提亮成 --accent-strong */
-html[data-embed-host-theme="dark"] .eyebrow,
-html[data-embed-host-theme="dark"] .text-button:hover,
-html[data-embed-host-theme="dark"] .field strong {
-  color: var(--accent-strong);
 }
 
 /* 嵌入模式回放工具栏：进度条在深浅背景上都醒目 */
@@ -2976,11 +2978,6 @@ html[data-embed-host-theme="dark"] .field strong {
     justify-self: start;
     gap: 0.7rem;
     font-size: 0.78rem;
-  }
-
-  .locale-picker {
-    grid-column: 2;
-    grid-row: 1;
   }
 
   main {

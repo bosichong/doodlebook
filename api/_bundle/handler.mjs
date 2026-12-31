@@ -32033,9 +32033,9 @@ var settingsUpsertSql = `INSERT INTO system_settings (
       id,
       submission_enabled,
       turnstile_enabled,
+      moderation_enabled,
       standalone_site_enabled,
       host_embed_url,
-      default_locale,
       submission_cooldown_ms,
       max_recording_bytes,
       max_image_bytes,
@@ -32048,7 +32048,6 @@ var settingsUpsertSql = `INSERT INTO system_settings (
       embed_allowed_origins,
       accent_color,
       border_color,
-      embed_theme,
       home_eyebrow,
       home_title,
       home_lead,
@@ -32059,13 +32058,13 @@ var settingsUpsertSql = `INSERT INTO system_settings (
       gallery_title,
       gallery_description,
       updated_at
-    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES ('global', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       submission_enabled = excluded.submission_enabled,
       turnstile_enabled = excluded.turnstile_enabled,
+      moderation_enabled = excluded.moderation_enabled,
       standalone_site_enabled = excluded.standalone_site_enabled,
       host_embed_url = excluded.host_embed_url,
-      default_locale = excluded.default_locale,
       submission_cooldown_ms = excluded.submission_cooldown_ms,
       max_recording_bytes = excluded.max_recording_bytes,
       max_image_bytes = excluded.max_image_bytes,
@@ -32078,7 +32077,6 @@ var settingsUpsertSql = `INSERT INTO system_settings (
       embed_allowed_origins = excluded.embed_allowed_origins,
       accent_color = excluded.accent_color,
       border_color = excluded.border_color,
-      embed_theme = excluded.embed_theme,
       home_eyebrow = excluded.home_eyebrow,
       home_title = excluded.home_title,
       home_lead = excluded.home_lead,
@@ -32092,9 +32090,9 @@ var settingsUpsertSql = `INSERT INTO system_settings (
 var settingsValues = (next, updatedAt) => [
   next.submissionEnabled ? 1 : 0,
   next.turnstileEnabled ? 1 : 0,
+  next.moderationEnabled ? 1 : 0,
   next.standaloneSiteEnabled ? 1 : 0,
   next.hostEmbedUrl,
-  next.defaultLocale,
   next.submissionCooldownMs,
   next.maxRecordingBytes,
   next.maxImageBytes,
@@ -32107,7 +32105,6 @@ var settingsValues = (next, updatedAt) => [
   next.embedAllowedOrigins,
   next.accentColor,
   next.borderColor,
-  next.embedTheme,
   next.homeEyebrow,
   next.homeTitle,
   next.homeLead,
@@ -32276,6 +32273,7 @@ var createD1DataStore = (db) => ({
       `SELECT
       COUNT(*) AS total,
       SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) AS published,
+      SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
       SUM(CASE WHEN status = 'hidden' THEN 1 ELSE 0 END) AS hidden,
       SUM(CASE WHEN status = 'deleted' THEN 1 ELSE 0 END) AS deleted,
       SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS today
@@ -32284,6 +32282,7 @@ var createD1DataStore = (db) => ({
     return {
       total: row?.total ?? 0,
       published: row?.published ?? 0,
+      pending: row?.pending ?? 0,
       hidden: row?.hidden ?? 0,
       deleted: row?.deleted ?? 0,
       today: row?.today ?? 0
@@ -32310,7 +32309,6 @@ var createD1DataStore = (db) => ({
       turnstile_enabled,
       standalone_site_enabled,
       host_embed_url,
-      default_locale,
       submission_cooldown_ms,
       max_recording_bytes,
       max_image_bytes,
@@ -32323,7 +32321,6 @@ var createD1DataStore = (db) => ({
       embed_allowed_origins,
       accent_color,
       border_color,
-      embed_theme,
       home_eyebrow,
       home_title,
       home_lead,
@@ -33510,12 +33507,6 @@ var RECORDING_VERSION = 1;
 var MAX_RECORDING_TIME_MS = 24 * 60 * 60 * 1e3;
 var CANVAS_WIDTH = 640;
 var CANVAS_HEIGHT = 480;
-var DEFAULT_LOCALES = [
-  "auto",
-  "zh-CN",
-  "zh-TW",
-  "en"
-];
 var TOOL_VALUES = /* @__PURE__ */ new Set(["pen", "eraser"]);
 var COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 var EVENT_TYPES = /* @__PURE__ */ new Set([
@@ -33898,9 +33889,9 @@ var auditLogsToCsv = (entries) => {
 var DEFAULT_SETTINGS = {
   submissionEnabled: true,
   turnstileEnabled: false,
+  moderationEnabled: false,
   standaloneSiteEnabled: false,
   hostEmbedUrl: "",
-  defaultLocale: "auto",
   submissionCooldownMs: 3e4,
   maxRecordingBytes: 2 * 1024 * 1024,
   maxImageBytes: 3 * 1024 * 1024,
@@ -33913,7 +33904,6 @@ var DEFAULT_SETTINGS = {
   embedAllowedOrigins: "*",
   accentColor: "#557694",
   borderColor: "#546474",
-  embedTheme: "light",
   homeEyebrow: "",
   homeTitle: "",
   homeLead: "",
@@ -33942,9 +33932,9 @@ var parseStoredPageCopy = (value) => {
 var rowToSettings = (row, env) => ({
   submissionEnabled: row.submission_enabled === 1,
   turnstileEnabled: row.turnstile_enabled === 1,
+  moderationEnabled: row.moderation_enabled === 1,
   standaloneSiteEnabled: row.standalone_site_enabled === 1,
   hostEmbedUrl: row.host_embed_url ?? "",
-  defaultLocale: DEFAULT_LOCALES.includes(row.default_locale) ? row.default_locale : DEFAULT_SETTINGS.defaultLocale,
   submissionCooldownMs: row.submission_cooldown_ms,
   maxRecordingBytes: row.max_recording_bytes,
   maxImageBytes: row.max_image_bytes,
@@ -33957,7 +33947,6 @@ var rowToSettings = (row, env) => ({
   embedAllowedOrigins: row.embed_allowed_origins ?? env.EMBED_ALLOWED_ORIGINS ?? DEFAULT_SETTINGS.embedAllowedOrigins,
   accentColor: row.accent_color,
   borderColor: row.border_color,
-  embedTheme: row.embed_theme === "dark" ? "dark" : "light",
   homeEyebrow: row.home_eyebrow,
   homeTitle: row.home_title,
   homeLead: row.home_lead,
@@ -34334,7 +34323,13 @@ var MAX_EXPORT_OBJECT_BYTES = 32 * 1024 * 1024;
 var MAX_WORK_LIKES = 1e5;
 var MAX_LIKE_HASH_LENGTH = 128;
 var KEY_PREFIX = "doodlebook/";
-var STATUSES = /* @__PURE__ */ new Set(["published", "hidden", "deleted"]);
+var STATUSES = /* @__PURE__ */ new Set([
+  "published",
+  "pending",
+  "rejected",
+  "hidden",
+  "deleted"
+]);
 var UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 var isRecord3 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var BackupValidationError = class extends Error {
@@ -34658,15 +34653,6 @@ var validateSettings = (value, current) => {
   bool("turnstileEnabled");
   bool("standaloneSiteEnabled");
   str("hostEmbedUrl", 500);
-  if ("defaultLocale" in value) {
-    if (typeof value.defaultLocale !== "string" || !DEFAULT_LOCALES.includes(value.defaultLocale)) {
-      throw new BackupValidationError(
-        "INVALID_BACKUP",
-        "settings.defaultLocale is invalid."
-      );
-    }
-    next.defaultLocale = value.defaultLocale;
-  }
   num("submissionCooldownMs", 0, 36e5);
   num("maxRecordingBytes", 1e4, 4 * 1024 * 1024);
   num("maxImageBytes", 1e5, 5 * 1024 * 1024);
@@ -34693,15 +34679,6 @@ var validateSettings = (value, current) => {
   }
   str("accentColor", 7, false);
   str("borderColor", 7, false);
-  if ("embedTheme" in value) {
-    if (value.embedTheme !== "light" && value.embedTheme !== "dark") {
-      throw new BackupValidationError(
-        "INVALID_BACKUP",
-        "settings.embedTheme must be light or dark."
-      );
-    }
-    next.embedTheme = value.embedTheme;
-  }
   str("homeEyebrow", 60);
   str("homeTitle", 60);
   str("homeLead", 200);
@@ -35276,7 +35253,6 @@ var getPublicConfig = async (env) => {
   return {
     pageTitle: settings.pageTitle,
     pageWidth: settings.pageWidth,
-    defaultLocale: settings.defaultLocale,
     submissionEnabled: settings.submissionEnabled,
     turnstileEnabled: settings.turnstileEnabled,
     turnstileSiteKey: env.TURNSTILE_SITE_KEY ?? "",
@@ -35290,7 +35266,6 @@ var getPublicConfig = async (env) => {
     canvasHeight: settings.canvasHeight,
     accentColor: settings.accentColor,
     borderColor: settings.borderColor,
-    embedTheme: settings.embedTheme,
     homeEyebrow: settings.homeEyebrow,
     homeTitle: settings.homeTitle,
     homeLead: settings.homeLead,
@@ -35536,13 +35511,16 @@ var createPublicWorkRoute = async (request, env) => {
     canvas_width: submission.recording.canvas.width,
     canvas_height: submission.recording.canvas.height,
     duration: submission.recording.duration,
-    status: "published",
+    status: settings.moderationEnabled ? "pending" : "published",
     created_at: createdAt,
     updated_at: createdAt
   };
   const cookie = await createCooldownCookie(request, env);
   return success(
-    { work: await workRowToPublic(row, env, request) },
+    {
+      work: await workRowToPublic(row, env, request),
+      moderation: settings.moderationEnabled
+    },
     {
       status: 201,
       headers: {
@@ -35723,7 +35701,13 @@ var handlePublicApi = async (request, env, path) => {
 };
 
 // worker/src/routes/admin.ts
-var STATUS_VALUES = /* @__PURE__ */ new Set(["published", "hidden", "deleted"]);
+var STATUS_VALUES = /* @__PURE__ */ new Set([
+  "published",
+  "pending",
+  "rejected",
+  "hidden",
+  "deleted"
+]);
 var MAX_ADMIN_WORK_FORM_BYTES = 64 * 1024;
 var isRecord4 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var parseStatus = (value) => typeof value === "string" && STATUS_VALUES.has(value) ? value : null;
@@ -35796,12 +35780,6 @@ var parseSettingsUpdate = (input, current) => {
       return "hostEmbedUrl must be empty or an http/https URL.";
     }
     next.hostEmbedUrl = value;
-  }
-  if ("defaultLocale" in input) {
-    if (typeof input.defaultLocale !== "string" || !DEFAULT_LOCALES.includes(input.defaultLocale)) {
-      return "defaultLocale must be one of auto, zh-CN, zh-TW, en.";
-    }
-    next.defaultLocale = input.defaultLocale;
   }
   const numericFields = [
     {
@@ -35876,12 +35854,6 @@ var parseSettingsUpdate = (input, current) => {
       return "embedAllowedOrigins must contain http/https origins, wildcard subdomains, or exactly *.";
     }
     next.embedAllowedOrigins = normalized;
-  }
-  if ("embedTheme" in input) {
-    if (input.embedTheme !== "light" && input.embedTheme !== "dark") {
-      return "embedTheme must be light or dark.";
-    }
-    next.embedTheme = input.embedTheme;
   }
   const galleryCopyFields = [
     { key: "galleryEyebrow", maxLength: 30 },
@@ -36139,7 +36111,7 @@ var handleWorkAction = async (request, env, admin, id) => {
     return failure(
       400,
       "INVALID_STATUS",
-      "status must be published, hidden, or deleted."
+      "status must be published, pending, rejected, hidden, or deleted."
     );
   }
   if (status === "deleted") {
@@ -37079,9 +37051,9 @@ var settingsToDoc = (settings, updatedAt) => ({
   _id: "global",
   submission_enabled: settings.submissionEnabled ? 1 : 0,
   turnstile_enabled: settings.turnstileEnabled ? 1 : 0,
+  moderation_enabled: settings.moderationEnabled ? 1 : 0,
   standalone_site_enabled: settings.standaloneSiteEnabled ? 1 : 0,
   host_embed_url: settings.hostEmbedUrl,
-  default_locale: settings.defaultLocale,
   submission_cooldown_ms: settings.submissionCooldownMs,
   max_recording_bytes: settings.maxRecordingBytes,
   max_image_bytes: settings.maxImageBytes,
@@ -37094,7 +37066,6 @@ var settingsToDoc = (settings, updatedAt) => ({
   embed_allowed_origins: settings.embedAllowedOrigins,
   accent_color: settings.accentColor,
   border_color: settings.borderColor,
-  embed_theme: settings.embedTheme,
   home_eyebrow: settings.homeEyebrow,
   home_title: settings.homeTitle,
   home_lead: settings.homeLead,
@@ -37301,14 +37272,15 @@ var createMongoDataStore = (db) => {
       );
     },
     getWorkStats: async (startOfDay) => {
-      const [total, published, hidden, deleted, today] = await Promise.all([
+      const [total, published, pending, hidden, deleted, today] = await Promise.all([
         works.countDocuments({}),
         works.countDocuments({ status: "published" }),
+        works.countDocuments({ status: "pending" }),
         works.countDocuments({ status: "hidden" }),
         works.countDocuments({ status: "deleted" }),
         works.countDocuments({ created_at: { $gte: startOfDay } })
       ]);
-      return { total, published, hidden, deleted, today };
+      return { total, published, pending, hidden, deleted, today };
     },
     addWorkLike: async (workId, ipHash, createdAt) => {
       try {

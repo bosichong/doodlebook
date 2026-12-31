@@ -1,7 +1,7 @@
 import type { PublicConfig } from "@doodlebook/data-model";
 import { PROJECT_NAME } from "@doodlebook/shared";
 import { fetchPublicConfig } from "./api";
-import { applyDefaultLocale, isUnsetPageCopy } from "./i18n";
+import { isUnsetPageCopy } from "./i18n";
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/iu;
 const MIN_PAGE_WIDTH = 320;
@@ -73,12 +73,6 @@ export const applySiteConfig = async (): Promise<void> => {
     applyThemeColors(config.accentColor, config.borderColor);
     applyPageWidth(config.pageWidth);
     applyConfiguredCopy(config);
-    if (
-      typeof config.defaultLocale === "string" &&
-      config.defaultLocale !== "auto"
-    ) {
-      applyDefaultLocale(config.defaultLocale);
-    }
 
     if (config.pageTitle !== PROJECT_NAME) {
       document.title = document.title.replace(
