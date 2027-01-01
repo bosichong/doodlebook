@@ -2543,6 +2543,18 @@ html[data-embed-detail] {
   overscroll-behavior: contain;
 }
 
+/* 宿主传入了它实际使用的 color-scheme：声明成同一个值，两边一致时
+   Chrome/Safari 才会让 iframe 保持透明（iOS Safari 不会解析成系统明暗）。 */
+html[data-embed-mode][data-embed-scheme="light"],
+html[data-embed-detail][data-embed-scheme="light"] {
+  color-scheme: light;
+}
+
+html[data-embed-mode][data-embed-scheme="dark"],
+html[data-embed-detail][data-embed-scheme="dark"] {
+  color-scheme: dark;
+}
+
 /* 透明底上面板只靠边框成形，用较实的边线色（取后台「边线色」） */
 html[data-embed-mode] .workbench-toolbar,
 html[data-embed-mode] .workbench-canvas-area,

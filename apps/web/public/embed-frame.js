@@ -4,3 +4,12 @@
 if (window.self !== window.top && location.pathname.indexOf("/works") === 0) {
   document.documentElement.dataset.embedDetail = "true";
 }
+
+// 宿主通过 ?scheme= 传入它实际使用的 color-scheme，首帧就对齐，
+// 避免子 iframe 的 color-scheme 与宿主不一致被画成不透明底色（iOS Safari 白底）。
+if (window.self !== window.top) {
+  const scheme = new URLSearchParams(location.search).get("scheme");
+  if (scheme === "dark" || scheme === "light") {
+    document.documentElement.dataset.embedScheme = scheme;
+  }
+}

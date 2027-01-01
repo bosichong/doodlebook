@@ -9,6 +9,26 @@
   const embedOrigin = scriptUrl.origin;
   const processed = new WeakSet();
 
+  // 宿主页面实际使用的 color-scheme（父级未声明时按 light 处理）。
+  // 子 iframe 的 color-scheme 必须与之相同，否则 Chrome/Safari 都会把
+  // iframe 画成不透明底色（Safari 会按系统明暗解析 light dark，常与宿主不一致）。
+  const resolveHostColorScheme = () => {
+    const raw =
+      (document.body && getComputedStyle(document.body).colorScheme) ||
+      (document.documentElement &&
+        getComputedStyle(document.documentElement).colorScheme) ||
+      "normal";
+    const hasLight = /\blight\b/.test(raw);
+    const hasDark = /\bdark\b/.test(raw);
+    if (hasLight && hasDark) {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+    }
+    return hasDark ? "dark" : "light";
+  };
+  const hostColorScheme = resolveHostColorScheme();
+
   const createDetailFrame = (detailUrl) => {
     const frame = document.createElement("iframe");
     frame.src = detailUrl.href;
@@ -37,6 +57,7 @@
       // 分享模式标记：详情页「返回」按钮据此跳回宿主页面，而非 iframe 内后退
       detailUrl.searchParams.set("embedShare", "1");
     }
+    detailUrl.searchParams.set("scheme", hostColorScheme);
     const frame = createDetailFrame(detailUrl);
 
     const respondHeight = (event) => {
@@ -108,6 +129,7 @@
       // 宿主页面完整地址：详情页据此拼分享链接（点开回到博客内嵌展示）
       source.searchParams.set("hostUrl", window.location.href);
     }
+    source.searchParams.set("scheme", hostColorScheme);
 
     const frame = document.createElement("iframe");
     frame.src = source.href;
