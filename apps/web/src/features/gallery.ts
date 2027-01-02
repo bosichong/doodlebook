@@ -32,6 +32,15 @@ const createCard = (work: PublicWorkView): HTMLElement => {
   if (hostUrl) {
     workUrl.searchParams.set("hostUrl", hostUrl);
   }
+  // 嵌入模式：把宿主 color-scheme 一并带上。不带的话详情页落回
+  // color-scheme: light dark，Safari 会按系统明暗解析、与宿主不一致时
+  // 把 iframe 画成不透明白底（画板页有 scheme 所以正常，详情页没有就白）。
+  if (window.self !== window.top) {
+    const scheme = new URLSearchParams(window.location.search).get("scheme");
+    if (scheme === "dark" || scheme === "light") {
+      workUrl.searchParams.set("scheme", scheme);
+    }
+  }
   link.href = workUrl.href;
   link.setAttribute(
     "aria-label",
